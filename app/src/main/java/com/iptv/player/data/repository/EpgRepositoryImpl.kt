@@ -13,6 +13,7 @@ import com.iptv.player.domain.model.EpgProgram
 import com.iptv.player.domain.model.EpgSource
 import com.iptv.player.domain.repository.EpgRepository
 import com.iptv.player.domain.repository.ImportResult
+import java.io.IOException
 import java.io.InputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -67,6 +68,10 @@ class EpgRepositoryImpl(
         } catch (e: SourceDownloader.DownloadException) {
             val message = if (e.message == "timeout") "请求超时，请检查网络或链接" else (e.message ?: "下载失败")
             return@withContext ImportResult.Failure(message)
+        } catch (e: IOException) {
+            return@withContext ImportResult.Failure("下载中断：${e.message ?: "网络不稳定，请重试"}")
+        } catch (e: OutOfMemoryError) {
+            return@withContext ImportResult.Failure("EPG 数据过大，设备内存不足，请换用更精简的 EPG 源")
         } catch (e: Exception) {
             return@withContext ImportResult.Failure("EPG 解析失败：${e.message ?: "格式不受支持"}")
         }
@@ -128,6 +133,10 @@ class EpgRepositoryImpl(
         } catch (e: SourceDownloader.DownloadException) {
             val message = if (e.message == "timeout") "请求超时" else (e.message ?: "下载失败")
             return@withContext ImportResult.Failure(message)
+        } catch (e: IOException) {
+            return@withContext ImportResult.Failure("下载中断：${e.message ?: "网络不稳定，请重试"}")
+        } catch (e: OutOfMemoryError) {
+            return@withContext ImportResult.Failure("EPG 数据过大，设备内存不足，请换用更精简的 EPG 源")
         } catch (e: Exception) {
             return@withContext ImportResult.Failure("EPG 解析失败：${e.message ?: "格式不受支持"}")
         }
@@ -164,27 +173,32 @@ class EpgRepositoryImpl(
             )
         }
 
-        val programs = parsed.programs
+        // 逐块生成实体并写入：避免为全部节目再复制一份 Entity 列表（大 EPG 下的主要内存开销）
+        var storedPrograms = 0
+        parsed.programs.asSequence()
             .filter { it.endTime >= lowerBound && it.startTime <= upperBound }
-            .sortedBy { it.startTime }
-        val entities = programs.map { program ->
-            EpgProgramEntity(
-                epgSourceId = epgSourceId,
-                channelId = program.channelId,
-                channelName = program.channelName,
-                title = program.title,
-                description = program.description,
-                startTime = program.startTime,
-                endTime = program.endTime,
-                category = program.category
-            )
-        }
-        entities.chunked(INSERT_CHUNK).forEach { chunk -> epgProgramDao.insertAll(chunk) }
+            .chunked(INSERT_CHUNK)
+            .forEach { chunk ->
+                val entities = chunk.map { program ->
+                    EpgProgramEntity(
+                        epgSourceId = epgSourceId,
+                        channelId = program.channelId,
+                        channelName = program.channelName,
+                        title = program.title,
+                        description = program.description,
+                        startTime = program.startTime,
+                        endTime = program.endTime,
+                        category = program.category
+                    )
+                }
+                epgProgramDao.insertAll(entities)
+                storedPrograms += entities.size
+            }
 
         epgSourceDao.updateStats(
             id = epgSourceId,
             channels = parsed.channels.size,
-            programs = entities.size,
+            programs = storedPrograms,
             time = now
         )
     }

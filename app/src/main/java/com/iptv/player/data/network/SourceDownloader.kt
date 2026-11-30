@@ -2,10 +2,10 @@ package com.iptv.player.data.network
 
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
+import java.io.PushbackInputStream
 import java.util.concurrent.TimeUnit
 import java.util.zip.GZIPInputStream
 import kotlinx.coroutines.Dispatchers
@@ -22,16 +22,13 @@ import kotlinx.coroutines.withContext
 class SourceDownloader {
 
     companion object {
-        private const val MAX_BYTES = 40 * 1024 * 1024 // 40MB 上限
+        /** 播放列表（M3U/TXT）文本上限 */
+        private const val MAX_TEXT_BYTES = 40L * 1024 * 1024 // 40MB
+        /** EPG 流式读取上限：解压后常见的全量节目单可达数百 MB，留足空间同时防炸弹 */
+        private const val MAX_STREAM_BYTES = 600L * 1024 * 1024 // 600MB
         private const val USER_AGENT =
             "IPTVPlayer/1.0 (Android; +https://github.com/momoip123/SIPTV)"
     }
-
-    data class Download(
-        val bytes: ByteArray,
-        val contentType: String?,
-        val contentEncoding: String?
-    )
 
     class DownloadException(message: String, cause: Throwable? = null) : Exception(message, cause)
 
@@ -50,93 +47,192 @@ class SourceDownloader {
             .readTimeout(readTimeoutMs.toLong(), TimeUnit.MILLISECONDS)
             .build()
 
+    /**
+     * 以流式方式打开远程内容（EPG 用）。真正的边下边解析，不再把整个文件读进内存。
+     *
+     * 关键点：
+     * - 自动剥离 gzip：既处理传输层 `Content-Encoding: gzip`，也处理 `.xml.gz` 文件本身的 gzip 头，
+     *   甚至两者叠加（先 gzip 传输再 gzip 文件）也能正确展开，最多展开两层。
+     * - 解压后的字节数有上限（防压缩炸弹），但上限远高于内存缓冲方案，大体积 EPG 也能读完。
+     * - 调用方必须 `use` 关闭，关闭流即关闭底层 HTTP 响应。
+     */
+    suspend fun openStream(
+        url: String,
+        connectTimeoutMs: Int = 15_000,
+        readTimeoutMs: Int = 30_000
+    ): InputStream = withContext(Dispatchers.IO) {
+        var attempt = 0
+        var firstError: DownloadException? = null
+        while (true) {
+            try {
+                return@withContext executeStream(url, connectTimeoutMs, readTimeoutMs)
+            } catch (e: DownloadException) {
+                if (firstError == null) firstError = e
+                // 5xx / 超时 / 连接失败 允许重试一次，其余错误直接抛出
+                val retryable = e.message == "timeout" ||
+                    (e.message?.contains("HTTP 5") == true) ||
+                    (e.message?.startsWith("网络连接失败") == true)
+                if (!retryable || attempt >= 1) {
+                    // 重试仍失败时优先抛出首次的真实原因（例如更具体的 HTTP 504）
+                    throw firstError ?: e
+                }
+                attempt++
+                try {
+                    Thread.sleep(800)
+                } catch (_: InterruptedException) {
+                    Thread.currentThread().interrupt()
+                }
+            }
+        }
+        @Suppress("UNREACHABLE_CODE")
+        throw DownloadException("下载失败")
+    }
+
+    private fun executeStream(
+        url: String,
+        connectTimeoutMs: Int,
+        readTimeoutMs: Int
+    ): InputStream {
+        val request = buildGetRequest(url)
+        val response = try {
+            clientWith(connectTimeoutMs, readTimeoutMs).newCall(request).execute()
+        } catch (e: java.net.SocketTimeoutException) {
+            throw DownloadException("timeout", e)
+        } catch (e: IOException) {
+            throw DownloadException("网络连接失败：${e.message ?: "无法连接服务器"}", e)
+        }
+
+        if (!response.isSuccessful) {
+            val code = response.code
+            response.close()
+            throw DownloadException("服务器返回 HTTP $code")
+        }
+        val body = response.body
+        if (body == null) {
+            response.close()
+            throw DownloadException("响应为空")
+        }
+
+        // 传输层可能已经 gzip 压缩过一次，文件本身又可能是 .gz，这里按魔数逐层展开
+        var stream: InputStream = body.byteStream()
+        stream = unwrapGzipLayers(stream, maxLayers = 2)
+        return LimitedInputStream(stream, MAX_STREAM_BYTES)
+    }
+
     suspend fun downloadText(
         url: String,
         connectTimeoutMs: Int = 8000,
         readTimeoutMs: Int = 8000
     ): String = withContext(Dispatchers.IO) {
-        val downloaded = download(url, connectTimeoutMs, readTimeoutMs)
-        decodeText(decompress(downloaded))
+        val text = readAllBytes(url, connectTimeoutMs, readTimeoutMs, MAX_TEXT_BYTES)
+        decodeText(text)
     }
 
     suspend fun downloadBytes(
         url: String,
         connectTimeoutMs: Int = 8000,
         readTimeoutMs: Int = 8000
-    ): ByteArray = withContext(Dispatchers.IO) {
-        decompress(download(url, connectTimeoutMs, readTimeoutMs))
-    }
+    ): ByteArray = readAllBytes(url, connectTimeoutMs, readTimeoutMs, MAX_TEXT_BYTES)
 
-    suspend fun openStream(
+    private suspend fun readAllBytes(
         url: String,
-        connectTimeoutMs: Int = 8000,
-        readTimeoutMs: Int = 8000
-    ): InputStream = withContext(Dispatchers.IO) {
-        ByteArrayInputStream(decompress(download(url, connectTimeoutMs, readTimeoutMs)))
+        connectTimeoutMs: Int,
+        readTimeoutMs: Int,
+        maxBytes: Long
+    ): ByteArray = withContext(Dispatchers.IO) {
+        openStream(url, connectTimeoutMs, readTimeoutMs).use { input ->
+            val out = ByteArrayOutputStream()
+            val chunk = ByteArray(8 * 1024)
+            var total = 0L
+            while (true) {
+                val read = try {
+                    input.read(chunk)
+                } catch (e: java.net.SocketTimeoutException) {
+                    throw DownloadException("timeout", e)
+                } catch (e: IOException) {
+                    throw DownloadException("下载中断：${e.message ?: "网络不稳定"}", e)
+                }
+                if (read <= 0) break
+                total += read
+                if (total > maxBytes) throw DownloadException("文件过大（超过 ${maxBytes / (1024 * 1024)}MB）")
+                out.write(chunk, 0, read)
+            }
+            out.toByteArray()
+        }
     }
 
-    private fun download(url: String, connectTimeoutMs: Int, readTimeoutMs: Int): Download {
+    private fun buildGetRequest(url: String): Request {
         if (url.isBlank()) throw DownloadException("链接为空")
         if (!url.startsWith("http://", true) && !url.startsWith("https://", true)) {
             throw DownloadException("链接必须以 http:// 或 https:// 开头")
         }
-        val request = Request.Builder()
+        return Request.Builder()
             .url(url)
             .header("User-Agent", USER_AGENT)
             .header("Accept", "*/*")
             .header("Accept-Encoding", "gzip")
             .get()
             .build()
-
-        return try {
-            clientWith(connectTimeoutMs, readTimeoutMs).newCall(request).execute().use { response ->
-                if (!response.isSuccessful) {
-                    throw DownloadException("服务器返回 HTTP ${response.code}")
-                }
-                val body = response.body ?: throw DownloadException("响应为空")
-                val buffer = ByteArrayOutputStream()
-                body.byteStream().use { input ->
-                    val chunk = ByteArray(8 * 1024)
-                    var total = 0
-                    while (true) {
-                        val read = input.read(chunk)
-                        if (read <= 0) break
-                        total += read
-                        if (total > MAX_BYTES) throw DownloadException("文件过大（超过 40MB）")
-                        buffer.write(chunk, 0, read)
-                    }
-                }
-                Download(
-                    bytes = buffer.toByteArray(),
-                    contentType = response.header("Content-Type"),
-                    contentEncoding = response.header("Content-Encoding")
-                )
-            }
-        } catch (e: DownloadException) {
-            throw e
-        } catch (e: java.net.SocketTimeoutException) {
-            throw DownloadException("timeout", e)
-        } catch (e: IOException) {
-            throw DownloadException(e.message ?: "网络请求失败", e)
-        }
     }
 
-    private fun decompress(download: Download): ByteArray {
-        val raw = download.bytes
-        val gzipByHeader = download.contentEncoding?.contains("gzip", true) == true
-        val gzipByMagic = raw.size > 2 && raw[0] == 0x1f.toByte() && raw[1] == 0x8b.toByte()
-        if (!gzipByHeader && !gzipByMagic) return raw
-        return GZIPInputStream(ByteArrayInputStream(raw)).use { input ->
-            val out = ByteArrayOutputStream()
-            val chunk = ByteArray(8 * 1024)
-            while (true) {
-                val read = input.read(chunk)
-                if (read <= 0) break
-                out.write(chunk, 0, read)
-                if (out.size() > MAX_BYTES) throw DownloadException("解压后文件过大")
-            }
-            out.toByteArray()
+    /**
+     * 按 gzip 魔数逐层展开。读取前两个字节探测，不是 gzip 就把字节退回，
+     * 这样对普通文本 / XML 不会产生任何副作用。
+     */
+    private fun unwrapGzipLayers(input: InputStream, maxLayers: Int): InputStream {
+        var current: InputStream = input
+        var layers = 0
+        while (layers < maxLayers) {
+            val pushback = PushbackInputStream(current, 2)
+            val b0 = pushback.read()
+            val b1 = pushback.read()
+            val isGzip = b0 == 0x1f && b1 == 0x8b
+            if (b1 >= 0) pushback.unread(b1)
+            if (b0 >= 0) pushback.unread(b0)
+            if (!isGzip) return pushback
+            current = GZIPInputStream(pushback)
+            layers++
         }
+        return current
+    }
+
+    /** 统计解压后实际读出的字节数，防止压缩炸弹把内存/磁盘撑爆 */
+    private class LimitedInputStream(
+        private val delegate: InputStream,
+        private val maxBytes: Long
+    ) : InputStream() {
+        private var count = 0L
+
+        private fun account(n: Int) {
+            if (n > 0) {
+                count += n
+                if (count > maxBytes) {
+                    throw DownloadException("文件过大（超过 ${maxBytes / (1024 * 1024)}MB）")
+                }
+            }
+        }
+
+        override fun read(): Int {
+            val b = delegate.read()
+            account(if (b >= 0) 1 else 0)
+            return b
+        }
+
+        override fun read(b: ByteArray, off: Int, len: Int): Int {
+            val n = delegate.read(b, off, len)
+            account(n)
+            return n
+        }
+
+        override fun skip(n: Long): Long {
+            val skipped = delegate.skip(n)
+            account(skipped.toInt())
+            return skipped
+        }
+
+        override fun available(): Int = delegate.available()
+
+        override fun close() = delegate.close()
     }
 
     private fun decodeText(bytes: ByteArray): String {

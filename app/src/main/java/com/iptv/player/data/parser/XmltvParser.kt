@@ -25,6 +25,7 @@ class XmltvParser {
         parser.setInput(input, null)
 
         val channels = mutableListOf<ParsedEpgChannel>()
+        val channelNames = HashMap<String, String>()
         val programs = mutableListOf<ParsedEpgProgram>()
 
         var currentChannelId: String? = null
@@ -90,13 +91,16 @@ class XmltvParser {
                             if (inChannel && parser.depth == channelDepth) {
                                 val id = currentChannelId
                                 if (!id.isNullOrBlank()) {
-                                    channels.firstOrNull { it.channelId == id } ?: channels.add(
-                                        ParsedEpgChannel(
-                                            channelId = id,
-                                            displayName = id,
-                                            iconUrl = currentChannelIcon
+                                    channels.firstOrNull { it.channelId == id } ?: run {
+                                        channels.add(
+                                            ParsedEpgChannel(
+                                                channelId = id,
+                                                displayName = id,
+                                                iconUrl = currentChannelIcon
+                                            )
                                         )
-                                    )
+                                        channelNames[id] = id
+                                    }
                                 }
                                 inChannel = false
                             }
@@ -108,6 +112,7 @@ class XmltvParser {
                                 val index = channels.indexOfLast { it.channelId == id && it.displayName == id }
                                 if (index >= 0) {
                                     channels[index] = channels[index].copy(displayName = text)
+                                    channelNames[id] = text
                                 } else if (channels.none { it.channelId == id }) {
                                     channels.add(ParsedEpgChannel(id, text, currentChannelIcon))
                                 }
@@ -128,7 +133,7 @@ class XmltvParser {
                                     programs.add(
                                         ParsedEpgProgram(
                                             channelId = channelId,
-                                            channelName = channels.firstOrNull { it.channelId == channelId }?.displayName,
+                                            channelName = channelNames[channelId],
                                             title = title,
                                             description = progDesc,
                                             startTime = progStart,

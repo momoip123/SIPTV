@@ -47,8 +47,8 @@ interface SourceRepository {
 
     suspend fun refreshSource(
         id: Long,
-        connectTimeoutMs: Int = 8000,
-        readTimeoutMs: Int = 8000
+        connectTimeoutMs: Int = 15_000,
+        readTimeoutMs: Int = 30_000
     ): ImportResult
 
     suspend fun rename(id: Long, name: String)
@@ -87,8 +87,8 @@ interface EpgRepository {
     suspend fun addSource(
         name: String,
         url: String,
-        connectTimeoutMs: Int = 8000,
-        readTimeoutMs: Int = 8000
+        connectTimeoutMs: Int = 15_000,
+        readTimeoutMs: Int = 30_000
     ): ImportResult
 
     suspend fun updateSource(id: Long, name: String, url: String)
@@ -97,8 +97,8 @@ interface EpgRepository {
     suspend fun setEnabled(id: Long, enabled: Boolean)
     suspend fun refreshSource(
         id: Long,
-        connectTimeoutMs: Int = 8000,
-        readTimeoutMs: Int = 8000
+        connectTimeoutMs: Int = 15_000,
+        readTimeoutMs: Int = 30_000
     ): ImportResult
 
     suspend fun programsForChannel(
