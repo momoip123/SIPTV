@@ -1,0 +1,647 @@
+package com.iptv.player.feature.player
+
+import android.content.Context
+import android.net.Uri
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.media3.common.C
+import androidx.media3.common.Format
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.common.TrackGroup
+import androidx.media3.common.TrackSelectionOverride
+import androidx.media3.common.Tracks
+import androidx.media3.common.VideoSize
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.okhttp.OkHttpDataSource
+import androidx.media3.exoplayer.DefaultLoadControl
+import androidx.media3.exoplayer.DefaultRenderersFactory
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import com.iptv.player.core.media.HdrDetection
+import com.iptv.player.core.media.HdrReport
+import com.iptv.player.core.media.HdrFormat
+import com.iptv.player.data.local.SettingsDataStore
+import com.iptv.player.di.AppContainer
+import com.iptv.player.domain.model.Channel
+import com.iptv.player.domain.model.DecoderMode
+import com.iptv.player.domain.model.EpgProgram
+import com.iptv.player.domain.model.PlayerSettings
+import com.iptv.player.domain.model.SubtitleStyle
+import com.iptv.player.domain.repository.ChannelRepository
+import com.iptv.player.domain.repository.EpgRepository
+import java.io.File
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+
+data class TrackOption(
+    val id: String,
+    val label: String,
+    val detail: String,
+    val trackGroup: TrackGroup,
+    val trackIndex: Int,
+    val selected: Boolean
+)
+
+data class VideoInfo(
+    val width: Int? = null,
+    val height: Int? = null,
+    val frameRate: Float? = null,
+    val bitrate: Int? = null,
+    val codecs: String? = null,
+    val mimeType: String? = null,
+    val container: String? = null,
+    val hdr: HdrReport = HdrReport(HdrFormat.UNKNOWN),
+    val decoderMode: DecoderMode = DecoderMode.HARDWARE,
+    val audioLanguage: String? = null,
+    val audioChannels: Int? = null,
+    val audioCodecs: String? = null,
+    val audioBitrate: Int? = null,
+    val droppedFrames: Int = 0
+)
+
+data class PlayerUiState(
+    val channel: Channel? = null,
+    val channelList: List<Channel> = emptyList(),
+    val videoInfo: VideoInfo? = null,
+    val audioTracks: List<TrackOption> = emptyList(),
+    val subtitleTracks: List<TrackOption> = emptyList(),
+    val selectedAudioId: String? = null,
+    val selectedSubtitleId: String? = null,
+    val isPlaying: Boolean = false,
+    val isBuffering: Boolean = false,
+    val errorMessage: String? = null,
+    val epgNow: EpgProgram? = null,
+    val epgUpcoming: List<EpgProgram> = emptyList(),
+    val externalSubtitleName: String? = null,
+    val subtitleEnabled: Boolean = true
+) {
+    val nextProgram: EpgProgram? get() = epgUpcoming.firstOrNull()
+}
+
+class PlayerViewModel(
+    private val container: AppContainer,
+    private val channelRepository: ChannelRepository,
+    private val epgRepository: EpgRepository,
+    private val settingsDataStore: SettingsDataStore
+) : ViewModel() {
+
+    private val context: Context = container.context
+
+    private val _uiState = MutableStateFlow(PlayerUiState())
+    val uiState: StateFlow<PlayerUiState> = _uiState.asStateFlow()
+
+    private val _settings = settingsDataStore.playerSettings
+    val playerSettings: StateFlow<PlayerSettings> = _settings
+        .stateIn(viewModelScope, SharingStarted.Eagerly, PlayerSettings())
+
+    val subtitleStyle: StateFlow<SubtitleStyle> = settingsDataStore.subtitleStyle
+        .stateIn(viewModelScope, SharingStarted.Eagerly, SubtitleStyle())
+
+    private var playerSettingsValue: PlayerSettings = PlayerSettings()
+    private var currentChannel: Channel? = null
+    private var externalSubtitleUri: String? = null
+    private var externalSubtitleMime: String? = null
+    private var externalSubtitleLabel: String? = null
+
+    private val _exoPlayer = MutableStateFlow<ExoPlayer?>(null)
+    val exoPlayer: StateFlow<ExoPlayer?> = _exoPlayer.asStateFlow()
+
+    private var channelListCache: List<Channel> = emptyList()
+    private var channelListJob: Job? = null
+    private var epgJob: Job? = null
+    private var lastEpgPrograms: List<EpgProgram> = emptyList()
+    private var sessionStartMs: Long = 0
+
+    private val okHttpClient = OkHttpClient.Builder()
+        .connectTimeout(8, TimeUnit.SECONDS)
+        .readTimeout(8, TimeUnit.SECONDS)
+        .retryOnConnectionFailure(true)
+        .build()
+
+    init {
+        viewModelScope.launch {
+            settingsDataStore.playerSettings.collect { value ->
+                playerSettingsValue = value
+            }
+        }
+        // 每 20 秒推进节目进度与“即将播出”，保证节目单跟随真实时间
+        viewModelScope.launch {
+            while (true) {
+                delay(20_000)
+                refreshEpgWindow()
+            }
+        }
+    }
+
+    fun openChannel(channelId: Long) {
+        if (currentChannel?.id == channelId) return
+        viewModelScope.launch {
+            val channel = channelRepository.getChannel(channelId) ?: return@launch
+            currentChannel = channel
+            _uiState.value = _uiState.value.copy(channel = channel, errorMessage = null)
+            observeChannelList(channel.sourceId)
+            loadEpg(channel)
+            startPlayback(channel)
+            channelRepository.recordPlayback(channel, 0)
+        }
+    }
+
+    private fun observeChannelList(sourceId: Long) {
+        channelListJob?.cancel()
+        channelListJob = viewModelScope.launch {
+            channelRepository.observeChannelsBySource(sourceId).collect { list ->
+                channelListCache = list
+                _uiState.value = _uiState.value.copy(channelList = list)
+            }
+        }
+    }
+
+    private fun startPlayback(channel: Channel) {
+        val exo = ensurePlayer()
+        sessionStartMs = System.currentTimeMillis()
+        exo.setMediaItem(buildMediaItem(channel))
+        exo.prepare()
+        exo.playWhenReady = true
+        _uiState.value = _uiState.value.copy(
+            errorMessage = null,
+            isBuffering = true,
+            selectedSubtitleId = if (externalSubtitleUri != null) "external" else _uiState.value.selectedSubtitleId
+        )
+    }
+
+    private fun buildMediaItem(channel: Channel): MediaItem {
+        val mime = when {
+            channel.streamUrl.contains(".m3u8", true) -> MimeTypes.APPLICATION_M3U8
+            channel.streamUrl.contains(".mpd", true) -> MimeTypes.APPLICATION_MPD
+            else -> null
+        }
+        val builder = MediaItem.Builder().setUri(channel.streamUrl)
+        if (mime != null) builder.setMimeType(mime)
+        builder.setMediaId(channel.id.toString())
+        externalSubtitleUri?.let { uri ->
+            builder.setSubtitleConfigurations(
+                listOf(
+                    MediaItem.SubtitleConfiguration.Builder(Uri.parse(uri))
+                        .setMimeType(externalSubtitleMime ?: MimeTypes.APPLICATION_SUBRIP)
+                        .setLanguage("und")
+                        .setLabel(externalSubtitleLabel ?: "外部字幕")
+                        .build()
+                )
+            )
+        }
+        return builder.build()
+    }
+
+    private fun ensurePlayer(): ExoPlayer {
+        _exoPlayer.value?.let { return it }
+        val settings = playerSettingsValue
+        val selector = if (settings.decoderMode == DecoderMode.SOFTWARE) {
+            MediaCodecSelector { mimeType, requiresSecureDecoder, requiresTunnelingDecoder ->
+                MediaCodecSelector.DEFAULT
+                    .getDecoderInfos(mimeType, requiresSecureDecoder, requiresTunnelingDecoder)
+                    .sortedBy { info ->
+                        val name = info.name.lowercase()
+                        if (name.startsWith("c2.android") || name.startsWith("omx.google")) 0 else 1
+                    }
+            }
+        } else {
+            MediaCodecSelector.DEFAULT
+        }
+
+        val renderersFactory = DefaultRenderersFactory(context)
+            .setMediaCodecSelector(selector)
+            .setEnableDecoderFallback(true)
+            .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_OFF)
+
+        val httpFactory = OkHttpDataSource.Factory(
+            okHttpClient.newBuilder()
+                .connectTimeout(settings.connectTimeoutMs.toLong(), TimeUnit.MILLISECONDS)
+                .readTimeout(settings.readTimeoutMs.toLong(), TimeUnit.MILLISECONDS)
+                .build()
+        )
+        val dataSourceFactory = DefaultDataSource.Factory(context, httpFactory)
+        val mediaSourceFactory = DefaultMediaSourceFactory(dataSourceFactory)
+
+        val loadControl = DefaultLoadControl.Builder()
+            .setBufferDurationsMs(
+                /* minBufferMs = */ 500,
+                /* bufferForPlaybackMs = */ settings.bufferForPlaybackMs,
+                /* bufferForPlaybackAfterRebufferMs = */ settings.bufferForPlaybackMs,
+                /* maxBufferMs = */ maxOf(settings.bufferForLiveMs * 8, 30_000)
+            )
+            .build()
+
+        val player = ExoPlayer.Builder(context, renderersFactory, mediaSourceFactory)
+            .setLoadControl(loadControl)
+            .build()
+
+        player.trackSelectionParameters = player.trackSelectionParameters
+            .buildUpon()
+            .setPreferredAudioLanguages(*preferredAudioLanguages(settings))
+            .setPreferredTextLanguages(*preferredTextLanguages(settings))
+            .build()
+
+        player.addListener(playerListener)
+        _exoPlayer.value = player
+        return player
+    }
+
+    private fun preferredAudioLanguages(settings: PlayerSettings): Array<String> =
+        if (settings.audioLanguage == "auto") emptyArray() else arrayOf(settings.audioLanguage)
+
+    private fun preferredTextLanguages(settings: PlayerSettings): Array<String> =
+        if (settings.subtitleLanguage == "auto") emptyArray() else arrayOf(settings.subtitleLanguage)
+
+    private val playerListener = object : Player.Listener {
+        override fun onPlaybackStateChanged(playbackState: Int) {
+            val state = _uiState.value
+            _uiState.value = state.copy(
+                isBuffering = playbackState == Player.STATE_BUFFERING,
+                isPlaying = playbackState == Player.STATE_READY && (_exoPlayer.value?.isPlaying == true)
+            )
+            if (playbackState == Player.STATE_ENDED && playerSettingsValue.autoNextChannel) {
+                playNext()
+            }
+        }
+
+        override fun onIsPlayingChanged(isPlaying: Boolean) {
+            _uiState.value = _uiState.value.copy(isPlaying = isPlaying)
+        }
+
+        override fun onTracksChanged(tracks: Tracks) {
+            updateTrackState(tracks)
+        }
+
+        override fun onVideoSizeChanged(videoSize: VideoSize) {
+            updateTrackState(_exoPlayer.value?.currentTracks)
+        }
+
+        override fun onPlayerError(error: PlaybackException) {
+            _uiState.value = _uiState.value.copy(
+                errorMessage = "${error.errorCodeName} (${error.errorCode})",
+                isBuffering = false,
+                isPlaying = false
+            )
+        }
+    }
+
+    private fun updateTrackState(tracks: Tracks?) {
+        if (tracks == null) return
+        val player = _exoPlayer.value ?: return
+
+        val audioOptions = mutableListOf<TrackOption>()
+        val subtitleOptions = mutableListOf<TrackOption>()
+        var videoFormat: Format? = null
+        var videoGroup: TrackGroup? = null
+        var videoTrackIndex = 0
+        var selectedAudioId: String? = null
+        var selectedTextId: String? = null
+
+        tracks.groups.forEachIndexed { groupIndex, group ->
+            when (group.type) {
+                C.TRACK_TYPE_VIDEO -> {
+                    for (i in 0 until group.length) {
+                        if (group.isTrackSelected(i)) {
+                            videoFormat = group.getTrackFormat(i)
+                            videoGroup = group.mediaTrackGroup
+                            videoTrackIndex = i
+                            break
+                        }
+                    }
+                }
+
+                C.TRACK_TYPE_AUDIO -> {
+                    for (i in 0 until group.length) {
+                        val format = group.getTrackFormat(i)
+                        val id = "$groupIndex:$i"
+                        val label = audioLabel(format)
+                        val option = TrackOption(
+                            id = id,
+                            label = label,
+                            detail = audioDetail(format),
+                            trackGroup = group.mediaTrackGroup,
+                            trackIndex = i,
+                            selected = group.isTrackSelected(i)
+                        )
+                        audioOptions += option
+                        if (group.isTrackSelected(i)) selectedAudioId = id
+                    }
+                }
+
+                C.TRACK_TYPE_TEXT -> {
+                    for (i in 0 until group.length) {
+                        val format = group.getTrackFormat(i)
+                        val id = "$groupIndex:$i"
+                        val option = TrackOption(
+                            id = id,
+                            label = format.label ?: languageName(format.language) ?: "字幕",
+                            detail = buildString {
+                                append(format.sampleMimeType ?: "文本字幕")
+                                format.language?.let { append(" · ").append(languageName(it) ?: it) }
+                                if (format.codecs?.contains("wvtt", true) == true) append(" · WebVTT")
+                            },
+                            trackGroup = group.mediaTrackGroup,
+                            trackIndex = i,
+                            selected = group.isTrackSelected(i)
+                        )
+                        subtitleOptions += option
+                        if (group.isTrackSelected(i)) selectedTextId = id
+                    }
+                }
+            }
+        }
+
+        // 有外部字幕且开启字幕时，若没有任何文本轨被选中，自动选中一条
+        if (selectedTextId == null && subtitleOptions.isNotEmpty() &&
+            _uiState.value.subtitleEnabled && externalSubtitleUri != null
+        ) {
+            val first = subtitleOptions.first()
+            selectSubtitleInternal(first)
+            selectedTextId = first.id
+        }
+
+        val videoInfo = videoFormat?.let { format ->
+            VideoInfo(
+                width = format.width.takeIf { it > 0 } ?: player.videoSize.width.takeIf { it > 0 },
+                height = format.height.takeIf { it > 0 } ?: player.videoSize.height.takeIf { it > 0 },
+                frameRate = format.frameRate.takeIf { it > 0 },
+                bitrate = format.bitrate.takeIf { it > 0 },
+                codecs = format.codecs,
+                mimeType = format.sampleMimeType,
+                container = inferContainer(currentChannel?.streamUrl, format),
+                hdr = HdrDetection.classify(format),
+                decoderMode = playerSettingsValue.decoderMode,
+                audioLanguage = languageName(selectedAudioFormat(tracks)?.language),
+                audioChannels = selectedAudioFormat(tracks)?.channelCount,
+                audioCodecs = selectedAudioFormat(tracks)?.codecs ?: selectedAudioFormat(tracks)?.sampleMimeType,
+                audioBitrate = selectedAudioFormat(tracks)?.bitrate?.takeIf { it > 0 },
+                droppedFrames = 0
+            )
+        }
+
+        _uiState.value = _uiState.value.copy(
+            videoInfo = videoInfo,
+            audioTracks = audioOptions,
+            subtitleTracks = subtitleOptions,
+            selectedAudioId = selectedAudioId,
+            selectedSubtitleId = if (_uiState.value.subtitleEnabled) selectedTextId else "off"
+        )
+
+        // videoGroup / videoTrackIndex 已在上面解析出当前视频轨道，videoInfo 即来自该轨道
+        @Suppress("UNUSED_VARIABLE")
+        val currentVideoTrack = videoGroup?.let { "$videoTrackIndex" }
+    }
+
+    private fun selectedAudioFormat(tracks: Tracks): Format? {
+        tracks.groups.firstOrNull { it.type == C.TRACK_TYPE_AUDIO }?.let { group ->
+            for (i in 0 until group.length) {
+                if (group.isTrackSelected(i)) return group.getTrackFormat(i)
+            }
+        }
+        return null
+    }
+
+    private fun inferContainer(url: String?, format: Format): String? {
+        val lower = url?.lowercase()
+        val byUrl = when {
+            lower == null -> null
+            lower.contains(".m3u8") -> "HLS (M3U8)"
+            lower.contains(".mpd") -> "MPEG-DASH"
+            lower.contains(".ts") -> "MPEG-TS"
+            lower.contains(".mp4") -> "MP4"
+            lower.contains(".mkv") -> "Matroska"
+            else -> null
+        }
+        if (byUrl != null) return byUrl
+        return format.sampleMimeType?.substringAfter('/')?.uppercase()
+    }
+
+    private fun audioLabel(format: Format): String {
+        val language = languageName(format.language) ?: "未知语言"
+        val channels = when (format.channelCount) {
+            1 -> "1.0"
+            2 -> "2.0"
+            6 -> "5.1"
+            8 -> "7.1"
+            else -> format.channelCount.takeIf { it > 0 }?.let { "${it}ch" }
+        }
+        return if (channels != null) "$language $channels" else language
+    }
+
+    private fun audioDetail(format: Format): String = buildString {
+        append(format.codecs ?: format.sampleMimeType ?: "未知编码")
+        if (format.bitrate > 0) append(" · ${format.bitrate / 1000} kbps")
+        if (format.channelCount > 0) append(" · ${format.channelCount} 声道")
+        if (format.sampleRate > 0) append(" · ${format.sampleRate / 1000} kHz")
+    }
+
+    fun languageName(tag: String?): String? {
+        if (tag.isNullOrBlank() || tag == "und") return null
+        return runCatching { java.util.Locale.forLanguageTag(tag).displayLanguage }.getOrNull()
+            ?.takeIf { it.isNotBlank() && it != "und" } ?: tag
+    }
+
+    // ===== 轨道切换 =====
+
+    fun selectAudio(option: TrackOption) {
+        val player = _exoPlayer.value ?: return
+        val params = player.trackSelectionParameters.buildUpon()
+            .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, false)
+            .clearOverridesOfType(C.TRACK_TYPE_AUDIO)
+            .addOverride(TrackSelectionOverride(option.trackGroup, option.trackIndex))
+            .build()
+        player.trackSelectionParameters = params
+        updateTrackState(player.currentTracks)
+    }
+
+    private fun selectSubtitleInternal(option: TrackOption) {
+        val player = _exoPlayer.value ?: return
+        val params = player.trackSelectionParameters.buildUpon()
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+            .clearOverridesOfType(C.TRACK_TYPE_TEXT)
+            .addOverride(TrackSelectionOverride(option.trackGroup, option.trackIndex))
+            .build()
+        player.trackSelectionParameters = params
+    }
+
+    fun selectSubtitle(option: TrackOption) {
+        selectSubtitleInternal(option)
+        _uiState.value = _uiState.value.copy(
+            selectedSubtitleId = option.id,
+            subtitleEnabled = true
+        )
+    }
+
+    fun disableSubtitle() {
+        val player = _exoPlayer.value ?: return
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+            .clearOverridesOfType(C.TRACK_TYPE_TEXT)
+            .build()
+        _uiState.value = _uiState.value.copy(selectedSubtitleId = "off", subtitleEnabled = false)
+    }
+
+    // ===== 播放控制 =====
+
+    fun togglePlayPause() {
+        val player = _exoPlayer.value ?: return
+        if (player.isPlaying) player.pause() else player.play()
+    }
+
+    fun playNext() {
+        navigate(1)
+    }
+
+    fun playPrevious() {
+        navigate(-1)
+    }
+
+    private fun navigate(offset: Int) {
+        val state = _uiState.value
+        val channel = state.channel ?: return
+        val list = channelListCache
+        if (list.isEmpty()) return
+        val index = list.indexOfFirst { it.id == channel.id }.let {
+            if (it < 0) 0 else it
+        }
+        val next = list[(index + offset + list.size) % list.size]
+        openChannel(next.id)
+    }
+
+    fun retry() {
+        val channel = currentChannel ?: return
+        val player = _exoPlayer.value ?: return
+        _uiState.value = _uiState.value.copy(errorMessage = null, isBuffering = true)
+        player.stop()
+        startPlayback(channel)
+    }
+
+    fun seekToLive() {
+        val player = _exoPlayer.value ?: return
+        if (player.isCurrentMediaItemLive && player.isCurrentMediaItemSeekable) {
+            player.seekToDefaultPosition()
+        }
+    }
+
+    // ===== 字幕样式 =====
+
+    fun setSubtitleFontSize(size: Int) = viewModelScope.launch { settingsDataStore.setSubtitleFontSize(size) }
+
+    fun setSubtitleColor(argb: Long) = viewModelScope.launch { settingsDataStore.setSubtitleColor(argb) }
+
+    fun setSubtitleOutline(enabled: Boolean) =
+        viewModelScope.launch { settingsDataStore.setSubtitleOutline(enabled) }
+
+    fun setSubtitleBackgroundAlpha(alpha: Float) =
+        viewModelScope.launch { settingsDataStore.setSubtitleBackgroundAlpha(alpha) }
+
+    fun setSubtitlePosition(position: Float) =
+        viewModelScope.launch { settingsDataStore.setSubtitlePosition(position) }
+
+    /** 导入外部字幕（SRT / WebVTT），复制到应用私有目录并重新装载媒体项 */
+    fun importExternalSubtitle(uri: Uri) {
+        val channel = currentChannel ?: return
+        viewModelScope.launch {
+            val copied = withContext(Dispatchers.IO) {
+                runCatching {
+                    val name = uri.lastPathSegment?.substringAfterLast('/') ?: "subtitle.srt"
+                    val extension = name.substringAfterLast('.', "srt").lowercase()
+                    val mime = if (extension == "vtt") MimeTypes.TEXT_VTT else MimeTypes.APPLICATION_SUBRIP
+                    val dir = File(context.filesDir, "subtitles").apply { mkdirs() }
+                    val target = File(dir, "external_${System.currentTimeMillis()}.$extension")
+                    context.contentResolver.openInputStream(uri)?.use { input ->
+                        target.outputStream().use { output -> input.copyTo(output) }
+                    } ?: error("无法读取字幕文件")
+                    Triple(target.absolutePath, mime, name)
+                }
+            }
+            copied.onSuccess { (path, mime, name) ->
+                externalSubtitleUri = path
+                externalSubtitleMime = mime
+                externalSubtitleLabel = name
+                _uiState.value = _uiState.value.copy(
+                    externalSubtitleName = name,
+                    subtitleEnabled = true,
+                    selectedSubtitleId = "external"
+                )
+                val player = ensurePlayer()
+                player.setMediaItem(buildMediaItem(channel))
+                player.prepare()
+                player.playWhenReady = true
+            }
+        }
+    }
+
+    // ===== EPG =====
+
+    private fun loadEpg(channel: Channel) {
+        epgJob?.cancel()
+        lastEpgPrograms = emptyList()
+        _uiState.value = _uiState.value.copy(epgNow = null, epgUpcoming = emptyList())
+        val epgChannelId = channel.resolvedEpgChannelId ?: return
+        epgJob = viewModelScope.launch {
+            val epgSourceId = epgRepository.resolveEpgSourceId(channel.sourceId) ?: return@launch
+            epgRepository.observePrograms(
+                epgSourceId = epgSourceId,
+                channelId = epgChannelId,
+                fromTime = System.currentTimeMillis() - 6L * 60 * 60 * 1000
+            ).collect { programs ->
+                lastEpgPrograms = programs
+                refreshEpgWindow()
+            }
+        }
+    }
+
+    private fun refreshEpgWindow() {
+        val now = System.currentTimeMillis()
+        val programs = lastEpgPrograms
+        if (programs.isEmpty()) return
+        val current = programs.firstOrNull { it.startTime <= now && it.endTime > now }
+        val upcoming = programs.filter { it.startTime > now }.take(8)
+        _uiState.value = _uiState.value.copy(epgNow = current, epgUpcoming = upcoming)
+    }
+
+    // ===== 生命周期 =====
+
+    fun onPauseCalled() {
+        val player = _exoPlayer.value
+        if (player?.isPlaying == true) {
+            player.pause()
+        }
+        saveWatchDuration()
+    }
+
+    private fun saveWatchDuration() {
+        val channel = currentChannel ?: return
+        if (sessionStartMs == 0L) return
+        val duration = System.currentTimeMillis() - sessionStartMs
+        sessionStartMs = 0
+        if (duration > 3000) {
+            viewModelScope.launch { channelRepository.recordPlayback(channel, duration) }
+        }
+    }
+
+    override fun onCleared() {
+        saveWatchDuration()
+        _exoPlayer.value?.let { player ->
+            player.removeListener(playerListener)
+            player.release()
+        }
+        _exoPlayer.value = null
+        super.onCleared()
+    }
+}
