@@ -1,0 +1,298 @@
+package com.iptv.player.feature.profile
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DeleteSweep
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.iptv.player.R
+import com.iptv.player.core.designsystem.theme.IptvSpacing
+import com.iptv.player.di.AppViewModels
+import com.iptv.player.domain.model.FavoriteItem
+import com.iptv.player.domain.model.PlaybackRecord
+import com.iptv.player.feature.channel.ChannelLogo
+import com.iptv.player.ui.components.EmptyState
+import com.iptv.player.ui.components.IptvCard
+import com.iptv.player.ui.components.IptvTopBar
+import com.iptv.player.ui.components.TimeFormat
+import androidx.compose.ui.platform.LocalContext
+
+@Composable
+fun FavoritesScreen(
+    onBack: () -> Unit,
+    onPlayChannel: (channelId: Long, sourceId: Long?) -> Unit,
+    viewModel: ProfileViewModel = viewModel(factory = AppViewModels.profile)
+) {
+    val favorites by viewModel.favorites.collectAsStateWithLifecycle()
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+    ) {
+        IptvTopBar(
+            title = stringResource(R.string.profile_favorites),
+            subtitle = stringResource(R.string.unit_channel_count, favorites.size),
+            onBack = onBack
+        )
+
+        if (favorites.isEmpty()) {
+            EmptyState(
+                icon = Icons.Filled.Favorite,
+                title = stringResource(R.string.profile_favorites_empty),
+                description = stringResource(R.string.channel_empty_desc),
+                modifier = Modifier.weight(1f)
+            )
+        } else {
+            LazyColumn(
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                    start = IptvSpacing.screenHorizontal,
+                    end = IptvSpacing.screenHorizontal,
+                    top = IptvSpacing.xs,
+                    bottom = IptvSpacing.xxl
+                ),
+                verticalArrangement = Arrangement.spacedBy(IptvSpacing.sm)
+            ) {
+                items(favorites, key = { it.channelId }) { item ->
+                    FavoriteRow(item = item, onClick = {
+                        item.channel?.let { channel -> onPlayChannel(channel.id, channel.sourceId) }
+                    })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FavoriteRow(item: FavoriteItem, onClick: () -> Unit) {
+    val channel = item.channel ?: return
+    IptvCard(onClick = onClick) {
+        Row(
+            modifier = Modifier.padding(IptvSpacing.lg),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            ChannelLogo(logoUrl = channel.logoUrl, name = channel.name, size = 44.dp)
+            Spacer(modifier = Modifier.width(IptvSpacing.md))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = channel.name,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = channel.groupName ?: channel.sourceName,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun HistoryScreen(
+    onBack: () -> Unit,
+    onPlayChannel: (channelId: Long, sourceId: Long?) -> Unit,
+    viewModel: ProfileViewModel = viewModel(factory = AppViewModels.profile)
+) {
+    val history by viewModel.history.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+    ) {
+        IptvTopBar(
+            title = stringResource(R.string.profile_history),
+            subtitle = stringResource(R.string.unit_channel_count, history.size),
+            onBack = onBack,
+            actions = {
+                if (history.isNotEmpty()) {
+                    IconButton(onClick = viewModel::clearHistory) {
+                        Icon(
+                            imageVector = Icons.Filled.DeleteSweep,
+                            contentDescription = stringResource(R.string.profile_clear_history),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        )
+
+        if (history.isEmpty()) {
+            EmptyState(
+                icon = Icons.Outlined.History,
+                title = stringResource(R.string.profile_history_empty),
+                description = stringResource(R.string.channel_empty_desc),
+                modifier = Modifier.weight(1f)
+            )
+        } else {
+            LazyColumn(
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                    start = IptvSpacing.screenHorizontal,
+                    end = IptvSpacing.screenHorizontal,
+                    top = IptvSpacing.xs,
+                    bottom = IptvSpacing.xxl
+                ),
+                verticalArrangement = Arrangement.spacedBy(IptvSpacing.sm)
+            ) {
+                items(history, key = { it.id }) { record ->
+                    HistoryRow(
+                        record = record,
+                        lastWatchedLabel = TimeFormat.dateTime(context, record.lastWatchedAt),
+                        onClick = { onPlayChannel(record.channelId, record.sourceId) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HistoryRow(record: PlaybackRecord, lastWatchedLabel: String, onClick: () -> Unit) {
+    IptvCard(onClick = onClick) {
+        Row(
+            modifier = Modifier.padding(IptvSpacing.lg),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            ChannelLogo(logoUrl = record.channelLogo, name = record.channelName, size = 44.dp)
+            Spacer(modifier = Modifier.width(IptvSpacing.md))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = record.channelName,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = lastWatchedLabel,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Text(
+                text = "×${record.playCount}",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
+fun AboutScreen(onBack: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+    ) {
+        IptvTopBar(
+            title = stringResource(R.string.profile_about),
+            onBack = onBack
+        )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = IptvSpacing.screenHorizontal)
+        ) {
+            IptvCard {
+                Column(modifier = Modifier.padding(IptvSpacing.lg)) {
+                    Text(
+                        text = "IPTV Player",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(modifier = Modifier.height(IptvSpacing.sm))
+                    Text(
+                        text = stringResource(R.string.profile_about_desc),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(IptvSpacing.md))
+                    Text(
+                        text = "Android 原生 · Kotlin · Jetpack Compose",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        text = "Media3 ExoPlayer · Room · DataStore · MVVM",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(IptvSpacing.lg))
+
+            IptvCard {
+                Column(modifier = Modifier.padding(IptvSpacing.lg)) {
+                    Text(
+                        text = "开源地址",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(modifier = Modifier.height(IptvSpacing.xs))
+                    Text(
+                        text = "https://github.com/momoip123/SIPTV",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(IptvSpacing.lg))
+
+            IptvCard {
+                Column(modifier = Modifier.padding(IptvSpacing.lg)) {
+                    Text(
+                        text = "说明",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(modifier = Modifier.height(IptvSpacing.xs))
+                    Text(
+                        text = "本应用为播放器空壳：不内嵌、不推荐、不分发任何直播源与节目单。用户导入的播放列表内容仅保存在本机数据库中，请确保你拥有相关内容的合法使用权。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(IptvSpacing.xxxl))
+        }
+    }
+}

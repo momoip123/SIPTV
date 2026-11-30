@@ -1,0 +1,92 @@
+package com.iptv.player.feature.profile
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.iptv.player.BuildConfig
+import com.iptv.player.data.local.SettingsDataStore
+import com.iptv.player.domain.model.AppPreferences
+import com.iptv.player.domain.model.FavoriteItem
+import com.iptv.player.domain.model.PlaybackRecord
+import com.iptv.player.domain.model.ThemeModeOption
+import com.iptv.player.domain.repository.ChannelRepository
+import com.iptv.player.domain.repository.SourceRepository
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+data class ProfileUiState(
+    val preferences: AppPreferences = AppPreferences(),
+    val sourceCount: Int = 0,
+    val channelCount: Int = 0,
+    val favoriteCount: Int = 0,
+    val historyCount: Int = 0,
+    val favorites: List<FavoriteItem> = emptyList(),
+    val history: List<PlaybackRecord> = emptyList(),
+    val versionName: String = BuildConfig.VERSION_NAME,
+    val versionCode: Int = BuildConfig.VERSION_CODE
+)
+
+sealed interface ProfileEvent {
+    data object HistoryCleared : ProfileEvent
+    data object UpdateUnavailable : ProfileEvent
+}
+
+class ProfileViewModel(
+    private val sourceRepository: SourceRepository,
+    private val channelRepository: ChannelRepository,
+    private val settings: SettingsDataStore
+) : ViewModel() {
+
+    private val _events = MutableSharedFlow<ProfileEvent>()
+    val events: SharedFlow<ProfileEvent> = _events.asSharedFlow()
+
+    val uiState: StateFlow<ProfileUiState> = combine(
+        sourceRepository.observeSources(),
+        channelRepository.observeChannelCount(),
+        channelRepository.observeFavoriteCount(),
+        channelRepository.observeHistoryCount(),
+        settings.appPreferences
+    ) { sources, channels, favorites, history, prefs ->
+        ProfileUiState(
+            preferences = prefs,
+            sourceCount = sources.size,
+            channelCount = channels,
+            favoriteCount = favorites,
+            historyCount = history
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = ProfileUiState()
+    )
+
+    val favorites: StateFlow<List<FavoriteItem>> = channelRepository.observeFavorites()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val history: StateFlow<List<PlaybackRecord>> = channelRepository.observeRecent(100)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    fun setThemeMode(mode: ThemeModeOption) {
+        viewModelScope.launch { settings.setThemeMode(mode) }
+    }
+
+    fun setLanguage(tag: String) {
+        viewModelScope.launch { settings.setAppLanguage(tag) }
+    }
+
+    fun clearHistory() {
+        viewModelScope.launch {
+            channelRepository.clearHistory()
+            _events.emit(ProfileEvent.HistoryCleared)
+        }
+    }
+
+    fun checkUpdate() {
+        viewModelScope.launch { _events.emit(ProfileEvent.UpdateUnavailable) }
+    }
+}
