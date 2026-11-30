@@ -171,11 +171,21 @@ class PlayerViewModel(
     }
 
     private fun startPlayback(channel: Channel) {
-        val exo = ensurePlayer()
         sessionStartMs = System.currentTimeMillis()
-        exo.setMediaItem(buildMediaItem(channel))
-        exo.prepare()
-        exo.playWhenReady = true
+        // 播放初始化失败（而非网络失败）不应该让整个 App 崩溃，转成页面内的错误提示
+        runCatching {
+            val exo = ensurePlayer()
+            exo.setMediaItem(buildMediaItem(channel))
+            exo.prepare()
+            exo.playWhenReady = true
+        }.onFailure { throwable ->
+            _uiState.value = _uiState.value.copy(
+                errorMessage = throwable.message ?: throwable.javaClass.simpleName,
+                isBuffering = false,
+                isPlaying = false
+            )
+            return
+        }
         _uiState.value = _uiState.value.copy(
             errorMessage = null,
             isBuffering = true,
@@ -236,12 +246,20 @@ class PlayerViewModel(
         val dataSourceFactory = DefaultDataSource.Factory(context, httpFactory)
         val mediaSourceFactory = DefaultMediaSourceFactory(dataSourceFactory)
 
+        // 注意：setBufferDurationsMs 的参数顺序是
+        // (minBufferMs, maxBufferMs, bufferForPlaybackMs, bufferForPlaybackAfterRebufferMs)，
+        // 且 Media3 会强校验 minBufferMs >= bufferForPlaybackMs / bufferForPlaybackAfterRebufferMs
+        // 与 maxBufferMs >= minBufferMs，不满足会直接抛 IllegalArgumentException 导致启动播放时崩溃。
+        val playbackBufferMs = settings.bufferForPlaybackMs.coerceIn(200, 10_000)
+        val liveBufferMs = settings.bufferForLiveMs.coerceIn(500, 30_000)
+        val minBufferMs = maxOf(playbackBufferMs, liveBufferMs)
+        val maxBufferMs = maxOf(minBufferMs + liveBufferMs, 30_000)
         val loadControl = DefaultLoadControl.Builder()
             .setBufferDurationsMs(
-                /* minBufferMs = */ 500,
-                /* bufferForPlaybackMs = */ settings.bufferForPlaybackMs,
-                /* bufferForPlaybackAfterRebufferMs = */ settings.bufferForPlaybackMs,
-                /* maxBufferMs = */ maxOf(settings.bufferForLiveMs * 8, 30_000)
+                /* minBufferMs = */ minBufferMs,
+                /* maxBufferMs = */ maxBufferMs,
+                /* bufferForPlaybackMs = */ playbackBufferMs,
+                /* bufferForPlaybackAfterRebufferMs = */ playbackBufferMs
             )
             .build()
 
