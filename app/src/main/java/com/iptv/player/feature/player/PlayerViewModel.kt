@@ -1,7 +1,10 @@
 package com.iptv.player.feature.player
 
 import android.content.Context
+import android.net.TrafficStats
 import android.net.Uri
+import android.os.Process
+import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.C
@@ -17,6 +20,10 @@ import androidx.media3.common.VideoSize
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
+import androidx.media3.exoplayer.rtsp.RtspMediaSource
+import androidx.media3.exoplayer.source.MediaSource
+import androidx.media3.exoplayer.source.ProgressiveMediaSource
+import androidx.media3.extractor.DefaultExtractorsFactory
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
@@ -25,6 +32,9 @@ import com.iptv.player.core.media.HdrDetection
 import com.iptv.player.core.media.HdrReport
 import com.iptv.player.core.media.HdrFormat
 import com.iptv.player.data.local.SettingsDataStore
+import com.iptv.player.data.playback.CountingDataSourceFactory
+import com.iptv.player.data.playback.StreamMetrics
+import com.iptv.player.data.playback.UdpTsDataSource
 import com.iptv.player.di.AppContainer
 import com.iptv.player.domain.model.Channel
 import com.iptv.player.domain.model.DecoderMode
@@ -73,7 +83,11 @@ data class VideoInfo(
     val width: Int? = null,
     val height: Int? = null,
     val frameRate: Float? = null,
+    /** true 表示该值来自实测采样（流本身没带元数据），UI 上会加 ≈ */
+    val frameRateMeasured: Boolean = false,
     val bitrate: Int? = null,
+    /** true 表示该值来自实测流量/带宽（流本身没带元数据），UI 上会加 ≈ */
+    val bitrateMeasured: Boolean = false,
     val codecs: String? = null,
     val mimeType: String? = null,
     val container: String? = null,
@@ -132,6 +146,12 @@ class PlayerViewModel(
         .stateIn(viewModelScope, SharingStarted.Eagerly, SubtitleStyle())
 
     private var playerSettingsValue: PlayerSettings = PlayerSettings()
+
+    /** 按协议分流的 MediaSource 工厂：HTTP/HLS/DASH 走默认，udp/rtp 走自建组播数据源，rtsp 走官方 RTSP 模块 */
+    private var defaultSourceFactory: MediaSource.Factory? = null
+    private var udpSourceFactory: MediaSource.Factory? = null
+    private var rtspSourceFactory: MediaSource.Factory? = null
+    private var statsJob: Job? = null
     private var currentChannel: Channel? = null
     private var externalSubtitleUri: String? = null
     private var externalSubtitleMime: String? = null
@@ -195,9 +215,11 @@ class PlayerViewModel(
         // 播放初始化失败（而非网络失败）不应该让整个 App 崩溃，转成页面内的错误提示
         runCatching {
             val exo = ensurePlayer()
-            exo.setMediaItem(buildMediaItem(channel))
+            val item = buildMediaItem(channel)
+            exo.setMediaSource(createMediaSource(item, channel.streamUrl))
             exo.prepare()
             exo.playWhenReady = true
+            startStatsTracking(channel.streamUrl)
         }.onFailure { throwable ->
             _uiState.value = _uiState.value.copy(
                 errorMessage = throwable.message ?: throwable.javaClass.simpleName,
@@ -212,6 +234,105 @@ class PlayerViewModel(
             selectedSubtitleId = if (externalSubtitleUri != null) "external" else _uiState.value.selectedSubtitleId
         )
     }
+
+    private fun createMediaSource(item: MediaItem, url: String): MediaSource {
+        val lower = url.lowercase()
+        val factory = when {
+            lower.startsWith("rtsp://") -> rtspSourceFactory
+            lower.startsWith("udp://") || lower.startsWith("rtp://") -> udpSourceFactory
+            else -> defaultSourceFactory
+        } ?: throw IllegalStateException("播放源未初始化")
+        return factory.createMediaSource(item)
+    }
+
+    /**
+     * 直播源实测：很多 udp/rtp/rtsp 源在 SDP / Format 里根本没有帧率和码率，
+     * 只能边播边测，UI 上用 ≈ 标注。
+     * - 帧率：取解码器已渲染帧数的增量 / 采样时长（不受封装格式限制，HLS/DASH 也能用）
+     * - 码率：取 [StreamMetrics] 统计的真实读取字节；RTSP 走自身内部通道、计数拿不到时，
+     *   退回到 UID 接收流量（同一时刻通常只有一路流在播，误差可接受）
+     */
+    private fun startStatsTracking(url: String) {
+        statsJob?.cancel()
+        StreamMetrics.reset()
+        val lower = url.lowercase()
+        val isRtsp = lower.startsWith("rtsp://")
+        // 本地文件读取是突发式的，按字节/时间换算出来的“码率”没有意义，只对网络流做实测
+        val isNetworkStream = lower.startsWith("http://") || lower.startsWith("https://") ||
+            lower.startsWith("rtsp://") || lower.startsWith("udp://") || lower.startsWith("rtp://")
+        statsJob = viewModelScope.launch {
+            var lastTime = SystemClock.elapsedRealtime()
+            var lastBytes = StreamMetrics.snapshot()
+            var lastFrames = 0
+            var lastDropped = 0
+            var lastRx = safeUidRxBytes()
+            var smoothedFps: Float? = null
+            var smoothedBitrate: Int? = null
+
+            while (true) {
+                delay(STATS_SAMPLE_MS)
+                val now = SystemClock.elapsedRealtime()
+                val elapsed = (now - lastTime).coerceAtLeast(1)
+                lastTime = now
+                val player = _exoPlayer.value ?: continue
+
+                val counters = runCatching { player.videoDecoderCounters }.getOrNull()
+                val frames = counters?.renderedOutputBufferCount ?: 0
+                val dropped = counters?.droppedBufferCount ?: 0
+                val rawFps = if (frames > lastFrames) (frames - lastFrames).toFloat() * 1000f / elapsed else null
+                lastFrames = frames
+                lastDropped = dropped
+
+                val bytes = StreamMetrics.snapshot()
+                val measured = bytes - lastBytes
+                lastBytes = bytes
+                val rx = safeUidRxBytes()
+                val traffic = if (rx > 0 && lastRx > 0) rx - lastRx else 0
+                lastRx = rx
+
+                val rawBitrate = when {
+                    !isNetworkStream -> 0
+                    measured > 0 -> (measured * 8000L / elapsed).toInt()
+                    isRtsp && traffic > 0 -> (traffic * 8000L / elapsed).toInt()
+                    traffic > 0 && measured == 0L && bitratePlausible((traffic * 8000L / elapsed).toInt()) ->
+                        (traffic * 8000L / elapsed).toInt()
+                    else -> 0
+                }.takeIf { bitratePlausible(it) }
+
+                smoothedFps = rawFps?.let { raw -> smoothedFps?.let { it * 0.6f + raw * 0.4f } ?: raw }
+                smoothedBitrate = rawBitrate?.let { raw -> smoothedBitrate?.let { (it * 0.6 + raw * 0.4).toInt() } ?: raw }
+
+                val info = _uiState.value.videoInfo ?: continue
+                val newFps = info.frameRate ?: smoothedFps?.roundTo1Decimal()
+                val newBitrateValue = info.bitrate ?: smoothedBitrate
+                val fpsChanged = info.frameRate == null && smoothedFps != null &&
+                    (info.frameRate != newFps)
+                val bitrateChanged = info.bitrate == null && smoothedBitrate != null &&
+                    info.bitrate != newBitrateValue
+                val measuredFps = info.frameRate == null && smoothedFps != null
+                val measuredBitrate = info.bitrate == null && smoothedBitrate != null
+                if (fpsChanged || bitrateChanged || dropped != info.droppedFrames) {
+                    _uiState.value = _uiState.value.copy(
+                        videoInfo = info.copy(
+                            frameRate = newFps,
+                            frameRateMeasured = measuredFps,
+                            bitrate = newBitrateValue,
+                            bitrateMeasured = measuredBitrate,
+                            droppedFrames = dropped
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    private fun bitratePlausible(value: Int): Boolean = value in 24_000..300_000_000
+
+    private fun Float.roundTo1Decimal(): Float = (this * 10f).toInt() / 10f
+
+    private fun safeUidRxBytes(): Long = runCatching {
+        TrafficStats.getUidRxBytes(Process.myUid())
+    }.getOrDefault(0L)
 
     private fun buildMediaItem(channel: Channel): MediaItem {
         val mime = when {
@@ -263,8 +384,17 @@ class PlayerViewModel(
                 .readTimeout(settings.readTimeoutMs.toLong(), TimeUnit.MILLISECONDS)
                 .build()
         )
-        val dataSourceFactory = DefaultDataSource.Factory(context, httpFactory)
+        // 所有走 DataSource 的读取都包一层计数，用于 UDP/RTP/RTSP 等无码率元数据的源做实测
+        val dataSourceFactory = CountingDataSourceFactory(DefaultDataSource.Factory(context, httpFactory))
         val mediaSourceFactory = DefaultMediaSourceFactory(dataSourceFactory)
+        defaultSourceFactory = mediaSourceFactory
+        udpSourceFactory = ProgressiveMediaSource.Factory(
+            CountingDataSourceFactory(UdpTsDataSource.Factory(context, settings.readTimeoutMs)),
+            DefaultExtractorsFactory()
+        )
+        rtspSourceFactory = RtspMediaSource.Factory()
+            .setTimeoutMs(settings.readTimeoutMs.toLong())
+            .setUserAgent("IPTVPlayer/1.0")
 
         // 注意：setBufferDurationsMs 的参数顺序是
         // (minBufferMs, maxBufferMs, bufferForPlaybackMs, bufferForPlaybackAfterRebufferMs)，
@@ -556,6 +686,10 @@ class PlayerViewModel(
     private var lastTrackSwitchAt = 0L
     private var switchTimeoutJob: Job? = null
 
+    private companion object {
+        const val STATS_SAMPLE_MS = 2000L
+    }
+
     private fun canSwitchTrack(): Boolean {
         val now = android.os.SystemClock.elapsedRealtime()
         if (now - lastTrackSwitchAt < 400) return false
@@ -802,6 +936,7 @@ class PlayerViewModel(
     }
 
     override fun onCleared() {
+        statsJob?.cancel()
         saveWatchDuration()
         _exoPlayer.value?.let { player ->
             player.removeListener(playerListener)

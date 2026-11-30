@@ -140,12 +140,16 @@ fun PlayerInfoSheet(
             )
             InfoRow(
                 stringResource(R.string.player_info_frame_rate),
-                info.frameRate?.let { "${"%.2f".format(it)} FPS" } ?: "未知"
+                info.frameRate?.let {
+                    val prefix = if (info.frameRateMeasured) "≈ " else ""
+                    "$prefix${"%.2f".format(it)} FPS"
+                } ?: "未知"
             )
             InfoRow(
                 stringResource(R.string.player_info_bitrate),
                 info.bitrate?.let {
-                    if (it >= 1_000_000) "%.2f Mbps".format(it / 1_000_000f)
+                    val prefix = if (info.bitrateMeasured) "≈ " else ""
+                    prefix + if (it >= 1_000_000) "%.2f Mbps".format(it / 1_000_000f)
                     else "${it / 1000} kbps"
                 } ?: "未知"
             )
