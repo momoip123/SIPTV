@@ -56,6 +56,19 @@ data class TrackOption(
     val selected: Boolean
 )
 
+/** 视频档位（来自 Tracks 中的视频 TrackGroup，多码率时每个 track 就是一档） */
+data class VideoTrackOption(
+    val id: String,
+    val label: String,
+    val detail: String,
+    val trackGroup: TrackGroup,
+    val trackIndex: Int,
+    val width: Int,
+    val height: Int,
+    val bitrate: Int,
+    val selected: Boolean
+)
+
 data class VideoInfo(
     val width: Int? = null,
     val height: Int? = null,
@@ -77,8 +90,11 @@ data class PlayerUiState(
     val channel: Channel? = null,
     val channelList: List<Channel> = emptyList(),
     val videoInfo: VideoInfo? = null,
+    val videoTracks: List<VideoTrackOption> = emptyList(),
     val audioTracks: List<TrackOption> = emptyList(),
     val subtitleTracks: List<TrackOption> = emptyList(),
+    /** null 表示“自动/自适应”，与 ExoPlayer 的“无 override”状态一致 */
+    val selectedVideoId: String? = null,
     val selectedAudioId: String? = null,
     val selectedSubtitleId: String? = null,
     val isPlaying: Boolean = false,
@@ -86,6 +102,10 @@ data class PlayerUiState(
     val errorMessage: String? = null,
     val epgNow: EpgProgram? = null,
     val epgUpcoming: List<EpgProgram> = emptyList(),
+    /** 当前频道全部可展示节目（播放页下方节目单列表用） */
+    val epgPrograms: List<EpgProgram> = emptyList(),
+    /** 正在切换轨道：直播切码率会短暂重缓冲，用轻量指示代替全屏遮挡 */
+    val isSwitchingTrack: Boolean = false,
     val externalSubtitleName: String? = null,
     val subtitleEnabled: Boolean = true
 ) {
@@ -291,6 +311,10 @@ class PlayerViewModel(
                 isBuffering = playbackState == Player.STATE_BUFFERING,
                 isPlaying = playbackState == Player.STATE_READY && (_exoPlayer.value?.isPlaying == true)
             )
+            if (playbackState == Player.STATE_READY && _uiState.value.isSwitchingTrack) {
+                switchTimeoutJob?.cancel()
+                _uiState.value = _uiState.value.copy(isSwitchingTrack = false)
+            }
             if (playbackState == Player.STATE_ENDED && playerSettingsValue.autoNextChannel) {
                 playNext()
             }
@@ -317,27 +341,44 @@ class PlayerViewModel(
         }
     }
 
+    /**
+     * 唯一的轨道数据来源：Player.Listener.onTracksChanged 回调里传入的 Tracks 快照。
+     * - track 数量、编码、语言全部现场解析，不做任何硬编码
+     * - 跳过 isSupported=false 的 group，避免把设备解不了的档位展示出来
+     */
     private fun updateTrackState(tracks: Tracks?) {
         if (tracks == null) return
         val player = _exoPlayer.value ?: return
 
         val audioOptions = mutableListOf<TrackOption>()
         val subtitleOptions = mutableListOf<TrackOption>()
+        val videoOptions = mutableListOf<VideoTrackOption>()
         var videoFormat: Format? = null
-        var videoGroup: TrackGroup? = null
-        var videoTrackIndex = 0
         var selectedAudioId: String? = null
         var selectedTextId: String? = null
+        var selectedVideoId: String? = null
 
         tracks.groups.forEachIndexed { groupIndex, group ->
+            if (!group.isSupported) return@forEachIndexed
             when (group.type) {
                 C.TRACK_TYPE_VIDEO -> {
                     for (i in 0 until group.length) {
+                        val format = group.getTrackFormat(i)
+                        val id = "$groupIndex:$i"
+                        videoOptions += VideoTrackOption(
+                            id = id,
+                            label = resolutionLabel(format),
+                            detail = videoDetail(format),
+                            trackGroup = group.mediaTrackGroup,
+                            trackIndex = i,
+                            width = format.width,
+                            height = format.height,
+                            bitrate = format.bitrate,
+                            selected = group.isTrackSelected(i)
+                        )
                         if (group.isTrackSelected(i)) {
-                            videoFormat = group.getTrackFormat(i)
-                            videoGroup = group.mediaTrackGroup
-                            videoTrackIndex = i
-                            break
+                            selectedVideoId = id
+                            videoFormat = format
                         }
                     }
                 }
@@ -346,16 +387,14 @@ class PlayerViewModel(
                     for (i in 0 until group.length) {
                         val format = group.getTrackFormat(i)
                         val id = "$groupIndex:$i"
-                        val label = audioLabel(format)
-                        val option = TrackOption(
+                        audioOptions += TrackOption(
                             id = id,
-                            label = label,
+                            label = audioLabel(format),
                             detail = audioDetail(format),
                             trackGroup = group.mediaTrackGroup,
                             trackIndex = i,
                             selected = group.isTrackSelected(i)
                         )
-                        audioOptions += option
                         if (group.isTrackSelected(i)) selectedAudioId = id
                     }
                 }
@@ -364,7 +403,7 @@ class PlayerViewModel(
                     for (i in 0 until group.length) {
                         val format = group.getTrackFormat(i)
                         val id = "$groupIndex:$i"
-                        val option = TrackOption(
+                        subtitleOptions += TrackOption(
                             id = id,
                             label = format.label ?: languageName(format.language) ?: "字幕",
                             detail = buildString {
@@ -376,7 +415,6 @@ class PlayerViewModel(
                             trackIndex = i,
                             selected = group.isTrackSelected(i)
                         )
-                        subtitleOptions += option
                         if (group.isTrackSelected(i)) selectedTextId = id
                     }
                 }
@@ -413,15 +451,48 @@ class PlayerViewModel(
 
         _uiState.value = _uiState.value.copy(
             videoInfo = videoInfo,
+            videoTracks = videoOptions,
+            selectedVideoId = selectedVideoId,
             audioTracks = audioOptions,
             subtitleTracks = subtitleOptions,
             selectedAudioId = selectedAudioId,
             selectedSubtitleId = if (_uiState.value.subtitleEnabled) selectedTextId else "off"
         )
+    }
 
-        // videoGroup / videoTrackIndex 已在上面解析出当前视频轨道，videoInfo 即来自该轨道
-        @Suppress("UNUSED_VARIABLE")
-        val currentVideoTrack = videoGroup?.let { "$videoTrackIndex" }
+    private fun resolutionLabel(format: Format): String {
+        val height = format.height
+        if (height <= 0) return "自动"
+        return when {
+            height >= 2160 -> "2160p (4K)"
+            height >= 1440 -> "1440p"
+            height >= 1080 -> "1080p"
+            height >= 720 -> "720p"
+            height >= 576 -> "576p"
+            height >= 480 -> "480p"
+            height >= 360 -> "360p"
+            else -> "${height}p"
+        }
+    }
+
+    private fun videoDetail(format: Format): String = buildString {
+        if (format.width > 0 && format.height > 0) append("${format.width}×${format.height}")
+        if (format.bitrate > 0) {
+            if (isNotEmpty()) append(" · ")
+            append(
+                if (format.bitrate >= 1_000_000) "%.1f Mbps".format(format.bitrate / 1_000_000f)
+                else "${format.bitrate / 1000} kbps"
+            )
+        }
+        if (format.frameRate > 0) {
+            if (isNotEmpty()) append(" · ")
+            append("${"%.0f".format(format.frameRate)} FPS")
+        }
+        format.codecs?.let {
+            if (isNotEmpty()) append(" · ")
+            append(it)
+        }
+        if (isEmpty()) append(format.sampleMimeType ?: "未知编码")
     }
 
     private fun selectedAudioFormat(tracks: Tracks): Format? {
@@ -475,15 +546,75 @@ class PlayerViewModel(
 
     // ===== 轨道切换 =====
 
+    /**
+     * 直播切换码率 / 音轨的“优雅”处理：
+     * 1) 不重新 prepare、不 seek，只在现有 MediaSource 上换渲染轨道，尽量缩短黑屏
+     * 2) 400ms 内连点只认第一次，避免 HLS 变体反复切换导致长时间重缓冲
+     * 3) 切换期间只显示轻量“切换中”条，等 STATE_READY 自动消失；超时 2s 兜底清除
+     * 4) 若切换后一直缓冲，用户可再点“自动”回到自适应，或点重连
+     */
+    private var lastTrackSwitchAt = 0L
+    private var switchTimeoutJob: Job? = null
+
+    private fun canSwitchTrack(): Boolean {
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (now - lastTrackSwitchAt < 400) return false
+        lastTrackSwitchAt = now
+        return true
+    }
+
+    private fun beginTrackSwitch() {
+        _uiState.value = _uiState.value.copy(isSwitchingTrack = true)
+        switchTimeoutJob?.cancel()
+        switchTimeoutJob = viewModelScope.launch {
+            delay(2000)
+            _uiState.value = _uiState.value.copy(isSwitchingTrack = false)
+        }
+    }
+
+    fun selectVideo(option: VideoTrackOption) {
+        val player = _exoPlayer.value ?: return
+        if (!canSwitchTrack()) return
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+            .clearOverridesOfType(C.TRACK_TYPE_VIDEO)
+            .setOverrideForType(TrackSelectionOverride(option.trackGroup, option.trackIndex))
+            .build()
+        _uiState.value = _uiState.value.copy(selectedVideoId = option.id)
+        beginTrackSwitch()
+        // 选中态由 onTracksChanged 回填，避免用旧的 currentTracks 覆盖刚设置的选中项
+    }
+
+    /** 回到自适应码率（多码率直播的默认状态） */
+    fun autoVideo() {
+        val player = _exoPlayer.value ?: return
+        if (!canSwitchTrack()) return
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+            .clearOverridesOfType(C.TRACK_TYPE_VIDEO)
+            .build()
+        _uiState.value = _uiState.value.copy(selectedVideoId = null)
+        beginTrackSwitch()
+    }
+
     fun selectAudio(option: TrackOption) {
         val player = _exoPlayer.value ?: return
-        val params = player.trackSelectionParameters.buildUpon()
+        if (!canSwitchTrack()) return
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
             .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, false)
             .clearOverridesOfType(C.TRACK_TYPE_AUDIO)
-            .addOverride(TrackSelectionOverride(option.trackGroup, option.trackIndex))
+            .setOverrideForType(TrackSelectionOverride(option.trackGroup, option.trackIndex))
             .build()
-        player.trackSelectionParameters = params
-        updateTrackState(player.currentTracks)
+        _uiState.value = _uiState.value.copy(selectedAudioId = option.id)
+        beginTrackSwitch()
+    }
+
+    fun autoAudio() {
+        val player = _exoPlayer.value ?: return
+        if (!canSwitchTrack()) return
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+            .clearOverridesOfType(C.TRACK_TYPE_AUDIO)
+            .build()
+        _uiState.value = _uiState.value.copy(selectedAudioId = null)
+        beginTrackSwitch()
     }
 
     private fun selectSubtitleInternal(option: TrackOption) {
@@ -491,16 +622,18 @@ class PlayerViewModel(
         val params = player.trackSelectionParameters.buildUpon()
             .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
             .clearOverridesOfType(C.TRACK_TYPE_TEXT)
-            .addOverride(TrackSelectionOverride(option.trackGroup, option.trackIndex))
+            .setOverrideForType(TrackSelectionOverride(option.trackGroup, option.trackIndex))
             .build()
         player.trackSelectionParameters = params
     }
 
     fun selectSubtitle(option: TrackOption) {
         selectSubtitleInternal(option)
+        switchTimeoutJob?.cancel()
         _uiState.value = _uiState.value.copy(
             selectedSubtitleId = option.id,
-            subtitleEnabled = true
+            subtitleEnabled = true,
+            isSwitchingTrack = false
         )
     }
 
@@ -511,6 +644,16 @@ class PlayerViewModel(
             .clearOverridesOfType(C.TRACK_TYPE_TEXT)
             .build()
         _uiState.value = _uiState.value.copy(selectedSubtitleId = "off", subtitleEnabled = false)
+    }
+
+    /** 回到“自动”字幕（有字幕则按语言偏好自动选，无字幕则等于关闭） */
+    fun autoSubtitle() {
+        val player = _exoPlayer.value ?: return
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+            .clearOverridesOfType(C.TRACK_TYPE_TEXT)
+            .build()
+        _uiState.value = _uiState.value.copy(selectedSubtitleId = null, subtitleEnabled = true)
     }
 
     // ===== 播放控制 =====
@@ -609,7 +752,7 @@ class PlayerViewModel(
     private fun loadEpg(channel: Channel) {
         epgJob?.cancel()
         lastEpgPrograms = emptyList()
-        _uiState.value = _uiState.value.copy(epgNow = null, epgUpcoming = emptyList())
+        _uiState.value = _uiState.value.copy(epgNow = null, epgUpcoming = emptyList(), epgPrograms = emptyList())
         val epgChannelId = channel.resolvedEpgChannelId ?: return
         epgJob = viewModelScope.launch {
             val epgSourceId = epgRepository.resolveEpgSourceId(channel.sourceId) ?: return@launch
@@ -630,7 +773,12 @@ class PlayerViewModel(
         if (programs.isEmpty()) return
         val current = programs.firstOrNull { it.startTime <= now && it.endTime > now }
         val upcoming = programs.filter { it.startTime > now }.take(8)
-        _uiState.value = _uiState.value.copy(epgNow = current, epgUpcoming = upcoming)
+        val sorted = programs.sortedBy { it.startTime }
+        _uiState.value = _uiState.value.copy(
+            epgNow = current,
+            epgUpcoming = upcoming,
+            epgPrograms = sorted
+        )
     }
 
     // ===== 生命周期 =====

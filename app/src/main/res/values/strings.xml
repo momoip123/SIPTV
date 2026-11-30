@@ -263,4 +263,21 @@
     <string name="profile_dark_beta">实验</string>
     <string name="profile_language_limit">语言切换依赖系统能力，需要 Android 13 及以上版本；更低版本请跟随系统语言。</string>
     <string name="unit_ms">毫秒</string>
+
+    <string name="player_switching">正在切换轨道…</string>
+    <string name="player_quality">清晰度</string>
+    <string name="player_quality_auto">自动（自适应码率）</string>
+    <string name="player_quality_auto_desc">由播放器根据当前带宽自动选择档位</string>
+    <string name="player_quality_single">当前直播流只有单一码率，无需选择</string>
+    <string name="player_quality_unavailable">尚未获取到视频轨道信息（等待起播）</string>
+    <string name="player_quality_switch_tip">切换码率会重新下载对应分片，可能出现短暂黑屏或缓冲，属正常现象。</string>
+    <string name="player_audio_auto">自动</string>
+    <string name="player_audio_auto_desc">按语言偏好与设备能力自动选择</string>
+    <string name="player_audio_unavailable">尚未获取到音频轨道信息（等待起播）</string>
+    <string name="player_subtitle_auto">自动</string>
+    <string name="player_subtitle_auto_desc">按字幕语言偏好自动选择，无匹配则不显示</string>
+    <string name="player_subtitle_empty_hint">当前直播流没有内嵌字幕。可关闭字幕，或导入外部字幕文件。</string>
+    <string name="player_epg_now_hint">点击节目查看详情</string>
+    <string name="player_epg_empty_desc">该频道还没有节目单数据。可在「配置」中导入 XMLTV 节目单并完成频道映射。</string>
+    <string name="player_go_config">去配置 EPG</string>
 </resources>

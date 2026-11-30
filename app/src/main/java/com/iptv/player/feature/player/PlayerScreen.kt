@@ -6,6 +6,7 @@ import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.media.AudioManager
 import android.view.WindowManager
+import androidx.annotation.OptIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -22,12 +24,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FullscreenExit
+import androidx.compose.material.icons.filled.HighQuality
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
@@ -36,11 +42,12 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Subtitles
+import androidx.compose.material.icons.filled.SurroundSound
 import androidx.compose.material.icons.outlined.LiveTv
+import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -68,6 +75,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.PlayerView
@@ -75,16 +83,24 @@ import com.iptv.player.R
 import com.iptv.player.core.designsystem.theme.IptvRadius
 import com.iptv.player.core.designsystem.theme.IptvSpacing
 import com.iptv.player.domain.model.AspectRatioMode
+import com.iptv.player.domain.model.EpgProgram
 import com.iptv.player.domain.model.SubtitleStyle
 import com.iptv.player.feature.channel.ChannelLogo
 import com.iptv.player.ui.components.TimeFormat
 import kotlinx.coroutines.delay
 
-@androidx.annotation.OptIn(UnstableApi::class)
+/**
+ * 播放页布局：
+ * - 竖屏：上方视频（16:9）+ 下方 EPG 节目单列表
+ * - 横屏：视频全屏，覆盖式控制层，节目单从顶部按钮弹出
+ * 三个轨道弹窗全部由 [PlayerUiState] 中的动态列表驱动（来源 Player.Listener.onTracksChanged）。
+ */
+@OptIn(UnstableApi::class)
 @Composable
 fun PlayerScreen(
     viewModel: PlayerViewModel,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onOpenConfig: () -> Unit = {}
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val exoPlayer by viewModel.exoPlayer.collectAsStateWithLifecycle()
@@ -101,14 +117,15 @@ fun PlayerScreen(
     var showControls by remember { mutableStateOf(true) }
     var controlsLocked by remember { mutableStateOf(false) }
     var showInfoSheet by remember { mutableStateOf(false) }
-    var showTracksSheet by remember { mutableStateOf(false) }
+    var showSubtitleSheet by remember { mutableStateOf(false) }
+    var showQualitySheet by remember { mutableStateOf(false) }
+    var showAudioSheet by remember { mutableStateOf(false) }
     var showEpgSheet by remember { mutableStateOf(false) }
     var showChannelList by remember { mutableStateOf(false) }
-    var selectedProgram by remember { mutableStateOf<com.iptv.player.domain.model.EpgProgram?>(null) }
+    var selectedProgram by remember { mutableStateOf<EpgProgram?>(null) }
 
     val subtitlePicker = rememberLauncherForSubtitle { uri -> viewModel.importExternalSubtitle(uri) }
 
-    // 自动隐藏控制条
     LaunchedEffect(showControls, state.isPlaying, controlsLocked) {
         if (showControls && state.isPlaying && !controlsLocked) {
             delay(4000)
@@ -116,355 +133,168 @@ fun PlayerScreen(
         }
     }
 
-    // 横屏时进入沉浸式
     LaunchedEffect(isLandscape, controlsLocked) {
         activity?.let { applyImmersive(it, isLandscape || controlsLocked) }
     }
 
-    val audioManager = remember {
-        context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
-    }
+    val audioManager = remember { context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager }
     var brightness by remember { mutableFloatStateOf(currentBrightness(activity)) }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.Black)
-            .pointerInput(controlsLocked) {
-                detectTapGestures(
-                    onTap = {
-                        showControls = if (controlsLocked) true else !showControls
-                    },
-                    onDoubleTap = {
-                        if (!controlsLocked) viewModel.togglePlayPause()
-                    }
-                )
-            }
-            .pointerInput(controlsLocked, exoPlayer) {
-                if (controlsLocked) return@pointerInput
-                detectVerticalDragGestures { change, dragAmount ->
-                    change.consume()
-                    val ratio = -dragAmount / size.height * 2.0f
-                    val leftSide = change.position.x < size.width / 2f
-                    if (leftSide) {
-                        brightness = (brightness + ratio).coerceIn(0.02f, 1f)
-                        activity?.window?.let { window ->
-                            val params = window.attributes
-                            params.screenBrightness = brightness
-                            window.attributes = params
-                        }
-                        showControls = true
-                    } else {
-                        audioManager?.let { manager ->
-                            val max = manager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
-                            val current = manager.getStreamVolume(AudioManager.STREAM_MUSIC)
-                            val target = (current + ratio * max).toInt().coerceIn(0, max)
-                            if (target != current) {
-                                manager.setStreamVolume(AudioManager.STREAM_MUSIC, target, 0)
-                            }
-                        }
-                        showControls = true
-                    }
-                }
-            }
-    ) {
-        // ===== 视频画面 =====
-        AndroidView(
-            factory = { ctx ->
-                PlayerView(ctx).apply {
-                    useController = false
-                    setShowBuffering(PlayerView.SHOW_BUFFERING_NEVER)
-                    setBackgroundColor(android.graphics.Color.BLACK)
-                    resizeMode = when (settings.aspectRatioMode) {
-                        AspectRatioMode.FIT -> AspectRatioFrameLayout.RESIZE_MODE_FIT
-                        AspectRatioMode.FILL -> AspectRatioFrameLayout.RESIZE_MODE_FILL
-                        AspectRatioMode.ZOOM -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
-                    }
-                    keepScreenOn = true
-                    applySubtitleStyle(this, subtitleStyle)
-                }
-            },
-            update = { view ->
-                if (view.player !== exoPlayer) view.player = exoPlayer
-                view.resizeMode = when (settings.aspectRatioMode) {
-                    AspectRatioMode.FIT -> AspectRatioFrameLayout.RESIZE_MODE_FIT
-                    AspectRatioMode.FILL -> AspectRatioFrameLayout.RESIZE_MODE_FILL
-                    AspectRatioMode.ZOOM -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
-                }
-                applySubtitleStyle(view, subtitleStyle)
-            },
-            modifier = Modifier.fillMaxSize()
-        )
+    val stageModifier = if (isLandscape) {
+        Modifier.fillMaxSize()
+    } else {
+        Modifier
+            .fillMaxWidth()
+            .aspectRatio(16f / 9f)
+    }
 
-        // ===== 缓冲 / 加载 =====
-        if (state.isBuffering && state.errorMessage == null) {
-            Column(
-                modifier = Modifier.align(Alignment.Center),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                CircularProgressIndicator(color = Color.White, strokeWidth = 3.dp)
-                Spacer(modifier = Modifier.height(IptvSpacing.sm))
-                Text(
-                    text = stringResource(R.string.player_buffering),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color.White
-                )
-            }
-        }
-
-        // ===== 播放错误 =====
-        state.errorMessage?.let { error ->
-            Surface(
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .padding(IptvSpacing.xxl),
-                shape = RoundedCornerShape(IptvRadius.md),
-                color = Color(0xF01A1F2B)
-            ) {
-                Column(
-                    modifier = Modifier.padding(IptvSpacing.xl),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = stringResource(R.string.player_error),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = Color.White
-                    )
-                    Spacer(modifier = Modifier.height(IptvSpacing.xs))
-                    Text(
-                        text = stringResource(R.string.player_error_desc),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFFB8C2D0)
-                    )
-                    Spacer(modifier = Modifier.height(IptvSpacing.xs))
-                    Text(
-                        text = error,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Color(0xFF8E9BAE)
-                    )
-                    Spacer(modifier = Modifier.height(IptvSpacing.md))
-                    Row(horizontalArrangement = Arrangement.spacedBy(IptvSpacing.sm)) {
-                        PlayerTextButton(
-                            text = stringResource(R.string.player_reconnect),
-                            onClick = viewModel::retry
-                        )
-                        PlayerTextButton(
-                            text = stringResource(R.string.action_back),
-                            onClick = onBack
-                        )
-                    }
-                }
-            }
-        }
-
-        if (showControls && state.errorMessage == null) {
-            // ===== 顶部信息栏 =====
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .statusBarsPadding()
-                    .background(
-                        Brush.verticalGradient(listOf(Color(0xCC000000), Color(0x00000000)))
-                    )
-                    .padding(horizontal = IptvSpacing.sm, vertical = IptvSpacing.sm),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(onClick = onBack) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = stringResource(R.string.action_back),
-                        tint = Color.White
-                    )
-                }
-                ChannelLogo(
-                    logoUrl = state.channel?.logoUrl,
-                    name = state.channel?.name ?: "",
-                    size = 32.dp
-                )
-                Spacer(modifier = Modifier.width(IptvSpacing.sm))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = state.channel?.name ?: stringResource(R.string.player_no_channel),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = Color.White,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    val sub = state.channel?.groupName ?: state.channel?.sourceName
-                    if (!sub.isNullOrBlank()) {
-                        Text(
-                            text = sub,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Color(0xFFB8C2D0),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-                IconButton(onClick = { showInfoSheet = true }) {
-                    Icon(
-                        imageVector = Icons.Filled.Info,
-                        contentDescription = stringResource(R.string.player_info),
-                        tint = Color.White
-                    )
-                }
-                IconButton(onClick = { showTracksSheet = true }) {
-                    Icon(
-                        imageVector = Icons.Filled.Subtitles,
-                        contentDescription = stringResource(R.string.player_tracks),
-                        tint = Color.White
-                    )
-                }
-                IconButton(onClick = {
-                    activity?.let { act ->
-                        if (isLandscape) {
-                            act.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-                        } else {
-                            act.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-                        }
-                    }
-                }) {
-                    Icon(
-                        imageVector = if (isLandscape) Icons.Filled.FullscreenExit
-                        else Icons.Filled.Fullscreen,
-                        contentDescription = stringResource(
-                            if (isLandscape) R.string.player_exit_fullscreen else R.string.player_fullscreen
-                        ),
-                        tint = Color.White
-                    )
-                }
-            }
-
-            // ===== 底部控制栏 =====
-            Column(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .background(
-                        Brush.verticalGradient(listOf(Color(0x00000000), Color(0xCC000000)))
-                    )
-                    .padding(horizontal = IptvSpacing.lg, vertical = IptvSpacing.lg)
-            ) {
-                EpgStrip(
-                    state = state,
-                    onClick = { showEpgSheet = true }
+    Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
+            Box(modifier = stageModifier.background(Color.Black)) {
+                VideoLayer(
+                    exoPlayer = exoPlayer,
+                    aspectRatioMode = settings.aspectRatioMode,
+                    subtitleStyle = subtitleStyle,
+                    controlsLocked = controlsLocked,
+                    brightnessProvider = { brightness },
+                    onBrightness = { brightness = it },
+                    onToggleControls = { showControls = if (controlsLocked) true else !showControls },
+                    onTogglePlay = viewModel::togglePlayPause,
+                    audioManager = audioManager,
+                    activity = activity
                 )
 
-                Spacer(modifier = Modifier.height(IptvSpacing.md))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    IconButton(onClick = viewModel::playPrevious) {
-                        Icon(
-                            imageVector = Icons.Filled.SkipPrevious,
-                            contentDescription = stringResource(R.string.player_prev_channel),
-                            tint = Color.White,
-                            modifier = Modifier.size(30.dp)
-                        )
-                    }
-                    Box(contentAlignment = Alignment.Center) {
-                        IconButton(
-                            onClick = viewModel::togglePlayPause,
-                            modifier = Modifier
-                                .size(56.dp)
-                                .clip(CircleShape)
-                                .background(Color(0x33FFFFFF))
-                        ) {
-                            Icon(
-                                imageVector = if (state.isPlaying) Icons.Filled.Pause
-                                else Icons.Filled.PlayArrow,
-                                contentDescription = stringResource(R.string.player_play_pause),
-                                tint = Color.White,
-                                modifier = Modifier.size(30.dp)
-                            )
-                        }
-                    }
-                    IconButton(onClick = viewModel::playNext) {
-                        Icon(
-                            imageVector = Icons.Filled.SkipNext,
-                            contentDescription = stringResource(R.string.player_next_channel),
-                            tint = Color.White,
-                            modifier = Modifier.size(30.dp)
-                        )
-                    }
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(IptvSpacing.xs)
-                    ) {
-                        IconButton(onClick = { showChannelList = true }) {
-                            Icon(
-                                imageVector = Icons.Outlined.LiveTv,
-                                contentDescription = stringResource(R.string.player_channel_list),
-                                tint = Color.White
-                            )
-                        }
-                        IconButton(onClick = { controlsLocked = !controlsLocked }) {
-                            Icon(
-                                imageVector = if (controlsLocked) Icons.Filled.Lock else Icons.Filled.LockOpen,
-                                contentDescription = stringResource(
-                                    if (controlsLocked) R.string.player_unlock else R.string.player_lock
-                                ),
-                                tint = Color.White
-                            )
-                        }
-                    }
+                if (state.channel == null && state.errorMessage == null) {
+                    LoadingIndicator(text = stringResource(R.string.player_loading))
+                } else if (state.isBuffering && state.errorMessage == null) {
+                    LoadingIndicator(text = stringResource(R.string.player_buffering))
                 }
-            }
-        }
 
-        // 锁定状态提示
-        if (controlsLocked) {
-            Row(
-                modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .padding(start = IptvSpacing.md),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Surface(
-                    shape = CircleShape,
-                    color = Color(0x66000000),
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Lock,
-                        contentDescription = null,
-                        tint = Color.White,
+                if (state.isSwitchingTrack) {
+                    Surface(
                         modifier = Modifier
-                            .padding(8.dp)
-                            .size(18.dp)
+                            .align(Alignment.BottomCenter)
+                            .padding(bottom = 92.dp),
+                        color = Color(0xCC000000),
+                        shape = RoundedCornerShape(IptvRadius.sm)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = IptvSpacing.md, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(14.dp),
+                                color = Color.White,
+                                strokeWidth = 2.dp
+                            )
+                            Spacer(modifier = Modifier.width(IptvSpacing.xs))
+                            Text(
+                                text = stringResource(R.string.player_switching),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color.White
+                            )
+                        }
+                    }
+                }
+
+                state.errorMessage?.let { error ->
+                    PlaybackErrorCard(
+                        error = error,
+                        onRetry = viewModel::retry,
+                        onBack = onBack,
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .padding(IptvSpacing.xxl)
                     )
                 }
+
+                if (controlsLocked) {
+                    LockBadge(
+                        onUnlock = { controlsLocked = false },
+                        modifier = Modifier
+                            .align(Alignment.CenterStart)
+                            .padding(IptvSpacing.md)
+                    )
+                }
+
+                if (showControls && state.errorMessage == null) {
+                    PlayerTopOverlay(
+                        state = state,
+                        isLandscape = isLandscape,
+                        onBack = onBack,
+                        onShowInfo = { showInfoSheet = true },
+                        onShowChannelList = { showChannelList = true },
+                        onShowEpg = { showEpgSheet = true },
+                        onToggleFullscreen = { toggleFullscreen(activity, isLandscape) },
+                        modifier = Modifier.align(Alignment.TopCenter)
+                    )
+                    PlayerBottomOverlay(
+                        state = state,
+                        controlsLocked = controlsLocked,
+                        onPrev = viewModel::playPrevious,
+                        onPlayPause = viewModel::togglePlayPause,
+                        onNext = viewModel::playNext,
+                        onSubtitles = { showSubtitleSheet = true },
+                        onQuality = { showQualitySheet = true },
+                        onAudio = { showAudioSheet = true },
+                        onLock = { controlsLocked = true },
+                        modifier = Modifier.align(Alignment.BottomCenter)
+                    )
+                }
+            }
+
+            if (!isLandscape) {
+                ChannelInfoRow(
+                    state = state,
+                    onShowChannelList = { showChannelList = true },
+                    onShowEpg = { showEpgSheet = true }
+                )
+                EpgListPanel(
+                    state = state,
+                    modifier = Modifier.weight(1f),
+                    onProgramClick = { selectedProgram = it },
+                    onOpenConfig = onOpenConfig
+                )
             }
         }
     }
 
     if (showInfoSheet) {
-        PlayerInfoSheet(
-            state = state,
-            hdrTypes = hdrTypes,
-            onDismiss = { showInfoSheet = false }
-        )
+        PlayerInfoSheet(state = state, hdrTypes = hdrTypes, onDismiss = { showInfoSheet = false })
     }
 
-    if (showTracksSheet) {
-        PlayerTracksSheet(
+    if (showSubtitleSheet) {
+        SubtitleOptionsSheet(
             state = state,
             subtitleStyle = subtitleStyle,
-            onSelectAudio = viewModel::selectAudio,
-            onSelectSubtitle = viewModel::selectSubtitle,
-            onDisableSubtitle = viewModel::disableSubtitle,
-            onImportSubtitle = { subtitlePicker() },
+            onSelect = { viewModel.selectSubtitle(it) },
+            onOff = { viewModel.disableSubtitle() },
+            onAuto = { viewModel.autoSubtitle() },
+            onImport = { subtitlePicker() },
             onFontSize = viewModel::setSubtitleFontSize,
             onColor = viewModel::setSubtitleColor,
             onOutline = viewModel::setSubtitleOutline,
             onBackgroundAlpha = viewModel::setSubtitleBackgroundAlpha,
             onPosition = viewModel::setSubtitlePosition,
-            onDismiss = { showTracksSheet = false }
+            onDismiss = { showSubtitleSheet = false }
+        )
+    }
+
+    if (showQualitySheet) {
+        VideoQualitySheet(
+            state = state,
+            onAuto = { viewModel.autoVideo() },
+            onSelect = { viewModel.selectVideo(it) },
+            onDismiss = { showQualitySheet = false }
+        )
+    }
+
+    if (showAudioSheet) {
+        AudioTrackSheet(
+            state = state,
+            onAuto = { viewModel.autoAudio() },
+            onSelect = { viewModel.selectAudio(it) },
+            onDismiss = { showAudioSheet = false }
         )
     }
 
@@ -489,66 +319,538 @@ fun PlayerScreen(
     }
 }
 
+@OptIn(UnstableApi::class)
 @Composable
-private fun EpgStrip(state: PlayerUiState, onClick: () -> Unit) {
-    val program = state.epgNow
-    if (program == null) return
-    Surface(
+private fun VideoLayer(
+    exoPlayer: ExoPlayer?,
+    aspectRatioMode: AspectRatioMode,
+    subtitleStyle: SubtitleStyle,
+    controlsLocked: Boolean,
+    brightnessProvider: () -> Float,
+    onBrightness: (Float) -> Unit,
+    onToggleControls: () -> Unit,
+    onTogglePlay: () -> Unit,
+    audioManager: AudioManager?,
+    activity: Activity?
+) {
+    AndroidView(
+        factory = { ctx ->
+            PlayerView(ctx).apply {
+                useController = false
+                setShowBuffering(PlayerView.SHOW_BUFFERING_NEVER)
+                setBackgroundColor(android.graphics.Color.BLACK)
+                keepScreenOn = true
+                resizeMode = aspectRatioMode.toResizeMode()
+                applySubtitleStyle(this, subtitleStyle)
+            }
+        },
+        update = { view ->
+            if (view.player !== exoPlayer) view.player = exoPlayer
+            view.resizeMode = aspectRatioMode.toResizeMode()
+            applySubtitleStyle(view, subtitleStyle)
+        },
         modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(IptvRadius.sm))
-            .padding(0.dp),
-        color = Color(0x33000000),
-        shape = RoundedCornerShape(IptvRadius.sm)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onClick)
-                .padding(IptvSpacing.md)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = stringResource(R.string.player_epg_now),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Color(0xFF8FB8FF)
-                )
-                Spacer(modifier = Modifier.width(IptvSpacing.xs))
-                Text(
-                    text = program.title,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Medium,
-                    color = Color.White,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
-                Text(
-                    text = "${TimeFormat.shortDateTime(program.startTime).substringAfter(' ')} - " +
-                        "${TimeFormat.shortDateTime(program.endTime).substringAfter(' ')}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Color(0xFFB8C2D0)
+            .fillMaxSize()
+            .pointerInput(controlsLocked) {
+                detectTapGestures(
+                    onTap = { onToggleControls() },
+                    onDoubleTap = { if (!controlsLocked) onTogglePlay() }
                 )
             }
-            Spacer(modifier = Modifier.height(IptvSpacing.xs))
-            LinearProgressIndicator(
-                progress = { TimeFormat.progressOf(program.startTime, program.endTime) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(2.dp),
-                color = Color(0xFF5D9BFF),
-                trackColor = Color(0x33FFFFFF)
+            .pointerInput(controlsLocked) {
+                if (controlsLocked) return@pointerInput
+                detectVerticalDragGestures { change, dragAmount ->
+                    change.consume()
+                    val ratio = -dragAmount / size.height * 2.0f
+                    val leftSide = change.position.x < size.width / 2f
+                    if (leftSide) {
+                        val target = (brightnessProvider() + ratio).coerceIn(0.02f, 1f)
+                        onBrightness(target)
+                        activity?.window?.let { window ->
+                            val params = window.attributes
+                            params.screenBrightness = target
+                            window.attributes = params
+                        }
+                    } else {
+                        audioManager?.let { manager ->
+                            val max = manager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+                            val current = manager.getStreamVolume(AudioManager.STREAM_MUSIC)
+                            val target = (current + ratio * max).toInt().coerceIn(0, max)
+                            if (target != current) {
+                                manager.setStreamVolume(AudioManager.STREAM_MUSIC, target, 0)
+                            }
+                        }
+                    }
+                }
+            }
+    )
+}
+
+@Composable
+private fun LockBadge(onUnlock: () -> Unit, modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier
+            .size(36.dp)
+            .clip(CircleShape)
+            .clickable(onClick = onUnlock),
+        shape = CircleShape,
+        color = Color(0x66000000)
+    ) {
+        Icon(
+            imageVector = Icons.Filled.Lock,
+            contentDescription = stringResource(R.string.player_unlock),
+            tint = Color.White,
+            modifier = Modifier
+                .padding(8.dp)
+                .size(18.dp)
+        )
+    }
+}
+
+private fun AspectRatioMode.toResizeMode(): Int = when (this) {
+    AspectRatioMode.FIT -> AspectRatioFrameLayout.RESIZE_MODE_FIT
+    AspectRatioMode.FILL -> AspectRatioFrameLayout.RESIZE_MODE_FILL
+    AspectRatioMode.ZOOM -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+}
+
+@Composable
+private fun PlayerTopOverlay(
+    state: PlayerUiState,
+    isLandscape: Boolean,
+    onBack: () -> Unit,
+    onShowInfo: () -> Unit,
+    onShowChannelList: () -> Unit,
+    onShowEpg: () -> Unit,
+    onToggleFullscreen: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(Brush.verticalGradient(listOf(Color(0xCC000000), Color(0x00000000))))
+            .padding(horizontal = IptvSpacing.xs, vertical = IptvSpacing.xs),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        IconButton(onClick = onBack) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = stringResource(R.string.action_back),
+                tint = Color.White
             )
-            val next = state.nextProgram
-            if (next != null) {
-                Spacer(modifier = Modifier.height(IptvSpacing.xs))
+        }
+        ChannelLogo(logoUrl = state.channel?.logoUrl, name = state.channel?.name ?: "", size = 30.dp)
+        Spacer(modifier = Modifier.width(IptvSpacing.sm))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = state.channel?.name ?: stringResource(R.string.player_no_channel),
+                style = MaterialTheme.typography.titleSmall,
+                color = Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            val sub = state.channel?.groupName ?: state.channel?.sourceName
+            if (!sub.isNullOrBlank()) {
                 Text(
-                    text = "${stringResource(R.string.player_epg_next)} · ${next.title}",
+                    text = sub,
                     style = MaterialTheme.typography.labelSmall,
                     color = Color(0xFFB8C2D0),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+            }
+        }
+        OverlayIconButton(Icons.Outlined.LiveTv, stringResource(R.string.player_channel_list), onShowChannelList)
+        if (isLandscape) {
+            OverlayIconButton(Icons.Outlined.MenuBook, stringResource(R.string.player_epg_title), onShowEpg)
+        }
+        OverlayIconButton(Icons.Filled.Info, stringResource(R.string.player_info), onShowInfo)
+        OverlayIconButton(
+            icon = if (isLandscape) Icons.Filled.FullscreenExit else Icons.Filled.Fullscreen,
+            description = stringResource(
+                if (isLandscape) R.string.player_exit_fullscreen else R.string.player_fullscreen
+            ),
+            onClick = onToggleFullscreen
+        )
+    }
+}
+
+@Composable
+private fun OverlayIconButton(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    description: String,
+    onClick: () -> Unit
+) {
+    IconButton(onClick = onClick) {
+        Icon(imageVector = icon, contentDescription = description, tint = Color.White)
+    }
+}
+
+/**
+ * 底部控制条：上一 / 播放暂停 / 下一 + 三个轨道入口（按 currentTracks 是否有对应轨道自动置灰）+ 锁定。
+ */
+@Composable
+private fun PlayerBottomOverlay(
+    state: PlayerUiState,
+    controlsLocked: Boolean,
+    onPrev: () -> Unit,
+    onPlayPause: () -> Unit,
+    onNext: () -> Unit,
+    onSubtitles: () -> Unit,
+    onQuality: () -> Unit,
+    onAudio: () -> Unit,
+    onLock: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(Brush.verticalGradient(listOf(Color(0x00000000), Color(0xCC000000))))
+            .padding(horizontal = IptvSpacing.sm, vertical = IptvSpacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        IconButton(onClick = onPrev, modifier = Modifier.size(40.dp)) {
+            Icon(
+                imageVector = Icons.Filled.SkipPrevious,
+                contentDescription = stringResource(R.string.player_prev_channel),
+                tint = Color.White,
+                modifier = Modifier.size(24.dp)
+            )
+        }
+        IconButton(
+            onClick = onPlayPause,
+            modifier = Modifier
+                .size(48.dp)
+                .clip(CircleShape)
+                .background(Color(0x33FFFFFF))
+        ) {
+            Icon(
+                imageVector = if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                contentDescription = stringResource(R.string.player_play_pause),
+                tint = Color.White,
+                modifier = Modifier.size(28.dp)
+            )
+        }
+        IconButton(onClick = onNext, modifier = Modifier.size(40.dp)) {
+            Icon(
+                imageVector = Icons.Filled.SkipNext,
+                contentDescription = stringResource(R.string.player_next_channel),
+                tint = Color.White,
+                modifier = Modifier.size(24.dp)
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(IptvSpacing.xxs)) {
+            TrackButton(
+                icon = Icons.Filled.Subtitles,
+                label = stringResource(R.string.player_subtitle_track),
+                available = state.subtitleTracks.isNotEmpty(),
+                onClick = onSubtitles
+            )
+            TrackButton(
+                icon = Icons.Filled.HighQuality,
+                label = stringResource(R.string.player_quality),
+                available = state.videoTracks.size > 1,
+                onClick = onQuality
+            )
+            TrackButton(
+                icon = Icons.Filled.SurroundSound,
+                label = stringResource(R.string.player_audio_track),
+                available = state.audioTracks.size > 1,
+                onClick = onAudio
+            )
+            TrackButton(
+                icon = if (controlsLocked) Icons.Filled.Lock else Icons.Filled.LockOpen,
+                label = stringResource(if (controlsLocked) R.string.player_unlock else R.string.player_lock),
+                available = true,
+                onClick = onLock
+            )
+        }
+    }
+}
+
+@Composable
+private fun TrackButton(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    available: Boolean,
+    onClick: () -> Unit
+) {
+    // 轨道不存在时入口置灰但仍可点开，弹窗里会说明“当前流只有单音轨/没有字幕”
+    Column(
+        modifier = Modifier
+            .clip(RoundedCornerShape(IptvRadius.sm))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 6.dp, vertical = 2.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            tint = Color.White.copy(alpha = if (available) 1f else 0.45f),
+            modifier = Modifier.size(20.dp)
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = Color.White.copy(alpha = if (available) 0.9f else 0.45f),
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
+private fun ChannelInfoRow(
+    state: PlayerUiState,
+    onShowChannelList: () -> Unit,
+    onShowEpg: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surface)
+            .padding(horizontal = IptvSpacing.lg, vertical = IptvSpacing.sm),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        ChannelLogo(logoUrl = state.channel?.logoUrl, name = state.channel?.name ?: "", size = 36.dp)
+        Spacer(modifier = Modifier.width(IptvSpacing.sm))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = state.channel?.name ?: stringResource(R.string.player_no_channel),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            val sub = state.channel?.groupName ?: state.channel?.sourceName
+            if (!sub.isNullOrBlank()) {
+                Text(
+                    text = sub,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+        IconButton(onClick = onShowChannelList) {
+            Icon(
+                imageVector = Icons.Outlined.LiveTv,
+                contentDescription = stringResource(R.string.player_channel_list),
+                tint = MaterialTheme.colorScheme.primary
+            )
+        }
+        IconButton(onClick = onShowEpg) {
+            Icon(
+                imageVector = Icons.Outlined.MenuBook,
+                contentDescription = stringResource(R.string.player_epg_title),
+                tint = MaterialTheme.colorScheme.primary
+            )
+        }
+    }
+}
+
+/** 竖屏下半部分：EPG 节目单列表（当前节目高亮并自动定位） */
+@Composable
+private fun EpgListPanel(
+    state: PlayerUiState,
+    modifier: Modifier = Modifier,
+    onProgramClick: (EpgProgram) -> Unit,
+    onOpenConfig: () -> Unit
+) {
+    val listState = rememberLazyListState()
+
+    LaunchedEffect(state.epgPrograms, state.epgNow?.id) {
+        val index = state.epgPrograms.indexOfFirst { it.id == state.epgNow?.id }
+        if (index >= 0) listState.scrollToItem((index - 1).coerceAtLeast(0))
+    }
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = IptvSpacing.lg, vertical = IptvSpacing.sm),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = stringResource(R.string.player_epg_title),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.weight(1f)
+            )
+            if (state.epgNow != null) {
+                Text(
+                    text = stringResource(R.string.player_epg_now_hint),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        if (state.epgPrograms.isEmpty()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = IptvSpacing.xl, vertical = IptvSpacing.xl),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.MenuBook,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(36.dp)
+                )
+                Spacer(modifier = Modifier.height(IptvSpacing.sm))
+                Text(
+                    text = stringResource(R.string.player_epg_empty_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(IptvSpacing.md))
+                Surface(
+                    modifier = Modifier
+                        .height(38.dp)
+                        .clip(RoundedCornerShape(IptvRadius.sm))
+                        .clickable(onClick = onOpenConfig),
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    shape = RoundedCornerShape(IptvRadius.sm)
+                ) {
+                    Box(
+                        modifier = Modifier.padding(horizontal = IptvSpacing.lg),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = stringResource(R.string.player_go_config),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    }
+                }
+            }
+        } else {
+            LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+                items(state.epgPrograms, key = { it.id }) { program ->
+                    EpgListRow(
+                        program = program,
+                        isCurrent = program.id == state.epgNow?.id,
+                        isPast = program.endTime <= System.currentTimeMillis() &&
+                            program.id != state.epgNow?.id,
+                        onClick = { onProgramClick(program) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EpgListRow(
+    program: EpgProgram,
+    isCurrent: Boolean,
+    isPast: Boolean,
+    onClick: () -> Unit
+) {
+    val alpha = if (isPast) 0.55f else 1f
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .background(
+                if (isCurrent) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                else Color.Transparent
+            )
+            .padding(horizontal = IptvSpacing.lg, vertical = IptvSpacing.sm),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.width(52.dp)) {
+            Text(
+                text = TimeFormat.shortDateTime(program.startTime).substringAfter(' '),
+                style = MaterialTheme.typography.labelMedium,
+                color = if (isCurrent) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.onSurface.copy(alpha = alpha)
+            )
+            Text(
+                text = TimeFormat.shortDateTime(program.endTime).substringAfter(' '),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha)
+            )
+        }
+        Spacer(modifier = Modifier.width(IptvSpacing.sm))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = program.title,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = if (isCurrent) FontWeight.Medium else FontWeight.Normal,
+                color = if (isCurrent) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.onSurface.copy(alpha = alpha),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            program.description?.takeIf { it.isNotBlank() }?.let { desc ->
+                Text(
+                    text = desc,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+        if (isCurrent) {
+            Text(
+                text = stringResource(R.string.player_epg_now),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+    }
+}
+
+@Composable
+private fun LoadingIndicator(text: String) {
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        CircularProgressIndicator(color = Color.White, strokeWidth = 3.dp)
+        Spacer(modifier = Modifier.height(IptvSpacing.sm))
+        Text(text = text, style = MaterialTheme.typography.bodySmall, color = Color.White)
+    }
+}
+
+@Composable
+private fun PlaybackErrorCard(
+    error: String,
+    onRetry: () -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(modifier = modifier, shape = RoundedCornerShape(IptvRadius.md), color = MaterialTheme.colorScheme.surface) {
+        Column(
+            modifier = Modifier.padding(IptvSpacing.xl),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = stringResource(R.string.player_error),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(modifier = Modifier.height(IptvSpacing.xs))
+            Text(
+                text = stringResource(R.string.player_error_desc),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(IptvSpacing.xs))
+            Text(
+                text = error,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(IptvSpacing.md))
+            Row(horizontalArrangement = Arrangement.spacedBy(IptvSpacing.sm)) {
+                PlayerTextButton(text = stringResource(R.string.player_reconnect), onClick = onRetry)
+                PlayerTextButton(text = stringResource(R.string.action_back), onClick = onBack)
             }
         }
     }
@@ -561,7 +863,7 @@ private fun PlayerTextButton(text: String, onClick: () -> Unit) {
             .height(38.dp)
             .clip(RoundedCornerShape(IptvRadius.sm))
             .clickable(onClick = onClick),
-        color = Color(0x33FFFFFF),
+        color = MaterialTheme.colorScheme.surfaceVariant,
         shape = RoundedCornerShape(IptvRadius.sm)
     ) {
         Box(
@@ -571,11 +873,13 @@ private fun PlayerTextButton(text: String, onClick: () -> Unit) {
             Text(
                 text = text,
                 style = MaterialTheme.typography.labelMedium,
-                color = Color.White
+                color = MaterialTheme.colorScheme.onSurface
             )
         }
     }
 }
+
+// ===== 小工具 =====
 
 private fun applySubtitleStyle(view: PlayerView, style: SubtitleStyle) {
     val captionView = view.subtitleView ?: return
@@ -599,10 +903,7 @@ private fun applySubtitleStyle(view: PlayerView, style: SubtitleStyle) {
         null
     )
     captionView.setStyle(styleCompat)
-    captionView.setFixedTextSize(
-        android.util.TypedValue.COMPLEX_UNIT_SP,
-        style.fontSizeSp.toFloat()
-    )
+    captionView.setFixedTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, style.fontSizeSp.toFloat())
     captionView.setBottomPaddingFraction((1f - style.verticalPosition).coerceIn(0f, 0.6f))
     captionView.setApplyEmbeddedStyles(true)
     captionView.setApplyEmbeddedFontSizes(false)
@@ -613,13 +914,21 @@ private fun currentBrightness(activity: Activity?): Float {
     return if (params.screenBrightness < 0f) 0.5f else params.screenBrightness
 }
 
+private fun toggleFullscreen(activity: Activity?, isLandscape: Boolean) {
+    activity ?: return
+    activity.requestedOrientation = if (isLandscape) {
+        ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+    } else {
+        ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+    }
+}
+
 private fun applyImmersive(activity: Activity, immersive: Boolean) {
     val window = activity.window ?: return
     val controller = WindowInsetsControllerCompat(window, window.decorView)
     if (immersive) {
         controller.hide(WindowInsetsCompat.Type.systemBars())
-        controller.systemBarsBehavior =
-            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     } else {
         controller.show(WindowInsetsCompat.Type.systemBars())

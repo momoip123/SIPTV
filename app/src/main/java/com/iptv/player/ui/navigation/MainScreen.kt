@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -30,8 +31,26 @@ import com.iptv.player.feature.profile.ProfileScreen
 import com.iptv.player.feature.source.AddSourceScreen
 
 @Composable
-fun MainScreen(navController: NavHostController = rememberNavController()) {
+fun MainScreen(
+    navController: NavHostController = rememberNavController(),
+    /** 播放页「去配置 EPG」等入口带过来的目标 tab */
+    requestedTab: String? = null,
+    onTabConsumed: () -> Unit = {}
+) {
     val context = LocalContext.current
+
+    LaunchedEffect(requestedTab) {
+        val target = requestedTab?.takeIf { it in Routes.topLevel } ?: return@LaunchedEffect
+        if (navController.currentDestination?.route?.substringBefore('?') == target) {
+            onTabConsumed()
+            return@LaunchedEffect
+        }
+        navController.navigate(target) {
+            popUpTo(navController.graph.findStartDestination().id) { inclusive = false }
+            launchSingleTop = true
+        }
+        onTabConsumed()
+    }
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route?.substringBefore('?')
     val showBottomBar = currentRoute in Routes.topLevel
@@ -54,7 +73,7 @@ fun MainScreen(navController: NavHostController = rememberNavController()) {
         ) {
             NavHost(
                 navController = navController,
-                startDestination = Routes.CHANNEL,
+                startDestination = requestedTab?.takeIf { it in Routes.topLevel } ?: Routes.CHANNEL,
                 modifier = Modifier.fillMaxSize()
             ) {
                 composable(Routes.CHANNEL) {

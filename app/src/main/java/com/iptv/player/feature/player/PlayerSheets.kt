@@ -257,15 +257,20 @@ private fun InfoRow(label: String, value: String) {
     }
 }
 
+/**
+ * 字幕弹窗：完全基于 currentTracks 中的 TEXT 轨。
+ * - 没有内嵌字幕：只显示“关闭”，且列表不可点，并说明原因
+ * - 有字幕：自动（按语言偏好）/ 关闭 / 逐条列出语言 + 格式
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PlayerTracksSheet(
+fun SubtitleOptionsSheet(
     state: PlayerUiState,
     subtitleStyle: SubtitleStyle,
-    onSelectAudio: (TrackOption) -> Unit,
-    onSelectSubtitle: (TrackOption) -> Unit,
-    onDisableSubtitle: () -> Unit,
-    onImportSubtitle: () -> Unit,
+    onSelect: (TrackOption) -> Unit,
+    onOff: () -> Unit,
+    onAuto: () -> Unit,
+    onImport: () -> Unit,
     onFontSize: (Int) -> Unit,
     onColor: (Long) -> Unit,
     onOutline: (Boolean) -> Unit,
@@ -275,6 +280,7 @@ fun PlayerTracksSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var showStyle by remember { mutableStateOf(false) }
+    val hasTracks = state.subtitleTracks.isNotEmpty()
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -288,72 +294,41 @@ fun PlayerTracksSheet(
                 .padding(horizontal = IptvSpacing.xl)
                 .padding(bottom = IptvSpacing.xl)
         ) {
-            Text(
-                text = stringResource(R.string.player_tracks),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface
-            )
+            SheetTitle(stringResource(R.string.player_subtitle_track))
 
-            Spacer(modifier = Modifier.height(IptvSpacing.md))
-            SectionLabel(stringResource(R.string.player_audio_track))
-            if (state.audioTracks.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.unknown),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            } else if (state.audioTracks.size == 1) {
-                val only = state.audioTracks.first()
-                Text(
-                    text = "${only.label} · ${only.detail}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = stringResource(R.string.player_single_audio_track),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            } else {
-                state.audioTracks.forEach { option ->
-                    TrackRow(
-                        title = option.label,
-                        subtitle = option.detail,
-                        selected = option.selected,
-                        onClick = { onSelectAudio(option) }
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(IptvSpacing.md))
-            SectionLabel(stringResource(R.string.player_subtitle_track))
             TrackRow(
                 title = stringResource(R.string.player_subtitle_off),
                 subtitle = null,
                 selected = !state.subtitleEnabled,
-                onClick = onDisableSubtitle
+                enabled = true,
+                onClick = onOff
             )
-            if (state.subtitleTracks.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.player_no_subtitle),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+
+            if (!hasTracks) {
+                HintText(stringResource(R.string.player_subtitle_empty_hint))
             } else {
+                TrackRow(
+                    title = stringResource(R.string.player_subtitle_auto),
+                    subtitle = stringResource(R.string.player_subtitle_auto_desc),
+                    selected = state.subtitleEnabled && state.selectedSubtitleId == null,
+                    enabled = true,
+                    onClick = onAuto
+                )
                 state.subtitleTracks.forEach { option ->
                     TrackRow(
                         title = option.label,
                         subtitle = option.detail,
                         selected = option.selected && state.subtitleEnabled,
-                        onClick = { onSelectSubtitle(option) }
+                        enabled = true,
+                        onClick = { onSelect(option) }
                     )
                 }
             }
 
-            if (state.externalSubtitleName != null) {
+            state.externalSubtitleName?.let { name ->
                 Spacer(modifier = Modifier.height(IptvSpacing.xs))
                 Text(
-                    text = "${stringResource(R.string.player_subtitle_import)}: ${state.externalSubtitleName}",
+                    text = "${stringResource(R.string.player_subtitle_import)}: $name",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary
                 )
@@ -367,7 +342,7 @@ fun PlayerTracksSheet(
                 SheetAction(
                     text = stringResource(R.string.player_subtitle_import),
                     icon = Icons.Filled.UploadFile,
-                    onClick = onImportSubtitle,
+                    onClick = onImport,
                     modifier = Modifier.weight(1f)
                 )
                 SheetAction(
@@ -393,33 +368,196 @@ fun PlayerTracksSheet(
     }
 }
 
+/**
+ * 视频清晰度弹窗：遍历 C.TRACK_TYPE_VIDEO。
+ * 多码率（HLS/DASH 的 ABR 变体）时每个 track 就是一档；单码率只显示“自动”。
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun VideoQualitySheet(
+    state: PlayerUiState,
+    onAuto: () -> Unit,
+    onSelect: (VideoTrackOption) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val tracks = state.videoTracks
+    val autoSelected = state.selectedVideoId == null
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surface
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = IptvSpacing.xl)
+                .padding(bottom = IptvSpacing.xl)
+        ) {
+            SheetTitle(stringResource(R.string.player_quality))
+
+            if (tracks.isEmpty()) {
+                TrackRow(
+                    title = stringResource(R.string.player_quality_auto),
+                    subtitle = null,
+                    selected = true,
+                    enabled = false,
+                    onClick = {}
+                )
+                HintText(stringResource(R.string.player_quality_unavailable))
+                return@Column
+            }
+
+            TrackRow(
+                title = stringResource(R.string.player_quality_auto),
+                subtitle = if (tracks.size > 1) stringResource(R.string.player_quality_auto_desc)
+                    else stringResource(R.string.player_quality_single),
+                selected = autoSelected,
+                enabled = tracks.size > 1,
+                onClick = onAuto
+            )
+
+            if (tracks.size > 1) {
+                tracks.sortedWith(compareByDescending<VideoTrackOption> { it.height }.thenByDescending { it.bitrate })
+                    .forEach { option ->
+                        TrackRow(
+                            title = option.label,
+                            subtitle = option.detail,
+                            selected = option.id == state.selectedVideoId,
+                            enabled = true,
+                            onClick = { onSelect(option) }
+                        )
+                    }
+                Spacer(modifier = Modifier.height(IptvSpacing.sm))
+                HintText(stringResource(R.string.player_quality_switch_tip))
+            }
+        }
+    }
+}
+
+/**
+ * 音轨弹窗：遍历 C.TRACK_TYPE_AUDIO。
+ * 直播流常常只有一条音轨，此时只显示“自动”并置灰；多音轨时列出语言 + 声道 + 编码。
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AudioTrackSheet(
+    state: PlayerUiState,
+    onAuto: () -> Unit,
+    onSelect: (TrackOption) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val tracks = state.audioTracks
+    val autoSelected = state.selectedAudioId == null
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surface
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = IptvSpacing.xl)
+                .padding(bottom = IptvSpacing.xl)
+        ) {
+            SheetTitle(stringResource(R.string.player_audio_track))
+
+            if (tracks.isEmpty()) {
+                TrackRow(
+                    title = stringResource(R.string.player_audio_auto),
+                    subtitle = null,
+                    selected = true,
+                    enabled = false,
+                    onClick = {}
+                )
+                HintText(stringResource(R.string.player_audio_unavailable))
+                return@Column
+            }
+
+            TrackRow(
+                title = stringResource(R.string.player_audio_auto),
+                subtitle = if (tracks.size > 1) stringResource(R.string.player_audio_auto_desc)
+                    else stringResource(R.string.player_single_audio_track),
+                selected = autoSelected,
+                enabled = tracks.size > 1,
+                onClick = onAuto
+            )
+
+            if (tracks.size > 1) {
+                tracks.forEach { option ->
+                    TrackRow(
+                        title = option.label,
+                        subtitle = option.detail,
+                        selected = option.id == state.selectedAudioId,
+                        enabled = true,
+                        onClick = { onSelect(option) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SheetTitle(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleMedium,
+        color = MaterialTheme.colorScheme.onSurface
+    )
+    Spacer(modifier = Modifier.height(IptvSpacing.sm))
+}
+
+@Composable
+private fun HintText(text: String) {
+    Spacer(modifier = Modifier.height(IptvSpacing.xs))
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+}
+
 @Composable
 private fun TrackRow(
     title: String,
     subtitle: String?,
     selected: Boolean,
+    enabled: Boolean,
     onClick: () -> Unit
 ) {
+    val contentAlpha = if (enabled) 1f else 0.45f
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable(enabled = enabled, onClick = onClick)
             .padding(vertical = IptvSpacing.xs),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        RadioButton(selected = selected, onClick = onClick)
+        RadioButton(
+            selected = selected,
+            onClick = onClick,
+            enabled = enabled,
+            modifier = Modifier.size(32.dp)
+        )
+        Spacer(modifier = Modifier.width(IptvSpacing.xs))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.bodyMedium,
-                color = if (selected) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.onSurface
+                color = (if (selected) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.onSurface).copy(alpha = contentAlpha)
             )
             if (subtitle != null) {
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = contentAlpha)
                 )
             }
         }

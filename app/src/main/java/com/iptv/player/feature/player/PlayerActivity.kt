@@ -1,11 +1,13 @@
 package com.iptv.player.feature.player
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import com.iptv.player.MainActivity
 import androidx.compose.runtime.LaunchedEffect
 import com.iptv.player.core.designsystem.theme.IptvTheme
 import com.iptv.player.di.AppViewModels
@@ -38,7 +40,16 @@ class PlayerActivity : ComponentActivity() {
                 }
                 PlayerScreen(
                     viewModel = playerViewModel,
-                    onBack = { finish() }
+                    onBack = { finish() },
+                    onOpenConfig = {
+                        startActivity(
+                            Intent(this@PlayerActivity, MainActivity::class.java).apply {
+                                putExtra(MainActivity.EXTRA_OPEN_TAB, com.iptv.player.ui.navigation.Routes.CONFIG)
+                                addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                            }
+                        )
+                        finish()
+                    }
                 )
             }
         }
