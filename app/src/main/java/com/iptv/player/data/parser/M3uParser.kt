@@ -1,0 +1,169 @@
+package com.iptv.player.data.parser
+
+import java.util.Locale
+
+/**
+ * M3U / M3U8 播放列表解析器。
+ *
+ * 说明：M3U 是播放列表格式而不是视频解码格式。解析的目的是从播放列表里取出
+ * “频道名 + 实际媒体地址 + 分组 + 台标”，真正的解码交给 Media3。
+ *
+ * 同时兼容两种常见的 TXT 直播源写法：
+ *  1) 标准 #EXTM3U：#EXTINF:-1 tvg-id="x" tvg-logo="..." group-title="央视",CCTV-1
+ *  2) 简易列表：频道名,http://example.com/live.m3u8
+ */
+class M3uParser {
+
+    private companion object {
+        const val TAG_EXTINF = "#EXTINF:"
+        const val TAG_EXTGRP = "#EXTGRP:"
+        const val TAG_PLAYLIST = "#EXTM3U"
+
+        val ATTR_REGEX = Regex("""([a-zA-Z0-9_-]+)=("([^"]*)"|'([^']*)'|([^,\s]+))""")
+        val DURATION_REGEX = Regex("""^#EXTINF:(-?\d+(?:\.\d+)?)?(.*)$""")
+        val URL_SCHEME_REGEX = Regex("""^[a-zA-Z][a-zA-Z0-9+.-]*://""")
+    }
+
+    fun parse(raw: String): ParsedPlaylist {
+        if (raw.isBlank()) throw ParseException("内容为空")
+
+        val lines = raw.replace("\r\n", "\n").replace('\r', '\n').lines()
+        val channels = mutableListOf<ParsedChannel>()
+        val seenUrls = mutableSetOf<String>()
+
+        var pendingName: String? = null
+        var pendingAttrs: Map<String, String> = emptyMap()
+        var pendingGroup: String? = null
+
+        for (rawLine in lines) {
+            val line = rawLine.trim()
+            if (line.isEmpty()) continue
+
+            when {
+                line.startsWith(TAG_PLAYLIST, ignoreCase = true) -> Unit
+
+                line.startsWith(TAG_EXTINF, ignoreCase = true) -> {
+                    val match = DURATION_REGEX.find(line)
+                    val rest = match?.groupValues?.get(2) ?: line.substringAfter(',', "")
+                    pendingAttrs = parseAttributes(rest)
+                    pendingName = extractDisplayName(rest)
+                }
+
+                line.startsWith(TAG_EXTGRP, ignoreCase = true) -> {
+                    pendingGroup = line.substring(TAG_EXTGRP.length).trim().ifBlank { null }
+                }
+
+                line.startsWith("#") -> {
+                    // EXTVLCOPT / EXTM3U 头等其余指令忽略
+                }
+
+                else -> {
+                    val parsed = parseOneEntry(
+                        line = line,
+                        pendingName = pendingName,
+                        pendingAttrs = pendingAttrs,
+                        pendingGroup = pendingGroup
+                    )
+                    if (parsed != null && seenUrls.add(parsed.streamUrl)) {
+                        channels += parsed
+                    }
+                    pendingName = null
+                    pendingAttrs = emptyMap()
+                    pendingGroup = null
+                }
+            }
+        }
+
+        if (channels.isEmpty()) throw ParseException("没有解析到任何频道，请检查内容格式或地址")
+
+        val groups = channels
+            .mapNotNull { it.groupName }
+            .groupingBy { it }
+            .eachCount()
+            .entries
+            .sortedByDescending { it.value }
+            .map { ParsedGroup(it.key, it.value) }
+
+        return ParsedPlaylist(channels = channels, groups = groups)
+    }
+
+    /**
+     * 解析单条记录。两种可能：
+     * - EXTINF 之后的地址行（pendingName 非空）
+     * - "名称,地址" 或纯地址的简易文本行
+     */
+    private fun parseOneEntry(
+        line: String,
+        pendingName: String?,
+        pendingAttrs: Map<String, String>,
+        pendingGroup: String?
+    ): ParsedChannel? {
+        // 简易格式：名称,地址
+        val commaIndex = line.lastIndexOf(',')
+        val looksLikePair = commaIndex > 0 &&
+            URL_SCHEME_REGEX.containsMatchIn(line.substring(commaIndex + 1).trim())
+        val looksLikeUrl = URL_SCHEME_REGEX.containsMatchIn(line)
+
+        if (!looksLikeUrl && !looksLikePair) return null
+
+        return when {
+            looksLikePair && pendingName == null -> {
+                val name = line.substring(0, commaIndex).trim().trim('"').trim()
+                val url = line.substring(commaIndex + 1).trim()
+                ParsedChannel(
+                    name = name.ifBlank { defaultName(url) },
+                    streamUrl = url,
+                    groupName = pendingGroup,
+                    logoUrl = null
+                )
+            }
+
+            line.startsWith("http", true) || URL_SCHEME_REGEX.containsMatchIn(line) -> {
+                val url = line.trim()
+                ParsedChannel(
+                    name = pendingName?.ifBlank { null } ?: defaultName(url),
+                    streamUrl = url,
+                    logoUrl = pendingAttrs["tvg-logo"].orEmpty().ifBlank { null },
+                    groupName = pendingGroup
+                        ?: pendingAttrs["group-title"].orEmpty().ifBlank { null },
+                    tvgId = pendingAttrs["tvg-id"].orEmpty().ifBlank { null },
+                    tvgName = pendingAttrs["tvg-name"].orEmpty().ifBlank { null }
+                )
+            }
+
+            else -> null
+        }
+    }
+
+    /** 从 EXTINF 行中取出频道显示名（最后一个逗号之后） */
+    private fun extractDisplayName(rest: String): String? {
+        val idx = rest.lastIndexOf(',')
+        if (idx < 0) return null
+        return rest.substring(idx + 1).trim().ifBlank { null }
+    }
+
+    /** 解析 key="value" 形式的属性 */
+    private fun parseAttributes(text: String): Map<String, String> {
+        val map = mutableMapOf<String, String>()
+        ATTR_REGEX.findAll(text).forEach { match ->
+            val key = match.groupValues[1].lowercase(Locale.US)
+            val value = match.groupValues[3].ifBlank { match.groupValues[4] }
+                .ifBlank { match.groupValues[5] }
+            if (value.isNotBlank()) map[key] = unescape(value)
+        }
+        return map
+    }
+
+    private fun unescape(value: String): String = value
+        .replace("&amp;", "&")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&quot;", "\"")
+
+    /** 没有名称时用地址末尾作为频道名 */
+    private fun defaultName(url: String): String {
+        val path = url.substringBefore('?').trimEnd('/')
+        val last = path.substringAfterLast('/')
+        return if (last.isBlank() || last.contains("://")) "未命名频道" else last
+    }
+}

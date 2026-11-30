@@ -1,0 +1,141 @@
+package com.iptv.player.data.local
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import com.iptv.player.domain.model.AppPreferences
+import com.iptv.player.domain.model.AspectRatioMode
+import com.iptv.player.domain.model.ChannelSort
+import com.iptv.player.domain.model.DecoderMode
+import com.iptv.player.domain.model.PlayerSettings
+import com.iptv.player.domain.model.SubtitleStyle
+import com.iptv.player.domain.model.ThemeModeOption
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "iptv_preferences")
+
+/**
+ * DataStore 封装：用户偏好统一入口，避免各页面自行读写 SharedPreferences。
+ */
+class SettingsDataStore(private val context: Context) {
+
+    private object Keys {
+        val themeMode = stringPreferencesKey("theme_mode")
+        val appLanguage = stringPreferencesKey("app_language")
+        val channelSort = stringPreferencesKey("channel_sort")
+
+        val decoderMode = stringPreferencesKey("decoder_mode")
+        val aspectRatio = stringPreferencesKey("aspect_ratio")
+        val autoNextChannel = booleanPreferencesKey("auto_next_channel")
+        val autoResumeLast = booleanPreferencesKey("auto_resume_last_channel")
+        val audioLanguage = stringPreferencesKey("audio_language")
+        val subtitleLanguage = stringPreferencesKey("subtitle_language")
+        val bufferLive = intPreferencesKey("buffer_live_ms")
+        val bufferPlayback = intPreferencesKey("buffer_playback_ms")
+        val connectTimeout = intPreferencesKey("connect_timeout_ms")
+        val readTimeout = intPreferencesKey("read_timeout_ms")
+
+        val subtitleFontSize = intPreferencesKey("subtitle_font_size")
+        val subtitleColor = longPreferencesKey("subtitle_color")
+        val subtitleOutline = booleanPreferencesKey("subtitle_outline")
+        val subtitleBackgroundAlpha = floatPreferencesKey("subtitle_bg_alpha")
+        val subtitlePosition = floatPreferencesKey("subtitle_position")
+
+        val selectedSourceId = longPreferencesKey("selected_source_id")
+    }
+
+    val appPreferences: Flow<AppPreferences> = context.dataStore.data.map { prefs ->
+        AppPreferences(
+            themeMode = runCatching {
+                ThemeModeOption.valueOf(prefs[Keys.themeMode] ?: ThemeModeOption.LIGHT.name)
+            }.getOrDefault(ThemeModeOption.LIGHT),
+            appLanguage = prefs[Keys.appLanguage] ?: "system",
+            channelSort = runCatching {
+                ChannelSort.valueOf(prefs[Keys.channelSort] ?: ChannelSort.DEFAULT.name)
+            }.getOrDefault(ChannelSort.DEFAULT)
+        )
+    }
+
+    val playerSettings: Flow<PlayerSettings> = context.dataStore.data.map { prefs ->
+        PlayerSettings(
+            decoderMode = runCatching {
+                DecoderMode.valueOf(prefs[Keys.decoderMode] ?: DecoderMode.HARDWARE.name)
+            }.getOrDefault(DecoderMode.HARDWARE),
+            aspectRatioMode = runCatching {
+                AspectRatioMode.valueOf(prefs[Keys.aspectRatio] ?: AspectRatioMode.FIT.name)
+            }.getOrDefault(AspectRatioMode.FIT),
+            autoNextChannel = prefs[Keys.autoNextChannel] ?: false,
+            autoResumeLastChannel = prefs[Keys.autoResumeLast] ?: false,
+            audioLanguage = prefs[Keys.audioLanguage] ?: "auto",
+            subtitleLanguage = prefs[Keys.subtitleLanguage] ?: "auto",
+            bufferForLiveMs = prefs[Keys.bufferLive] ?: 1500,
+            bufferForPlaybackMs = prefs[Keys.bufferPlayback] ?: 2000,
+            connectTimeoutMs = prefs[Keys.connectTimeout] ?: 8000,
+            readTimeoutMs = prefs[Keys.readTimeout] ?: 8000
+        )
+    }
+
+    val subtitleStyle: Flow<SubtitleStyle> = context.dataStore.data.map { prefs ->
+        SubtitleStyle(
+            fontSizeSp = prefs[Keys.subtitleFontSize] ?: 18,
+            textColorArgb = prefs[Keys.subtitleColor] ?: 0xFFFFFFFF,
+            outlineEnabled = prefs[Keys.subtitleOutline] ?: true,
+            backgroundColorAlpha = prefs[Keys.subtitleBackgroundAlpha] ?: 0.35f,
+            verticalPosition = prefs[Keys.subtitlePosition] ?: 0.9f
+        )
+    }
+
+    val selectedSourceId: Flow<Long?> = context.dataStore.data.map { it[Keys.selectedSourceId] }
+
+    suspend fun setThemeMode(mode: ThemeModeOption) = edit { it[Keys.themeMode] = mode.name }
+
+    suspend fun setAppLanguage(tag: String) = edit { it[Keys.appLanguage] = tag }
+
+    suspend fun setChannelSort(sort: ChannelSort) = edit { it[Keys.channelSort] = sort.name }
+
+    suspend fun setDecoderMode(mode: DecoderMode) = edit { it[Keys.decoderMode] = mode.name }
+
+    suspend fun setAspectRatio(mode: AspectRatioMode) = edit { it[Keys.aspectRatio] = mode.name }
+
+    suspend fun setAutoNextChannel(value: Boolean) = edit { it[Keys.autoNextChannel] = value }
+
+    suspend fun setAutoResumeLast(value: Boolean) = edit { it[Keys.autoResumeLast] = value }
+
+    suspend fun setAudioLanguage(value: String) = edit { it[Keys.audioLanguage] = value }
+
+    suspend fun setSubtitleLanguage(value: String) = edit { it[Keys.subtitleLanguage] = value }
+
+    suspend fun setBufferForLive(ms: Int) = edit { it[Keys.bufferLive] = ms }
+
+    suspend fun setBufferForPlayback(ms: Int) = edit { it[Keys.bufferPlayback] = ms }
+
+    suspend fun setConnectTimeout(ms: Int) = edit { it[Keys.connectTimeout] = ms }
+
+    suspend fun setReadTimeout(ms: Int) = edit { it[Keys.readTimeout] = ms }
+
+    suspend fun setSubtitleFontSize(size: Int) = edit { it[Keys.subtitleFontSize] = size }
+
+    suspend fun setSubtitleColor(argb: Long) = edit { it[Keys.subtitleColor] = argb }
+
+    suspend fun setSubtitleOutline(value: Boolean) = edit { it[Keys.subtitleOutline] = value }
+
+    suspend fun setSubtitleBackgroundAlpha(alpha: Float) = edit { it[Keys.subtitleBackgroundAlpha] = alpha }
+
+    suspend fun setSubtitlePosition(position: Float) = edit { it[Keys.subtitlePosition] = position }
+
+    suspend fun setSelectedSourceId(id: Long?) = edit {
+        if (id == null) it.remove(Keys.selectedSourceId) else it[Keys.selectedSourceId] = id
+    }
+
+    private suspend fun edit(block: (androidx.datastore.preferences.core.MutablePreferences) -> Unit) {
+        context.dataStore.edit { block(it) }
+    }
+}

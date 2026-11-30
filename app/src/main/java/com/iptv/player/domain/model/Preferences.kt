@@ -1,0 +1,31 @@
+package com.iptv.player.domain.model
+
+/** 播放器相关设置，由 DataStore 持久化 */
+data class PlayerSettings(
+    val decoderMode: DecoderMode = DecoderMode.HARDWARE,
+    val aspectRatioMode: AspectRatioMode = AspectRatioMode.FIT,
+    val autoNextChannel: Boolean = false,
+    val autoResumeLastChannel: Boolean = false,
+    val audioLanguage: String = "auto",
+    val subtitleLanguage: String = "auto",
+    val bufferForLiveMs: Int = 1500,
+    val bufferForPlaybackMs: Int = 2000,
+    val connectTimeoutMs: Int = 8000,
+    val readTimeoutMs: Int = 8000
+)
+
+/** 字幕样式设置，真实作用于播放器字幕渲染 */
+data class SubtitleStyle(
+    val fontSizeSp: Int = 18,
+    val textColorArgb: Long = 0xFFFFFFFF,
+    val outlineEnabled: Boolean = true,
+    val backgroundColorAlpha: Float = 0.35f,
+    val verticalPosition: Float = 0.9f
+)
+
+/** 应用级偏好 */
+data class AppPreferences(
+    val themeMode: ThemeModeOption = ThemeModeOption.LIGHT,
+    val appLanguage: String = "system",
+    val channelSort: ChannelSort = ChannelSort.DEFAULT
+)

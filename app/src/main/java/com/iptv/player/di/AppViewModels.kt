@@ -1,0 +1,58 @@
+package com.iptv.player.di
+
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.CreationExtras
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.lifecycle.ViewModel
+import com.iptv.player.IptvApplication
+import com.iptv.player.feature.channel.ChannelViewModel
+import com.iptv.player.feature.config.ConfigViewModel
+import com.iptv.player.feature.epg.EpgMappingViewModel
+import com.iptv.player.feature.player.PlayerViewModel
+import com.iptv.player.feature.profile.ProfileViewModel
+import com.iptv.player.feature.source.AddSourceViewModel
+
+private fun CreationExtras.app(): IptvApplication =
+    this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as IptvApplication
+
+private inline fun <reified T : ViewModel> containerFactory(
+    crossinline create: (AppContainer) -> T
+): ViewModelProvider.Factory = viewModelFactory {
+    initializer { create(app().container) }
+}
+
+object AppViewModels {
+    val channel: ViewModelProvider.Factory = containerFactory {
+        ChannelViewModel(it.channelRepository, it.sourceRepository, it.settings, it.epgRepository)
+    }
+
+    val addSource: ViewModelProvider.Factory = containerFactory {
+        AddSourceViewModel(it)
+    }
+
+    val config: ViewModelProvider.Factory = containerFactory {
+        ConfigViewModel(it.sourceRepository, it.epgRepository, it.channelRepository, it.settings)
+    }
+
+    val epgMapping: ViewModelProvider.Factory = containerFactory {
+        EpgMappingViewModel(it.channelRepository, it.epgRepository, it.sourceRepository)
+    }
+
+    val player: ViewModelProvider.Factory = containerFactory {
+        PlayerViewModel(
+            container = it,
+            channelRepository = it.channelRepository,
+            epgRepository = it.epgRepository,
+            settingsDataStore = it.settings
+        )
+    }
+
+    val profile: ViewModelProvider.Factory = containerFactory {
+        ProfileViewModel(
+            sourceRepository = it.sourceRepository,
+            channelRepository = it.channelRepository,
+            settings = it.settings
+        )
+    }
+}

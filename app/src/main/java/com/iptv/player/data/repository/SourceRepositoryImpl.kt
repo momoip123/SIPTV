@@ -1,0 +1,350 @@
+package com.iptv.player.data.repository
+
+import androidx.room.withTransaction
+import com.iptv.player.data.local.IptvDatabase
+import com.iptv.player.data.local.entity.ChannelEntity
+import com.iptv.player.data.local.entity.ChannelGroupEntity
+import com.iptv.player.data.local.entity.LiveSourceEntity
+import com.iptv.player.data.network.SourceDownloader
+import com.iptv.player.data.parser.M3uParser
+import com.iptv.player.data.parser.ParseException
+import com.iptv.player.data.parser.ParsedPlaylist
+import com.iptv.player.domain.model.LiveSource
+import com.iptv.player.domain.model.SourceType
+import com.iptv.player.domain.repository.ImportResult
+import com.iptv.player.domain.repository.SourceRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+class SourceRepositoryImpl(
+    private val db: IptvDatabase,
+    private val downloader: SourceDownloader,
+    private val parser: M3uParser = M3uParser()
+) : SourceRepository {
+
+    private val sourceDao get() = db.liveSourceDao()
+    private val channelDao get() = db.channelDao()
+    private val groupDao get() = db.channelGroupDao()
+
+    override fun observeSources(): Flow<List<LiveSource>> =
+        sourceDao.observeAll().map { list -> list.map { it.toDomain() } }
+
+    override fun observeEnabledSources(): Flow<List<LiveSource>> =
+        sourceDao.observeEnabled().map { list -> list.map { it.toDomain() } }
+
+    override suspend fun getSource(id: Long): LiveSource? = sourceDao.getById(id)?.toDomain()
+
+    override suspend fun getDefaultSource(): LiveSource? = sourceDao.findDefault()?.toDomain()
+
+    override suspend fun importFromText(name: String, content: String): ImportResult {
+        val trimmedName = name.trim()
+        if (trimmedName.isEmpty()) return ImportResult.Failure("名称不能为空")
+        if (content.isBlank()) return ImportResult.Failure("内容不能为空")
+        if (sourceDao.findByName(trimmedName) != null || sourceDao.findByContent(content) != null) {
+            return ImportResult.Duplicate
+        }
+        val playlist = try {
+            parser.parse(content)
+        } catch (e: ParseException) {
+            return ImportResult.Failure(e.message ?: "解析失败")
+        }
+        return createSource(
+            name = trimmedName,
+            type = SourceType.TEXT,
+            url = null,
+            fileName = null,
+            content = content,
+            playlist = playlist
+        )
+    }
+
+    override suspend fun importFromFile(
+        name: String,
+        fileName: String,
+        content: String
+    ): ImportResult {
+        val trimmedName = name.trim().ifEmpty { fileName }
+        if (content.isBlank()) return ImportResult.Failure("文件内容为空")
+        if (sourceDao.findByName(trimmedName) != null || sourceDao.findByContent(content) != null) {
+            return ImportResult.Duplicate
+        }
+        val playlist = try {
+            parser.parse(content)
+        } catch (e: ParseException) {
+            return ImportResult.Failure(e.message ?: "解析失败")
+        }
+        return createSource(
+            name = trimmedName,
+            type = SourceType.LOCAL_FILE,
+            url = null,
+            fileName = fileName,
+            content = content,
+            playlist = playlist
+        )
+    }
+
+    override suspend fun importFromUrl(
+        name: String,
+        url: String,
+        connectTimeoutMs: Int,
+        readTimeoutMs: Int
+    ): ImportResult {
+        val trimmedUrl = url.trim()
+        if (trimmedUrl.isEmpty()) return ImportResult.Failure("链接不能为空")
+        if (!trimmedUrl.startsWith("http://", true) && !trimmedUrl.startsWith("https://", true)) {
+            return ImportResult.Failure("链接必须以 http:// 或 https:// 开头")
+        }
+        if (sourceDao.findByUrl(trimmedUrl) != null || sourceDao.findByName(name.trim()) != null) {
+            return ImportResult.Duplicate
+        }
+
+        val content = try {
+            downloader.downloadText(trimmedUrl, connectTimeoutMs, readTimeoutMs)
+        } catch (e: SourceDownloader.DownloadException) {
+            val message = if (e.message == "timeout") "请求超时，请检查网络或链接" else (e.message ?: "下载失败")
+            return ImportResult.Failure(message)
+        }
+
+        val playlist = try {
+            parser.parse(content)
+        } catch (e: ParseException) {
+            return ImportResult.Failure(e.message ?: "解析失败")
+        }
+
+        val displayName = name.trim().ifEmpty { trimmedUrl.substringAfterLast('/').ifBlank { "网络直播源" } }
+        return createSource(
+            name = displayName,
+            type = SourceType.URL,
+            url = trimmedUrl,
+            fileName = null,
+            content = content,
+            playlist = playlist
+        )
+    }
+
+    override suspend fun importFromUrlWithContent(
+        name: String,
+        url: String,
+        content: String
+    ): ImportResult {
+        val trimmedUrl = url.trim()
+        if (trimmedUrl.isEmpty()) return ImportResult.Failure("链接不能为空")
+        if (sourceDao.findByUrl(trimmedUrl) != null || sourceDao.findByName(name.trim()) != null) {
+            return ImportResult.Duplicate
+        }
+        if (content.isBlank()) return ImportResult.Failure("内容为空")
+        val playlist = try {
+            parser.parse(content)
+        } catch (e: ParseException) {
+            return ImportResult.Failure(e.message ?: "解析失败")
+        }
+        val displayName = name.trim().ifEmpty { trimmedUrl.substringAfterLast('/').ifBlank { "网络直播源" } }
+        return createSource(
+            name = displayName,
+            type = SourceType.URL,
+            url = trimmedUrl,
+            fileName = null,
+            content = content,
+            playlist = playlist
+        )
+    }
+
+    private suspend fun createSource(
+        name: String,
+        type: SourceType,
+        url: String?,
+        fileName: String?,
+        content: String,
+        playlist: ParsedPlaylist
+    ): ImportResult = runCatching {
+        val sourceId = db.withTransaction {
+            val hasDefault = sourceDao.findDefault() != null
+            val entity = LiveSourceEntity(
+                name = name,
+                type = type.name,
+                url = url,
+                fileName = fileName,
+                content = content,
+                channelCount = 0,
+                enabled = true,
+                isDefault = !hasDefault,
+                createdAt = System.currentTimeMillis(),
+                updatedAt = System.currentTimeMillis()
+            )
+            val id = sourceDao.insert(entity)
+            persistPlaylist(id, playlist)
+            id
+        }
+        ImportResult.Success(
+            sourceId = sourceId,
+            channelCount = playlist.channels.size,
+            groupCount = playlist.groups.size
+        )
+    }.getOrElse { e ->
+        ImportResult.Failure(e.message ?: "保存失败")
+    }
+
+    /**
+     * 把解析结果写入数据库：
+     * - 首次导入时写入全部频道
+     * - 刷新时按媒体地址匹配：已有频道保留收藏与 EPG 映射，只更新名称/分组；新地址新增；消失的地址删除
+     */
+    private suspend fun persistPlaylist(sourceId: Long, playlist: ParsedPlaylist) {
+        db.withTransaction {
+            val existingGroups = groupDao.getBySource(sourceId)
+            val groupByName = existingGroups.associateBy { it.name }.toMutableMap()
+            val newGroupOrder = playlist.channels.mapNotNull { it.groupName }.distinct()
+
+            // 先补建缺失的分组
+            val missing = newGroupOrder.filter { groupByName[it] == null }
+            if (missing.isNotEmpty()) {
+                val inserted = groupDao.insertAll(
+                    missing.mapIndexed { index, groupName ->
+                        ChannelGroupEntity(
+                            sourceId = sourceId,
+                            name = groupName,
+                            orderIndex = newGroupOrder.indexOf(groupName) + index
+                        )
+                    }
+                )
+                missing.forEachIndexed { index, groupName ->
+                    val id = inserted.getOrNull(index) ?: return@forEachIndexed
+                    groupByName[groupName] = ChannelGroupEntity(
+                        id = id,
+                        sourceId = sourceId,
+                        name = groupName,
+                        orderIndex = newGroupOrder.indexOf(groupName)
+                    )
+                }
+            }
+
+            val existingChannels = channelDao.getBySource(sourceId).associateBy { it.streamUrl }
+            val updates = mutableListOf<ChannelEntity>()
+            val inserts = mutableListOf<ChannelEntity>()
+
+            playlist.channels.forEachIndexed { index, parsed ->
+                val groupId = parsed.groupName?.let { groupByName[it]?.id }
+                val matched = existingChannels[parsed.streamUrl]
+                if (matched != null) {
+                    updates += matched.copy(
+                        name = parsed.name,
+                        logoUrl = parsed.logoUrl ?: matched.logoUrl,
+                        groupId = groupId,
+                        tvgId = parsed.tvgId ?: matched.tvgId,
+                        tvgName = parsed.tvgName ?: matched.tvgName,
+                        orderIndex = index
+                    )
+                } else {
+                    inserts += ChannelEntity(
+                        sourceId = sourceId,
+                        groupId = groupId,
+                        name = parsed.name,
+                        tvgId = parsed.tvgId,
+                        tvgName = parsed.tvgName,
+                        logoUrl = parsed.logoUrl,
+                        streamUrl = parsed.streamUrl,
+                        orderIndex = index
+                    )
+                }
+            }
+
+            val obsoleteIds = existingChannels.entries
+                .filter { entry -> playlist.channels.none { it.streamUrl == entry.key } }
+                .map { it.value.id }
+            if (obsoleteIds.isNotEmpty()) channelDao.deleteByIds(obsoleteIds)
+            if (updates.isNotEmpty()) channelDao.updateAll(updates)
+            if (inserts.isNotEmpty()) channelDao.insertAll(inserts)
+
+            // 清理已无频道的分组，并重新统计分组内频道数
+            val channels = channelDao.getBySource(sourceId)
+            val usedGroupIds = channels.mapNotNull { it.groupId }.toSet()
+            val emptyGroupIds = groupByName.values.map { it.id }.filter { it !in usedGroupIds }
+            if (emptyGroupIds.isNotEmpty()) groupDao.deleteByIds(emptyGroupIds)
+            groupByName.values.forEach { group ->
+                val count = channels.count { it.groupId == group.id }
+                groupDao.updateChannelCount(group.id, count)
+            }
+
+            sourceDao.updateChannelCount(
+                id = sourceId,
+                count = channels.size,
+                time = System.currentTimeMillis()
+            )
+        }
+    }
+
+    override suspend fun refreshSource(
+        id: Long,
+        connectTimeoutMs: Int,
+        readTimeoutMs: Int
+    ): ImportResult {
+        val source = sourceDao.getById(id) ?: return ImportResult.Failure("节目源不存在")
+        val content: String = when (source.type) {
+            SourceType.URL.name -> {
+                val url = source.url ?: return ImportResult.Failure("该源没有可用链接")
+                try {
+                    downloader.downloadText(url, connectTimeoutMs, readTimeoutMs)
+                } catch (e: SourceDownloader.DownloadException) {
+                    val message = if (e.message == "timeout") "请求超时" else (e.message ?: "下载失败")
+                    return ImportResult.Failure(message)
+                }
+            }
+
+            else -> source.content ?: return ImportResult.Failure("本地内容已丢失，请重新导入")
+        }
+
+        val playlist = try {
+            parser.parse(content)
+        } catch (e: ParseException) {
+            return ImportResult.Failure(e.message ?: "解析失败")
+        }
+
+        return runCatching {
+            persistPlaylist(id, playlist)
+            sourceDao.update(
+                source.copy(
+                    content = content,
+                    updatedAt = System.currentTimeMillis()
+                )
+            )
+            val count = channelDao.countBySource(id)
+            ImportResult.Success(id, count, playlist.groups.size)
+        }.getOrElse { e -> ImportResult.Failure(e.message ?: "刷新失败") }
+    }
+
+    override suspend fun rename(id: Long, name: String) {
+        if (name.isBlank()) return
+        sourceDao.rename(id, name.trim())
+    }
+
+    override suspend fun delete(id: Long) {
+        // Room 外键级联：删除节目源会同步删除频道、分组，以及频道关联的收藏与历史
+        db.withTransaction {
+            sourceDao.deleteById(id)
+            if (sourceDao.findDefault() == null) {
+                sourceDao.findFirstSource()?.let { sourceDao.markDefault(it.id) }
+            }
+        }
+    }
+
+    override suspend fun setDefault(id: Long) {
+        db.withTransaction {
+            sourceDao.clearDefault()
+            sourceDao.markDefault(id)
+        }
+    }
+
+    override suspend fun setEnabled(id: Long, enabled: Boolean) {
+        sourceDao.setEnabled(id, enabled)
+        if (!enabled) {
+            val remainingDefault = sourceDao.findDefault()
+            if (remainingDefault != null && remainingDefault.id == id) {
+                sourceDao.clearDefault()
+            }
+        }
+    }
+
+    override suspend fun setEpgSource(sourceId: Long, epgSourceId: Long?) {
+        sourceDao.setEpgSource(sourceId, epgSourceId)
+    }
+}
