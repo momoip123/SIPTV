@@ -4,6 +4,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -80,7 +83,7 @@ fun ChannelScreen(
     viewModel: ChannelViewModel = viewModel(factory = AppViewModels.channel)
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    var category by remember { mutableStateOf(ChannelCategory.ALL) }
+    var selectedGroup by remember { mutableStateOf<String?>(null) }
 
     Column(modifier = Modifier.fillMaxSize()) {
         GlassHeader(
@@ -120,16 +123,25 @@ fun ChannelScreen(
             SourceRow(
                 sources = state.sources,
                 selectedId = state.selectedSource?.id,
-                onSelect = viewModel::onSourceSelect
+                onSelect = { id ->
+                    // 切换源后回到「全部」，避免停留在新源里不存在的分组
+                    selectedGroup = null
+                    viewModel.onGroupSelect(null)
+                    viewModel.onSourceSelect(id)
+                }
             )
         }
 
         FilterPillRow(
-            selected = category,
-            onSelect = { category = it }
+            groups = state.groups,
+            selected = selectedGroup,
+            onSelect = {
+                selectedGroup = it
+                viewModel.onGroupSelect(it)
+            }
         )
 
-        val list = state.visibleChannels.filter { category.matches(it) }
+        val list = state.visibleChannels
 
         if (list.isEmpty()) {
             EmptyState(
@@ -163,29 +175,6 @@ fun ChannelScreen(
     }
 }
 
-/** 频道分类：只用 UI 侧筛选，不改数据层 */
-enum class ChannelCategory(val labelRes: Int) {
-    ALL(R.string.channel_group_all),
-    CENTRAL(R.string.channel_category_central),
-    SATELLITE(R.string.channel_category_satellite),
-    LOCAL(R.string.channel_category_local),
-    MOVIE(R.string.channel_category_movie);
-
-    fun matches(channel: Channel): Boolean {
-        val name = channel.name
-        val group = channel.groupName.orEmpty()
-        val text = "$name $group"
-        return when (this) {
-            ALL -> true
-            CENTRAL -> text.contains("CCTV", true) || text.contains("中央")
-            SATELLITE -> text.contains("卫视")
-            MOVIE -> text.contains("电影") || text.contains("影视") || text.contains("影视频道")
-            LOCAL -> !(text.contains("CCTV", true) || text.contains("中央") ||
-                text.contains("卫视") || text.contains("电影") || text.contains("影视"))
-        }
-    }
-}
-
 @Composable
 private fun GlassHeader(
     query: String,
@@ -198,6 +187,7 @@ private fun GlassHeader(
         modifier = Modifier
             .fillMaxWidth()
             .glass(RoundedCornerShape(bottomStart = IptvRadius.lg, bottomEnd = IptvRadius.lg))
+            .windowInsetsPadding(WindowInsets.statusBars)
             .padding(
                 start = IptvSpacing.screenHorizontal,
                 end = IptvSpacing.screenHorizontal,
@@ -252,40 +242,6 @@ private fun HeaderIconButton(
 }
 
 /** 筛选胶囊行：选中浅蓝底蓝字，未选中白底灰字 */
-@Composable
-private fun FilterPillRow(
-    selected: ChannelCategory,
-    onSelect: (ChannelCategory) -> Unit
-) {
-    LazyRow(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = IptvSpacing.md, bottom = 6.dp),
-        contentPadding = PaddingValues(horizontal = IptvSpacing.screenHorizontal),
-        horizontalArrangement = Arrangement.spacedBy(IptvSpacing.sm)
-    ) {
-        items(ChannelCategory.entries.toList(), key = { it.name }) { item ->
-            val isSelected = item == selected
-            Box(
-                modifier = Modifier
-                    .height(36.dp)
-                    .clip(RoundedCornerShape(IptvRadius.pill))
-                    .background(if (isSelected) BrandBlueSoft else SurfaceWhite)
-                    .clickable { onSelect(item) }
-                    .padding(horizontal = 16.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = stringResource(item.labelRes),
-                    style = IptvText.chip,
-                    color = if (isSelected) BrandBlue else TextSecondary,
-                    maxLines = 1
-                )
-            }
-        }
-    }
-}
-
 /** 节目源横滑胶囊：在首页直接切换已添加的节目源，切换后列表随之刷新 */
 @Composable
 private fun SourceRow(
@@ -328,6 +284,57 @@ private fun SourceRow(
                 )
             }
         }
+    }
+}
+
+/** 筛选胶囊行：直接使用频道自身携带的分组（M3U group-title / XMLTV），选中浅蓝底蓝字 */
+@Composable
+private fun FilterPillRow(
+    groups: List<String>,
+    selected: String?,
+    onSelect: (String?) -> Unit
+) {
+    LazyRow(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = IptvSpacing.md, bottom = 6.dp),
+        contentPadding = PaddingValues(horizontal = IptvSpacing.screenHorizontal),
+        horizontalArrangement = Arrangement.spacedBy(IptvSpacing.sm)
+    ) {
+        item(key = "__all__") {
+            PillChip(
+                text = stringResource(R.string.channel_group_all),
+                selected = selected == null,
+                onClick = { onSelect(null) }
+            )
+        }
+        items(groups, key = { it }) { group ->
+            PillChip(
+                text = group,
+                selected = selected == group,
+                onClick = { onSelect(group) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun PillChip(text: String, selected: Boolean, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .height(36.dp)
+            .clip(RoundedCornerShape(IptvRadius.pill))
+            .background(if (selected) BrandBlueSoft else SurfaceWhite)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = text,
+            style = IptvText.chip,
+            color = if (selected) BrandBlue else TextSecondary,
+            maxLines = 1
+        )
     }
 }
 
