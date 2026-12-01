@@ -113,6 +113,14 @@ object StreamProbe {
     /** 把 mime 或 codecs 串转成更好读的编码名（H.264 / AAC 等） */
     fun friendlyCodec(value: String?): String? {
         val raw = value?.takeIf { it.isNotBlank() } ?: return null
+        // MPEG 音频按层区分：audio/mpeg-L1/L2/L3 → MP1/MP2/MP3
+        if (raw.startsWith("audio/mpeg", true)) {
+            return when {
+                raw.contains("L1", true) -> "MP1"
+                raw.contains("L2", true) -> "MP2"
+                else -> "MP3"
+            }
+        }
         if (raw.contains("/")) return codecLabel(raw, null)
         val name = when {
             raw.startsWith("avc", true) || raw.startsWith("h264", true) -> "H.264"

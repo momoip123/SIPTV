@@ -368,11 +368,7 @@ fun PlayerScreen(
                     onInfo = { showInfoSheet = true }
                 )
                 Spacer(modifier = Modifier.height(10.dp))
-                ChannelInfoRow(
-                    state = state,
-                    onShowChannelList = { showChannelList = true },
-                    onShowEpg = { showEpgSheet = true }
-                )
+                ChannelInfoRow(state = state)
                 EpgListPanel(
                     state = state,
                     modifier = Modifier.weight(1f),
@@ -929,9 +925,7 @@ private fun TrackButton(
 
 @Composable
 private fun ChannelInfoRow(
-    state: PlayerUiState,
-    onShowChannelList: () -> Unit,
-    onShowEpg: () -> Unit
+    state: PlayerUiState
 ) {
     Row(
         modifier = Modifier
@@ -958,7 +952,7 @@ private fun ChannelInfoRow(
                         ?: stringResource(R.string.player_epg_empty_desc),
                     style = IptvText.caption,
                     color = TextTertiary,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
@@ -973,25 +967,10 @@ private fun ChannelInfoRow(
                         text = line,
                         style = IptvText.caption,
                         color = TextSecondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        softWrap = true
                     )
                 }
             }
-        }
-        IconButton(onClick = onShowChannelList) {
-            Icon(
-                imageVector = Icons.Outlined.LiveTv,
-                contentDescription = stringResource(R.string.player_channel_list),
-                tint = BrandBlue
-            )
-        }
-        IconButton(onClick = onShowEpg) {
-            Icon(
-                imageVector = Icons.Outlined.MenuBook,
-                contentDescription = stringResource(R.string.player_epg_title),
-                tint = BrandBlue
-            )
         }
     }
 }
