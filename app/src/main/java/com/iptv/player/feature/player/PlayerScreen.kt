@@ -1187,13 +1187,13 @@ private fun PlayerTextButton(text: String, onClick: () -> Unit) {
     Surface(
         modifier = Modifier
             .height(38.dp)
-            .clip(RoundedCornerShape(IptvRadius.sm))
+            .clip(RoundedCornerShape(percent = 50))
             .clickable(onClick = onClick),
         color = MaterialTheme.colorScheme.surfaceVariant,
-        shape = RoundedCornerShape(IptvRadius.sm)
+        shape = RoundedCornerShape(percent = 50)
     ) {
         Box(
-            modifier = Modifier.padding(horizontal = IptvSpacing.lg),
+            modifier = Modifier.padding(horizontal = 20.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(

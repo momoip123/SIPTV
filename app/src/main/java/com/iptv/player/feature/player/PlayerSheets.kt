@@ -571,17 +571,15 @@ private fun TrackRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .clip(RoundedCornerShape(percent = 50))
+            .background(
+                if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
+                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+            )
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(vertical = IptvSpacing.xs),
+            .padding(horizontal = 18.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        RadioButton(
-            selected = selected,
-            onClick = onClick,
-            enabled = enabled,
-            modifier = Modifier.size(32.dp)
-        )
-        Spacer(modifier = Modifier.width(IptvSpacing.xs))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
@@ -610,10 +608,10 @@ private fun SheetAction(
     Surface(
         modifier = modifier
             .height(44.dp)
-            .clip(RoundedCornerShape(IptvRadius.sm))
+            .clip(RoundedCornerShape(percent = 50))
             .clickable(onClick = onClick),
         color = MaterialTheme.colorScheme.surfaceVariant,
-        shape = RoundedCornerShape(IptvRadius.sm)
+        shape = RoundedCornerShape(percent = 50)
     ) {
         Row(
             modifier = Modifier.padding(horizontal = IptvSpacing.md),
@@ -932,7 +930,10 @@ fun EpgProgramDialog(program: EpgProgram, onDismiss: () -> Unit) {
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) }
+            com.iptv.player.ui.components.PillDialogButton(
+                text = stringResource(R.string.action_close),
+                onClick = onDismiss
+            )
         }
     )
 }

@@ -301,11 +301,11 @@ fun PrimaryButton(
             .height(height)
             .shadow(
                 elevation = if (enabled) 14.dp else 0.dp,
-                shape = RoundedCornerShape(IptvRadius.button),
+                shape = RoundedCornerShape(percent = 50),
                 ambientColor = com.iptv.player.core.designsystem.theme.FloatingShadowColor,
                 spotColor = com.iptv.player.core.designsystem.theme.FloatingShadowColor
             )
-            .clip(RoundedCornerShape(IptvRadius.button))
+            .clip(RoundedCornerShape(percent = 50))
             .background(
                 if (enabled) BrandGradient
                 else Brush.linearGradient(listOf(Color(0xFFB9C6DE), Color(0xFFB9C6DE)))
@@ -334,7 +334,7 @@ fun SecondaryButton(
     Box(
         modifier = modifier
             .height(46.dp)
-            .clip(RoundedCornerShape(IptvRadius.button))
+            .clip(RoundedCornerShape(percent = 50))
             .background(BrandBlueSoft)
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center

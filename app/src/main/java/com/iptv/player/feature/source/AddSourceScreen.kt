@@ -646,7 +646,7 @@ private fun SecondaryAction(
     Box(
         modifier = modifier
             .height(46.dp)
-            .clip(RoundedCornerShape(IptvRadius.button))
+            .clip(RoundedCornerShape(percent = 50))
             .background(BrandBlueSoft)
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center

@@ -74,6 +74,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import com.iptv.player.R
+import com.iptv.player.ui.components.PillDialogButton
+import com.iptv.player.ui.components.PillDialogButtonRow
+import com.iptv.player.ui.components.PillOptionButton
+import com.iptv.player.ui.components.PillTone
 import com.iptv.player.core.designsystem.theme.IptvRadius
 import com.iptv.player.core.designsystem.theme.BrandBlue
 import com.iptv.player.core.designsystem.theme.BrandBlueDeep
@@ -339,20 +343,20 @@ fun ConfigScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
-                    viewModel.updateSource(
-                        source = source,
-                        name = name,
-                        url = if (isUrl) url else null,
-                        content = if (isText) content.ifBlank { null } else null
-                    )
-                    editTarget = null
-                }) { Text(stringResource(R.string.action_save)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { editTarget = null }) {
-                    Text(stringResource(R.string.action_cancel))
-                }
+                PillDialogButtonRow(
+                    secondaryText = stringResource(R.string.action_cancel),
+                    onSecondary = { editTarget = null },
+                    primaryText = stringResource(R.string.action_save),
+                    onPrimary = {
+                        viewModel.updateSource(
+                            source = source,
+                            name = name,
+                            url = if (isUrl) url else null,
+                            content = if (isText) content.ifBlank { null } else null
+                        )
+                        editTarget = null
+                    }
+                )
             }
         )
     }
@@ -363,15 +367,16 @@ fun ConfigScreen(
             title = { Text(stringResource(R.string.config_delete_source_title)) },
             text = { Text(stringResource(R.string.config_delete_source_desc, source.name)) },
             confirmButton = {
-                TextButton(onClick = {
-                    viewModel.deleteSource(source)
-                    deleteSourceTarget = null
-                }) { Text(stringResource(R.string.action_delete)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { deleteSourceTarget = null }) {
-                    Text(stringResource(R.string.action_cancel))
-                }
+                PillDialogButtonRow(
+                    secondaryText = stringResource(R.string.action_cancel),
+                    onSecondary = { deleteSourceTarget = null },
+                    primaryText = stringResource(R.string.action_delete),
+                    onPrimary = {
+                        viewModel.deleteSource(source)
+                        deleteSourceTarget = null
+                    },
+                    primaryTone = PillTone.DANGER
+                )
             }
         )
     }
@@ -386,32 +391,23 @@ fun ConfigScreen(
                         null to stringResource(R.string.config_epg_not_selected)
                     ) + state.epgSources.map { it.id to it.name }
                     options.forEach { (id, label) ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    viewModel.assignEpgToSource(source.id, id)
-                                    assignEpgTarget = null
-                                }
-                                .padding(vertical = IptvSpacing.xs),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            RadioButton(
-                                selected = source.epgSourceId == id,
-                                onClick = {
-                                    viewModel.assignEpgToSource(source.id, id)
-                                    assignEpgTarget = null
-                                }
-                            )
-                            Text(label, style = MaterialTheme.typography.bodyMedium)
-                        }
+                        PillOptionButton(
+                            text = label,
+                            selected = source.epgSourceId == id,
+                            onClick = {
+                                viewModel.assignEpgToSource(source.id, id)
+                                assignEpgTarget = null
+                            }
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
                     }
                 }
             },
             confirmButton = {
-                TextButton(onClick = { assignEpgTarget = null }) {
-                    Text(stringResource(R.string.action_close))
-                }
+                PillDialogButton(
+                    text = stringResource(R.string.action_close),
+                    onClick = { assignEpgTarget = null }
+                )
             }
         )
     }
@@ -464,15 +460,16 @@ fun ConfigScreen(
             title = { Text(stringResource(R.string.action_delete)) },
             text = { Text(stringResource(R.string.config_epg_delete_desc, source.name)) },
             confirmButton = {
-                TextButton(onClick = {
-                    viewModel.deleteEpg(source)
-                    deleteEpgTarget = null
-                }) { Text(stringResource(R.string.action_delete)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { deleteEpgTarget = null }) {
-                    Text(stringResource(R.string.action_cancel))
-                }
+                PillDialogButtonRow(
+                    secondaryText = stringResource(R.string.action_cancel),
+                    onSecondary = { deleteEpgTarget = null },
+                    primaryText = stringResource(R.string.action_delete),
+                    onPrimary = {
+                        viewModel.deleteEpg(source)
+                        deleteEpgTarget = null
+                    },
+                    primaryTone = PillTone.DANGER
+                )
             }
         )
     }
@@ -485,32 +482,23 @@ fun ConfigScreen(
             text = {
                 Column {
                     request.options.forEach { option ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    request.onPick(option.value)
-                                    picker = null
-                                }
-                                .padding(vertical = IptvSpacing.xs),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            RadioButton(
-                                selected = request.current == option.value,
-                                onClick = {
-                                    request.onPick(option.value)
-                                    picker = null
-                                }
-                            )
-                            Text(option.label, style = MaterialTheme.typography.bodyMedium)
-                        }
+                        PillOptionButton(
+                            text = option.label,
+                            selected = request.current == option.value,
+                            onClick = {
+                                request.onPick(option.value)
+                                picker = null
+                            }
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
                     }
                 }
             },
             confirmButton = {
-                TextButton(onClick = { picker = null }) {
-                    Text(stringResource(R.string.action_close))
-                }
+                PillDialogButton(
+                    text = stringResource(R.string.action_close),
+                    onClick = { picker = null }
+                )
             }
         )
     }
@@ -536,15 +524,15 @@ fun ConfigScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
-                    request.onConfirm(value.toInt())
-                    slider = null
-                }) { Text(stringResource(R.string.action_ok)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { slider = null }) {
-                    Text(stringResource(R.string.action_cancel))
-                }
+                PillDialogButtonRow(
+                    secondaryText = stringResource(R.string.action_cancel),
+                    onSecondary = { slider = null },
+                    primaryText = stringResource(R.string.action_ok),
+                    onPrimary = {
+                        request.onConfirm(value.toInt())
+                        slider = null
+                    }
+                )
             }
         )
     }
@@ -644,27 +632,6 @@ private fun SourceField(
     }
 }
 
-@Composable
-private fun DialogAction(
-    label: String,
-    destructive: Boolean = false,
-    onClick: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(vertical = IptvSpacing.md),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyLarge,
-            color = if (destructive) MaterialTheme.colorScheme.error
-            else MaterialTheme.colorScheme.onSurface
-        )
-    }
-}
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
@@ -1046,20 +1013,19 @@ private fun EpgEditDialog(
         },
         confirmButton = {
             // 只要链接填了就能保存：名称为空时用链接域名兜底，避免按钮失效、窗口关不掉
-            TextButton(
-                onClick = {
+            PillDialogButtonRow(
+                secondaryText = stringResource(R.string.action_cancel),
+                onSecondary = onDismiss,
+                primaryText = stringResource(R.string.action_save),
+                onPrimary = {
                     val fallbackName = url.trim()
                         .removePrefix("https://")
                         .removePrefix("http://")
                         .substringBefore('/')
                         .ifBlank { "EPG" }
                     onConfirm(name.trim().ifBlank { fallbackName }, url.trim())
-                },
-                enabled = url.isNotBlank()
-            ) { Text(stringResource(R.string.action_save)) }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
+                }
+            )
         }
     )
 }

@@ -39,6 +39,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.iptv.player.core.designsystem.theme.BrandBlue
 import com.iptv.player.core.designsystem.theme.BrandBlueSoft
 import com.iptv.player.core.designsystem.theme.IptvRadius
+import com.iptv.player.core.designsystem.theme.SurfaceMist
 import com.iptv.player.core.designsystem.theme.SurfaceWhite
 import com.iptv.player.core.designsystem.theme.TextPrimary
 import com.iptv.player.core.designsystem.theme.TextTertiary
@@ -139,23 +140,23 @@ fun PlayerOptionDialog(
 
 @Composable
 private fun OptionRow(option: PickerOption) {
-    val shape = RoundedCornerShape(IptvRadius.sm)
+    val shape = RoundedCornerShape(percent = 50)
     val active = option.selected && option.enabled
     val alpha = if (option.enabled) 1f else 0.45f
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 10.dp, vertical = 2.dp)
+            .padding(horizontal = 12.dp, vertical = 3.dp)
             .clip(shape)
-            .background(if (active) BrandBlueSoft else Color.Transparent)
+            .background(if (active) BrandBlueSoft else SurfaceMist)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 enabled = option.enabled,
                 onClick = option.onClick
             )
-            .padding(horizontal = 10.dp, vertical = 11.dp),
+            .padding(horizontal = 18.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {

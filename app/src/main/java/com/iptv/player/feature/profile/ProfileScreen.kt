@@ -62,6 +62,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.iptv.player.R
+import com.iptv.player.ui.components.PillDialogButton
+import com.iptv.player.ui.components.PillOptionButton
 import com.iptv.player.core.designsystem.theme.BrandBlue
 import com.iptv.player.core.designsystem.theme.BrandBlueDeep
 import com.iptv.player.core.designsystem.theme.BrandBlueSoft
@@ -243,25 +245,15 @@ fun ProfileScreen(
             text = {
                 Column {
                     AppLanguage.supported.forEach { (tag, label) ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    viewModel.setLanguage(tag)
-                                    showLanguagePicker = false
-                                }
-                                .padding(vertical = IptvSpacing.xs),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            RadioButton(
-                                selected = state.preferences.appLanguage == tag,
-                                onClick = {
-                                    viewModel.setLanguage(tag)
-                                    showLanguagePicker = false
-                                }
-                            )
-                            Text(label, style = MaterialTheme.typography.bodyMedium)
-                        }
+                        PillOptionButton(
+                            text = label,
+                            selected = state.preferences.appLanguage == tag,
+                            onClick = {
+                                viewModel.setLanguage(tag)
+                                showLanguagePicker = false
+                            }
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
                     }
                     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
                         Text(
@@ -273,9 +265,10 @@ fun ProfileScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showLanguagePicker = false }) {
-                    Text(stringResource(R.string.action_close))
-                }
+                PillDialogButton(
+                    text = stringResource(R.string.action_close),
+                    onClick = { showLanguagePicker = false }
+                )
             }
         )
     }
@@ -287,43 +280,28 @@ fun ProfileScreen(
             text = {
                 Column {
                     ThemeModeOption.entries.forEach { mode ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    viewModel.setThemeMode(mode)
-                                    showThemePicker = false
-                                }
-                                .padding(vertical = IptvSpacing.xs),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            RadioButton(
-                                selected = state.preferences.themeMode == mode,
-                                onClick = {
-                                    viewModel.setThemeMode(mode)
-                                    showThemePicker = false
-                                }
-                            )
-                            Text(
-                                text = stringResource(mode.labelRes()),
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-                            if (mode == ThemeModeOption.DARK) {
-                                Spacer(modifier = Modifier.width(IptvSpacing.sm))
-                                Text(
-                                    text = stringResource(R.string.profile_dark_beta),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
+                        PillOptionButton(
+                            text = stringResource(mode.labelRes()) +
+                                if (mode == ThemeModeOption.DARK) {
+                                    " · " + stringResource(R.string.profile_dark_beta)
+                                } else {
+                                    ""
+                                },
+                            selected = state.preferences.themeMode == mode,
+                            onClick = {
+                                viewModel.setThemeMode(mode)
+                                showThemePicker = false
                             }
-                        }
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
                     }
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showThemePicker = false }) {
-                    Text(stringResource(R.string.action_close))
-                }
+                PillDialogButton(
+                    text = stringResource(R.string.action_close),
+                    onClick = { showThemePicker = false }
+                )
             }
         )
     }
@@ -334,9 +312,10 @@ fun ProfileScreen(
             title = { Text(stringResource(R.string.profile_login)) },
             text = { Text(stringResource(R.string.profile_login_desc)) },
             confirmButton = {
-                TextButton(onClick = { showLoginInfo = false }) {
-                    Text(stringResource(R.string.action_ok))
-                }
+                PillDialogButton(
+                    text = stringResource(R.string.action_ok),
+                    onClick = { showLoginInfo = false }
+                )
             }
         )
     }
@@ -354,9 +333,10 @@ fun ProfileScreen(
                 )
             },
             confirmButton = {
-                TextButton(onClick = { showFeedback = false }) {
-                    Text(stringResource(R.string.action_close))
-                }
+                PillDialogButton(
+                    text = stringResource(R.string.action_close),
+                    onClick = { showFeedback = false }
+                )
             }
         )
     }
@@ -367,9 +347,10 @@ fun ProfileScreen(
             title = { Text(stringResource(R.string.profile_check_update)) },
             text = { Text(stringResource(R.string.profile_update_latest)) },
             confirmButton = {
-                TextButton(onClick = { showUpdateInfo = false }) {
-                    Text(stringResource(R.string.action_ok))
-                }
+                PillDialogButton(
+                    text = stringResource(R.string.action_ok),
+                    onClick = { showUpdateInfo = false }
+                )
             }
         )
     }
