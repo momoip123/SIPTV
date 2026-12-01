@@ -63,6 +63,7 @@ import com.iptv.player.domain.model.Channel
 import com.iptv.player.domain.model.LiveSource
 import com.iptv.player.ui.components.EmptyState
 import com.iptv.player.ui.components.cardShadow
+import com.iptv.player.ui.components.glassPill
 import com.iptv.player.ui.components.IptvCard
 import com.iptv.player.ui.components.IptvIconButton
 import com.iptv.player.ui.components.IptvPageBackground
@@ -195,7 +196,7 @@ private fun SourceRow(
         items(sources, key = { it.id }) { source ->
             val isSelected = source.id == selectedId
             val chipShape = RoundedCornerShape(IptvRadius.chip)
-            val shadow = if (isSelected) Modifier else Modifier.cardShadow(chipShape)
+            val shadow = if (isSelected) Modifier else Modifier.glassPill(chipShape)
             Row(
                 modifier = Modifier
                     .height(38.dp)
@@ -205,7 +206,9 @@ private fun SourceRow(
                         if (isSelected) {
                             Brush.linearGradient(listOf(BrandBlueStart, BrandBlueDeep))
                         } else {
-                            Brush.linearGradient(listOf(SurfaceWhite, SurfaceWhite))
+                            Brush.linearGradient(
+                                listOf(Color.Transparent, Color.Transparent)
+                            )
                         }
                     )
                     .clickable { onSelect(source.id) }

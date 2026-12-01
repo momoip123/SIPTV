@@ -105,6 +105,28 @@ fun IptvPageBackground(modifier: Modifier = Modifier, content: @Composable () ->
     ) { content() }
 }
 
+/**
+ * 浅色毛玻璃胶囊底：半透明白 + 白色高光细边 + 柔和弥散阴影（iOS Liquid Glass 观感）。
+ * Compose 没有真 backdrop blur，用半透明白近似。
+ */
+@Composable
+fun Modifier.glassPill(shape: Shape = androidx.compose.foundation.shape.CircleShape): Modifier = this
+    .shadow(
+        elevation = 8.dp,
+        shape = shape,
+        ambientColor = Color(0x1F2B7CFF),
+        spotColor = Color(0x1F2B7CFF)
+    )
+    .clip(shape)
+    .background(SurfaceWhite.copy(alpha = 0.74f))
+    .border(
+        width = 1.dp,
+        brush = Brush.verticalGradient(
+            colors = listOf(Color.White.copy(alpha = 0.95f), Color.White.copy(alpha = 0.34f))
+        ),
+        shape = shape
+    )
+
 /** 卡片轻阴影：0 4px 14px rgba(43,124,255,.08) */
 @Composable
 fun Modifier.cardShadow(shape: Shape = RoundedCornerShape(IptvRadius.card)): Modifier =
@@ -117,7 +139,7 @@ fun Modifier.cardShadow(shape: Shape = RoundedCornerShape(IptvRadius.card)): Mod
 
 /** 底部导航半透明底（无真模糊，用半透明白 + 描边近似） */
 @Composable
-fun Modifier.glass(shape: Shape, alpha: Float = 0.86f): Modifier = this
+fun Modifier.glass(shape: Shape, alpha: Float = 0.78f): Modifier = this
     .shadow(
         elevation = 12.dp,
         shape = shape,
@@ -126,7 +148,13 @@ fun Modifier.glass(shape: Shape, alpha: Float = 0.86f): Modifier = this
     )
     .clip(shape)
     .background(SurfaceWhite.copy(alpha = alpha))
-    .border(1.dp, SurfaceWhite.copy(alpha = 0.70f), shape)
+    .border(
+        1.dp,
+        Brush.verticalGradient(
+            listOf(SurfaceWhite.copy(alpha = 0.95f), SurfaceWhite.copy(alpha = 0.40f))
+        ),
+        shape
+    )
 
 /** 顶部标题区：透明背景，标题直接落在页面渐变上（截图中无白色标题板） */
 @Composable
@@ -193,18 +221,16 @@ fun IptvIconButton(
 ) {
     Box(
         modifier = modifier
-            .size(38.dp)
-            .cardShadow(RoundedCornerShape(IptvRadius.chip))
-            .clip(RoundedCornerShape(IptvRadius.chip))
-            .background(SurfaceWhite)
+            .size(40.dp)
+            .glassPill()
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
-            tint = tint,
-            modifier = Modifier.size(19.dp)
+            tint = TextPrimary,
+            modifier = Modifier.size(18.dp)
         )
     }
 }
