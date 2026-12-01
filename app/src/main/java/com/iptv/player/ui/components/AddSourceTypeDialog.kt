@@ -22,7 +22,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.iptv.player.R
-import com.iptv.player.core.designsystem.theme.FavoriteRed
 import com.iptv.player.core.designsystem.theme.IptvRadius
 import com.iptv.player.core.designsystem.theme.IptvSpacing
 import com.iptv.player.core.designsystem.theme.IptvText
@@ -30,9 +29,8 @@ import com.iptv.player.core.designsystem.theme.SurfaceWhite
 import com.iptv.player.core.designsystem.theme.TextPrimary
 
 /**
- * 添加类型选择弹窗：两个大胶囊按钮。
- * 样式参考：左「关闭」浅灰底深字、右「编辑」浅红底红字 —— 这里左侧是添加节目源，
- * 右侧是添加 EPG 源，无声明的「添加」标题，点按钮即执行，点外部/返回关闭。
+ * 添加类型选择弹窗：两个大胶囊按钮（浅灰底深字），无「添加」标题，
+ * 点按钮即执行，点外部/返回关闭。
  */
 @Composable
 fun AddSourceTypeDialog(
@@ -60,8 +58,8 @@ fun AddSourceTypeDialog(
             )
             PillAction(
                 label = stringResource(R.string.config_epg_add),
-                background = Color(0xFFFFECEC),
-                contentColor = FavoriteRed,
+                background = Color(0xFFEEF1F5),
+                contentColor = TextPrimary,
                 onClick = onAddEpg
             )
         }

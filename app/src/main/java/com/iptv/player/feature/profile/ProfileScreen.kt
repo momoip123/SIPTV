@@ -249,6 +249,9 @@ fun ProfileScreen(
                             text = label,
                             selected = state.preferences.appLanguage == tag,
                             onClick = {
+                                // 只在用户主动选择时应用一次系统级 per-app 语言，
+                                // 避免在 Compose 里反复 apply 触发 Activity 反复重建（界面闪烁）
+                                AppLanguage.apply(context, tag)
                                 viewModel.setLanguage(tag)
                                 showLanguagePicker = false
                             }

@@ -29,6 +29,8 @@ object AppLanguage {
 
     fun apply(context: Context, tag: String) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        // 已经生效的语言不再重复设置：重复设置会触发 Activity 反复重建，界面持续闪烁
+        if (currentTag(context) == tag) return
         val manager = context.getSystemService(LocaleManager::class.java) ?: return
         manager.applicationLocales = if (tag == SYSTEM) {
             LocaleList.getEmptyLocaleList()
