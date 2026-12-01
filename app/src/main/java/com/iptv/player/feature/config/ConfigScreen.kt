@@ -81,6 +81,7 @@ import com.iptv.player.domain.model.AspectRatioMode
 import com.iptv.player.domain.model.DecoderMode
 import com.iptv.player.domain.model.EpgSource
 import com.iptv.player.domain.model.LiveSource
+import com.iptv.player.ui.components.AddSourceTypeDialog
 import com.iptv.player.ui.components.IptvCard
 import com.iptv.player.ui.components.cardShadow
 import com.iptv.player.ui.components.IptvDivider
@@ -371,25 +372,15 @@ fun ConfigScreen(
 
     // ===== 添加类型选择（节目源 / EPG 源）=====
     if (showAddMenu) {
-        AlertDialog(
-            onDismissRequest = { showAddMenu = false },
-            title = { Text(stringResource(R.string.config_add_menu_title)) },
-            text = {
-                Column {
-                    DialogAction(stringResource(R.string.config_add_source)) {
-                        showAddMenu = false
-                        onNavigateAddSource()
-                    }
-                    DialogAction(stringResource(R.string.config_epg_add)) {
-                        showAddMenu = false
-                        showAddEpg = true
-                    }
-                }
+        AddSourceTypeDialog(
+            onDismiss = { showAddMenu = false },
+            onAddSource = {
+                showAddMenu = false
+                onNavigateAddSource()
             },
-            confirmButton = {
-                TextButton(onClick = { showAddMenu = false }) {
-                    Text(stringResource(R.string.action_close))
-                }
+            onAddEpg = {
+                showAddMenu = false
+                showAddEpg = true
             }
         )
     }

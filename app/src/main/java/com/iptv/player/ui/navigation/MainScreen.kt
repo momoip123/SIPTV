@@ -36,6 +36,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.iptv.player.R
+import com.iptv.player.ui.components.AddSourceTypeDialog
 import com.iptv.player.feature.channel.ChannelScreen
 import com.iptv.player.feature.config.ConfigScreen
 import com.iptv.player.feature.player.PlayerActivity
@@ -165,7 +166,7 @@ fun MainScreen(
     }
 
     if (showAddMenu) {
-        AddTypeDialog(
+        AddSourceTypeDialog(
             onDismiss = { showAddMenu = false },
             onAddSource = {
                 showAddMenu = false
@@ -177,41 +178,6 @@ fun MainScreen(
                 navController.switchTab(Routes.CONFIG)
             }
         )
-    }
-}
-
-/** 右下角加号：两个添加类型 */
-@Composable
-private fun AddTypeDialog(
-    onDismiss: () -> Unit,
-    onAddSource: () -> Unit,
-    onAddEpg: () -> Unit
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.nav_add)) },
-        text = {
-            Column {
-                AddTypeRow(stringResource(R.string.config_add_source), onAddSource)
-                AddTypeRow(stringResource(R.string.config_epg_add), onAddEpg)
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) }
-        }
-    )
-}
-
-@Composable
-private fun AddTypeRow(label: String, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(text = label, style = MaterialTheme.typography.bodyLarge)
     }
 }
 
