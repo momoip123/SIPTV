@@ -446,24 +446,46 @@ private fun ImportTabItem(
     }
 }
 
+/** 小标题在上、输入框在下的字段块 */
+@Composable
+private fun FieldBlock(title: String, content: @Composable () -> Unit) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = title,
+            style = IptvText.caption.copy(fontWeight = FontWeight.SemiBold),
+            color = TextSecondary
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        content()
+    }
+}
+
 @Composable
 private fun NameField(value: String, onNameChange: (String) -> Unit) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onNameChange,
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(46.dp),
-        placeholder = { Text(stringResource(R.string.add_source_name), style = IptvText.body15, color = TextTertiary) },
-        singleLine = true,
-        shape = RoundedCornerShape(IptvRadius.cardTight),
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = SurfaceWhite,
-            unfocusedContainerColor = SurfaceWhite,
-            focusedBorderColor = BrandBlue,
-            unfocusedBorderColor = DividerLight
+    FieldBlock(title = stringResource(R.string.add_source_name)) {
+        OutlinedTextField(
+            value = value,
+            onValueChange = onNameChange,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(46.dp),
+            placeholder = {
+                Text(
+                    text = stringResource(R.string.add_source_name_hint),
+                    style = IptvText.body15,
+                    color = TextTertiary
+                )
+            },
+            singleLine = true,
+            shape = RoundedCornerShape(IptvRadius.cardTight),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = SurfaceWhite,
+                unfocusedContainerColor = SurfaceWhite,
+                focusedBorderColor = BrandBlue,
+                unfocusedBorderColor = DividerLight
+            )
         )
-    )
+    }
 }
 
 @Composable
@@ -539,13 +561,13 @@ private fun TextTab(
     Column(modifier = Modifier.padding(horizontal = IptvSpacing.screenHorizontal)) {
         NameField(value = state.name, onNameChange = onNameChange)
         Spacer(modifier = Modifier.height(IptvSpacing.md))
+        FieldBlock(title = stringResource(R.string.add_text_input)) {
         OutlinedTextField(
             value = state.content,
             onValueChange = onContentChange,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(150.dp),
-            label = { Text(stringResource(R.string.add_text_input)) },
             trailingIcon = {
                 IconButton(onClick = onExpand) {
                     Icon(
@@ -570,6 +592,7 @@ private fun TextTab(
                 unfocusedBorderColor = DividerLight
             )
         )
+        }
     }
 }
 
@@ -582,11 +605,11 @@ private fun UrlTab(
     Column(modifier = Modifier.padding(horizontal = IptvSpacing.screenHorizontal)) {
         NameField(value = state.name, onNameChange = onNameChange)
         Spacer(modifier = Modifier.height(IptvSpacing.md))
+        FieldBlock(title = stringResource(R.string.add_url_input)) {
         OutlinedTextField(
             value = state.url,
             onValueChange = onUrlChange,
             modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.add_url_input)) },
             placeholder = { Text(stringResource(R.string.add_url_input_hint)) },
             singleLine = true,
             shape = RoundedCornerShape(IptvRadius.cardTight),
@@ -601,6 +624,7 @@ private fun UrlTab(
                 unfocusedBorderColor = DividerLight
             )
         )
+        }
         Spacer(modifier = Modifier.height(10.dp))
         NetworkTestRow(url = state.url)
         Spacer(modifier = Modifier.height(10.dp))

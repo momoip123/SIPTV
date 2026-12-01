@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -38,6 +41,9 @@ fun MainScreen(
     onTabConsumed: () -> Unit = {}
 ) {
     val context = LocalContext.current
+    // 双击底栏「频道」→ 列表回顶；频道页加号选择 EPG → 跳配置页并直接开添加框
+    var channelScrollSignal by remember { mutableIntStateOf(0) }
+    var epgAddSignal by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(requestedTab) {
         val target = requestedTab?.takeIf { it in Routes.topLevel } ?: return@LaunchedEffect
@@ -77,7 +83,12 @@ fun MainScreen(
                         onPlayChannel = { channelId, sourceId ->
                             context.startPlayer(channelId, sourceId)
                         },
-                        onAddSource = { navController.switchTab(Routes.ADD) }
+                        onAddSource = { navController.switchTab(Routes.ADD) },
+                        onAddEpg = {
+                            epgAddSignal++
+                            navController.switchTab(Routes.CONFIG)
+                        },
+                        scrollToTopSignal = channelScrollSignal
                     )
                 }
 
@@ -89,7 +100,8 @@ fun MainScreen(
 
                 composable(Routes.CONFIG) {
                     ConfigScreen(
-                        onNavigateAddSource = { navController.switchTab(Routes.ADD) }
+                        onNavigateAddSource = { navController.switchTab(Routes.ADD) },
+                        epgAddSignal = epgAddSignal
                     )
                 }
 
@@ -132,6 +144,11 @@ fun MainScreen(
             IptvBottomBar(
                 currentRoute = currentRoute,
                 onSelect = { route -> navController.switchTab(route) },
+                onDoubleTap = { route ->
+                    if (route == Routes.CHANNEL && currentRoute == Routes.CHANNEL) {
+                        channelScrollSignal++
+                    }
+                },
                 modifier = Modifier.align(Alignment.BottomCenter)
             )
         }

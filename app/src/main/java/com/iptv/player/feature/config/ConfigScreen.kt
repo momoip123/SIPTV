@@ -119,6 +119,8 @@ private data class SliderRequest(
 @Composable
 fun ConfigScreen(
     onNavigateAddSource: () -> Unit,
+    /** 频道页加号选「添加 EPG 源」时递增，用于直接切到节目单板块并打开添加框 */
+    epgAddSignal: Int = 0,
 
     viewModel: ConfigViewModel = viewModel(factory = AppViewModels.config)
 ) {
@@ -138,6 +140,13 @@ fun ConfigScreen(
     var slider by remember { mutableStateOf<SliderRequest?>(null) }
     var section by remember { mutableStateOf(ConfigSection.SOURCES) }
     var showAddMenu by remember { mutableStateOf(false) }
+
+    LaunchedEffect(epgAddSignal) {
+        if (epgAddSignal > 0) {
+            section = ConfigSection.EPG
+            showAddEpg = true
+        }
+    }
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->

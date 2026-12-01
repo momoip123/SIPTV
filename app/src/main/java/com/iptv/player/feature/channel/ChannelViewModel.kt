@@ -128,6 +128,14 @@ class ChannelViewModel(
                 nowTick.value = System.currentTimeMillis()
             }
         }
+        // 恢复上次选中的分组（进入 App 即定位到该分组，无需手动滑到 Tab 末尾）
+        viewModelScope.launch {
+            settings.selectedChannelGroup.collect { group ->
+                if (filters.value.group != group) {
+                    filters.value = filters.value.copy(group = group)
+                }
+            }
+        }
         viewModelScope.launch {
             rawData.collect { raw ->
                 val list = raw.channels.filter { channel ->
@@ -188,8 +196,11 @@ class ChannelViewModel(
         val sourceChannels = raw.groupIndex.all
         val groups = raw.groupIndex.groups
 
+        // 分组可能因换源而不复存在：此时回退到「全部」，避免进来是空列表
+        val activeGroup = filter.group?.takeIf { raw.groupIndex.byGroup.containsKey(it) }
+
         // 选中具体分组时直接取该分组的桶；"全部"（group == null）取完整列表
-        val bucket = filter.group?.let { raw.groupIndex.byGroup[it] } ?: sourceChannels
+        val bucket = activeGroup?.let { raw.groupIndex.byGroup[it] } ?: sourceChannels
 
         val needScan = filter.query.isNotBlank() || filter.tab != ChannelTab.ALL
         val filtered = if (!needScan) {
@@ -200,7 +211,7 @@ class ChannelViewModel(
                     ChannelTab.RECENT -> recentList.any { it.channelId == channel.id }
                     ChannelTab.ALL -> true
                 }
-                val matchesGroup = filter.group == null || channel.groupName == filter.group
+                val matchesGroup = activeGroup == null || channel.groupName == activeGroup
                 val matchesQuery = filter.query.isBlank() ||
                     channel.name.contains(filter.query, ignoreCase = true) ||
                     (channel.groupName?.contains(filter.query, ignoreCase = true) == true)
@@ -234,7 +245,7 @@ class ChannelViewModel(
             query = filter.query,
             searchActive = filter.searchActive,
             tab = filter.tab,
-            selectedGroup = filter.group,
+            selectedGroup = activeGroup,
             sort = raw.sort,
             isLoading = false,
             epgNow = epgNow
@@ -263,9 +274,11 @@ class ChannelViewModel(
 
     /**
      * 分组 Tab 点击："全部" 传 null（渲染完整列表），具体分组传分组名。
+     * 选中结果同时写入 DataStore，下次进入 App 自动定位到该分组。
      */
     fun onGroupSelect(group: String?) {
         filters.value = filters.value.copy(group = group)
+        viewModelScope.launch { settings.setSelectedChannelGroup(group) }
     }
 
     fun onSortChange(sort: ChannelSort) {

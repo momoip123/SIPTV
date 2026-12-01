@@ -17,10 +17,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
@@ -28,9 +30,15 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.LiveTv
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -84,9 +92,19 @@ import java.util.Locale
 fun ChannelScreen(
     onPlayChannel: (channelId: Long, sourceId: Long?) -> Unit,
     onAddSource: () -> Unit,
+    onAddEpg: () -> Unit,
+    /** 双击底栏频道 Tab 时递增，用于回到列表顶部 */
+    scrollToTopSignal: Int = 0,
     viewModel: ChannelViewModel = viewModel(factory = AppViewModels.channel)
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val listState = rememberLazyListState()
+    var showAddMenu by remember { mutableStateOf(false) }
+
+    // 双击底栏「频道」Tab：列表回到顶部
+    LaunchedEffect(scrollToTopSignal) {
+        if (scrollToTopSignal > 0) listState.animateScrollToItem(0)
+    }
 
     IptvPageBackground {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -98,6 +116,11 @@ fun ChannelScreen(
                         icon = if (state.searchActive) Icons.Filled.Close else Icons.Filled.Search,
                         contentDescription = stringResource(R.string.action_search),
                         onClick = viewModel::toggleSearch
+                    )
+                    IptvIconButton(
+                        icon = Icons.Filled.Add,
+                        contentDescription = stringResource(R.string.nav_add),
+                        onClick = { showAddMenu = true }
                     )
                 }
             )
@@ -155,6 +178,7 @@ fun ChannelScreen(
                 )
             } else {
                 LazyColumn(
+                    state = listState,
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f),
@@ -177,6 +201,20 @@ fun ChannelScreen(
                 }
             }
         }
+    }
+
+    if (showAddMenu) {
+        ChannelAddMenu(
+            onDismiss = { showAddMenu = false },
+            onAddSource = {
+                showAddMenu = false
+                onAddSource()
+            },
+            onAddEpg = {
+                showAddMenu = false
+                onAddEpg()
+            }
+        )
     }
 }
 
@@ -236,6 +274,43 @@ private fun SourceRow(
     }
 }
 
+/** 频道页加号：选择添加频道源或 EPG 源 */
+@Composable
+private fun ChannelAddMenu(
+    onDismiss: () -> Unit,
+    onAddSource: () -> Unit,
+    onAddEpg: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.nav_add)) },
+        text = {
+            Column {
+                AddMenuRow(stringResource(R.string.config_add_source), onAddSource)
+                AddMenuRow(stringResource(R.string.config_epg_add), onAddEpg)
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_close))
+            }
+        }
+    )
+}
+
+@Composable
+private fun AddMenuRow(label: String, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(text = label, style = MaterialTheme.typography.bodyLarge, color = TextPrimary)
+    }
+}
+
 /** 分组标签行：无底色胶囊，选中为浅蓝底 + 主色字 */
 @Composable
 private fun GroupRow(
@@ -243,6 +318,7 @@ private fun GroupRow(
     selected: String?,
     onSelect: (String?) -> Unit
 ) {
+    val rowState = rememberLazyListState()
     val allLabel = stringResource(R.string.channel_group_all)
     // 索引 0 固定插入「全部」，其余为源文件中解析出的分组
     val tabs = remember(groups, allLabel) {
@@ -251,7 +327,13 @@ private fun GroupRow(
             addAll(groups)
         }
     }
+    // 已选分组可能在很靠右：进来直接滚到它，无需手动滑
+    LaunchedEffect(selected, tabs) {
+        val index = if (selected == null) 0 else tabs.indexOf(selected).takeIf { it >= 0 } ?: 0
+        rowState.animateScrollToItem(index)
+    }
     LazyRow(
+        state = rowState,
         modifier = Modifier
             .fillMaxWidth()
             .padding(bottom = 14.dp),

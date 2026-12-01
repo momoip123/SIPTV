@@ -50,6 +50,9 @@ class SettingsDataStore(private val context: Context) {
         val subtitlePosition = floatPreferencesKey("subtitle_position")
 
         val selectedSourceId = longPreferencesKey("selected_source_id")
+
+        /** 频道页上次选中的分组名（"全部" 用空串表示），用于重进 App 时恢复 */
+        val selectedChannelGroup = stringPreferencesKey("selected_channel_group")
     }
 
     val appPreferences: Flow<AppPreferences> = context.dataStore.data.map { prefs ->
@@ -94,6 +97,18 @@ class SettingsDataStore(private val context: Context) {
     }
 
     val selectedSourceId: Flow<Long?> = context.dataStore.data.map { it[Keys.selectedSourceId] }
+
+    /** 上次选中的分组；空串代表「全部」 */
+    val selectedChannelGroup: Flow<String?> = context.dataStore.data.map {
+        it[Keys.selectedChannelGroup]?.takeIf { group -> group.isNotBlank() }
+    }
+
+    suspend fun setSelectedChannelGroup(group: String?) {
+        edit { prefs ->
+            if (group.isNullOrBlank()) prefs.remove(Keys.selectedChannelGroup)
+            else prefs[Keys.selectedChannelGroup] = group
+        }
+    }
 
     suspend fun setThemeMode(mode: ThemeModeOption) = edit { it[Keys.themeMode] = mode.name }
 

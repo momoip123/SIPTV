@@ -5,6 +5,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -58,7 +59,9 @@ import com.iptv.player.core.designsystem.theme.TextSecondary
 fun IptvBottomBar(
     currentRoute: String?,
     onSelect: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** 双击某个 tab 时触发（频道页用来回到列表顶部） */
+    onDoubleTap: (String) -> Unit = {}
 ) {
     Box(
         modifier = modifier
@@ -104,7 +107,8 @@ fun IptvBottomBar(
                     icon = Icons.Outlined.LiveTv,
                     selected = currentRoute == Routes.CHANNEL,
                     modifier = Modifier.weight(1f),
-                    onClick = { onSelect(Routes.CHANNEL) }
+                    onClick = { onSelect(Routes.CHANNEL) },
+                    onDoubleClick = { onDoubleTap(Routes.CHANNEL) }
                 )
                 NavItem(
                     label = stringResource(R.string.nav_config),
@@ -167,19 +171,24 @@ fun IptvBottomBar(
     }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun NavItem(
     label: String,
     icon: ImageVector,
     selected: Boolean,
     modifier: Modifier = Modifier,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onDoubleClick: (() -> Unit)? = null
 ) {
     val tint = if (selected) BrandBlue else com.iptv.player.core.designsystem.theme.TextTertiary
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(18.dp))
-            .clickable(onClick = onClick)
+            .combinedClickable(
+                onClick = onClick,
+                onDoubleClick = onDoubleClick
+            )
             .padding(vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
