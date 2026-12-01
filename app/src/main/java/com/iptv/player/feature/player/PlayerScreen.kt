@@ -85,7 +85,9 @@ import androidx.media3.ui.PlayerView
 import com.iptv.player.R
 import com.iptv.player.core.designsystem.theme.IptvRadius
 import com.iptv.player.core.designsystem.theme.BrandBlue
+import com.iptv.player.core.designsystem.theme.BrandBlueDeep
 import com.iptv.player.core.designsystem.theme.BrandBlueSoft
+import com.iptv.player.core.designsystem.theme.BrandBlueStart
 import com.iptv.player.core.designsystem.theme.IptvSpacing
 import com.iptv.player.core.designsystem.theme.IptvText
 import com.iptv.player.core.designsystem.theme.PlayerAccent
@@ -245,33 +247,54 @@ fun PlayerScreen(
                 }
 
                 if (showControls && state.errorMessage == null) {
-                    PlayerTopOverlay(
-                        state = state,
-                        isLandscape = isLandscape,
-                        onBack = onBack,
-                        onShowInfo = { showInfoSheet = true },
-                        onShowChannelList = { showChannelList = true },
-                        onShowEpg = { showEpgSheet = true },
-                        onToggleFullscreen = { toggleFullscreen(activity, isLandscape) },
-                        modifier = Modifier.align(Alignment.TopCenter)
-                    )
-                    PlayerBottomOverlay(
-                        state = state,
-                        controlsLocked = controlsLocked,
-                        onPrev = viewModel::playPrevious,
-                        onPlayPause = viewModel::togglePlayPause,
-                        onNext = viewModel::playNext,
-                        onSubtitles = { showSubtitleSheet = true },
-                        onQuality = { showQualitySheet = true },
-                        onAudio = { showAudioSheet = true },
-                        onLock = { controlsLocked = true },
-                        modifier = Modifier.align(Alignment.BottomCenter)
-                    )
+                    if (isLandscape) {
+                        PlayerTopOverlay(
+                            state = state,
+                            isLandscape = true,
+                            onBack = onBack,
+                            onShowInfo = { showInfoSheet = true },
+                            onShowChannelList = { showChannelList = true },
+                            onShowEpg = { showEpgSheet = true },
+                            onToggleFullscreen = { toggleFullscreen(activity, isLandscape) },
+                            modifier = Modifier.align(Alignment.TopCenter)
+                        )
+                        PlayerBottomOverlay(
+                            state = state,
+                            controlsLocked = controlsLocked,
+                            onPrev = viewModel::playPrevious,
+                            onPlayPause = viewModel::togglePlayPause,
+                            onNext = viewModel::playNext,
+                            onSubtitles = { showSubtitleSheet = true },
+                            onQuality = { showQualitySheet = true },
+                            onAudio = { showAudioSheet = true },
+                            onLock = { controlsLocked = true },
+                            modifier = Modifier.align(Alignment.BottomCenter)
+                        )
+                    } else {
+                        // 竖屏：视频内只保留返回与全屏，播放控制单独放在下方卡片里，避免挤压、遮挡字幕
+                        PortraitStageBar(
+                            onBack = onBack,
+                            onToggleFullscreen = { toggleFullscreen(activity, false) },
+                            modifier = Modifier.align(Alignment.TopCenter)
+                        )
+                    }
                 }
             }
 
             if (!isLandscape) {
                 Spacer(modifier = Modifier.height(12.dp))
+                PortraitControlBar(
+                    state = state,
+                    controlsLocked = controlsLocked,
+                    onPrev = viewModel::playPrevious,
+                    onPlayPause = viewModel::togglePlayPause,
+                    onNext = viewModel::playNext,
+                    onSubtitles = { showSubtitleSheet = true },
+                    onQuality = { showQualitySheet = true },
+                    onAudio = { showAudioSheet = true },
+                    onLock = { controlsLocked = true }
+                )
+                Spacer(modifier = Modifier.height(10.dp))
                 ChannelInfoRow(
                     state = state,
                     onShowChannelList = { showChannelList = true },
@@ -412,6 +435,143 @@ private fun VideoLayer(
                 }
             }
     )
+}
+
+/** 竖屏视频内极简条：仅返回 + 全屏，避免与控制信息挤在一起 */
+@Composable
+private fun PortraitStageBar(
+    onBack: () -> Unit,
+    onToggleFullscreen: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(Brush.verticalGradient(listOf(Color(0x99000000), Color(0x00000000))))
+            .padding(horizontal = 6.dp, vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        IconButton(onClick = onBack, modifier = Modifier.size(38.dp)) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = stringResource(R.string.action_back),
+                tint = Color.White,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+        Spacer(modifier = Modifier.weight(1f))
+        IconButton(onClick = onToggleFullscreen, modifier = Modifier.size(38.dp)) {
+            Icon(
+                imageVector = Icons.Filled.Fullscreen,
+                contentDescription = stringResource(R.string.player_fullscreen),
+                tint = Color.White,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+    }
+}
+
+/** 竖屏播放控制条：独立深色卡片，上一/播放暂停/下一 + 字幕/清晰度/音轨/锁定，间距充足 */
+@Composable
+private fun PortraitControlBar(
+    state: PlayerUiState,
+    controlsLocked: Boolean,
+    onPrev: () -> Unit,
+    onPlayPause: () -> Unit,
+    onNext: () -> Unit,
+    onSubtitles: () -> Unit,
+    onQuality: () -> Unit,
+    onAudio: () -> Unit,
+    onLock: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp)
+            .clip(RoundedCornerShape(IptvRadius.card))
+            .background(PlayerCard)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        PortraitIconAction(
+            icon = Icons.Filled.SkipPrevious,
+            description = stringResource(R.string.player_prev_channel),
+            onClick = onPrev
+        )
+        Box(
+            modifier = Modifier
+                .size(46.dp)
+                .clip(CircleShape)
+                .background(Brush.linearGradient(listOf(BrandBlueStart, BrandBlueDeep)))
+                .clickable(onClick = onPlayPause),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                contentDescription = stringResource(R.string.player_play_pause),
+                tint = Color.White,
+                modifier = Modifier.size(26.dp)
+            )
+        }
+        PortraitIconAction(
+            icon = Icons.Filled.SkipNext,
+            description = stringResource(R.string.player_next_channel),
+            onClick = onNext
+        )
+        Box(
+            modifier = Modifier
+                .size(1.dp)
+                .height(24.dp)
+                .background(Color.White.copy(alpha = 0.10f))
+        )
+        PortraitIconAction(
+            icon = Icons.Filled.Subtitles,
+            description = stringResource(R.string.player_subtitle_track),
+            onClick = onSubtitles,
+            enabled = state.subtitleTracks.isNotEmpty()
+        )
+        PortraitIconAction(
+            icon = Icons.Filled.HighQuality,
+            description = stringResource(R.string.player_quality),
+            onClick = onQuality,
+            enabled = state.videoTracks.size > 1
+        )
+        PortraitIconAction(
+            icon = Icons.Filled.SurroundSound,
+            description = stringResource(R.string.player_audio_track),
+            onClick = onAudio,
+            enabled = state.audioTracks.size > 1
+        )
+        PortraitIconAction(
+            icon = if (controlsLocked) Icons.Filled.Lock else Icons.Filled.LockOpen,
+            description = stringResource(if (controlsLocked) R.string.player_unlock else R.string.player_lock),
+            onClick = onLock
+        )
+    }
+}
+
+@Composable
+private fun PortraitIconAction(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    description: String,
+    onClick: () -> Unit,
+    enabled: Boolean = true
+) {
+    Box(
+        modifier = Modifier
+            .size(36.dp)
+            .clip(RoundedCornerShape(IptvRadius.tile))
+            .clickable(enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = description,
+            tint = if (enabled) Color.White else Color.White.copy(alpha = 0.35f),
+            modifier = Modifier.size(21.dp)
+        )
+    }
 }
 
 @Composable
@@ -652,9 +812,8 @@ private fun ChannelInfoRow(
             Spacer(modifier = Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 val meta = buildList {
-                    val sub = state.channel?.groupName ?: state.channel?.sourceName
-                    if (!sub.isNullOrBlank()) add(sub)
-                    add(stringResource(R.string.player_epg_title))
+                    state.channel?.groupName?.takeIf { it.isNotBlank() }?.let { add(it) }
+                    state.channel?.sourceName?.takeIf { it.isNotBlank() }?.let { add(it) }
                 }
                 meta.forEach { text ->
                     Text(
