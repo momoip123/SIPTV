@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -55,6 +56,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.iptv.player.R
 import com.iptv.player.core.designsystem.theme.IptvRadius
 import com.iptv.player.core.designsystem.theme.BrandBlue
@@ -251,7 +253,7 @@ fun PlayerInfoSheet(
  * 这里对弹窗自身窗口再隐藏一次系统栏，避免点音轨/字幕时状态栏弹出。
  */
 @Composable
-private fun ImmersiveSheetEffect() {
+fun ImmersiveSheetEffect() {
     val view = LocalView.current
     val landscape = LocalConfiguration.current.orientation ==
         android.content.res.Configuration.ORIENTATION_LANDSCAPE
@@ -303,10 +305,9 @@ private fun InfoRow(label: String, value: String) {
 
 /**
  * 字幕弹窗：完全基于 currentTracks 中的 TEXT 轨。
- * - 没有内嵌字幕：只显示“关闭”，且列表不可点，并说明原因
- * - 有字幕：自动（按语言偏好）/ 关闭 / 逐条列出语言 + 格式
+ * - 没有内嵌字幕：只显示“关闭”，并说明原因
+ * - 有字幕：关闭 / 自动 / 逐条列出语言 + 格式
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SubtitleOptionsSheet(
     state: PlayerUiState,
@@ -322,112 +323,106 @@ fun SubtitleOptionsSheet(
     onPosition: (Float) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var showStyle by remember { mutableStateOf(false) }
     val hasTracks = state.subtitleTracks.isNotEmpty()
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = SurfaceWhite,
-        shape = RoundedCornerShape(topStart = IptvRadius.xl, topEnd = IptvRadius.xl),
-        dragHandle = {
-            Box(
-                modifier = Modifier
-                    .padding(top = IptvSpacing.md, bottom = IptvSpacing.xs)
-                    .size(width = 40.dp, height = 4.dp)
-                    .clip(RoundedCornerShape(IptvRadius.pill))
-                    .background(Color(0xFFE4E7EC))
-            )
-        }
-    ) {
-        ImmersiveSheetEffect()
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = IptvSpacing.xl)
-                .padding(bottom = IptvSpacing.xl)
-        ) {
-            SheetTitle(stringResource(R.string.player_subtitle_track))
-
-            TrackRow(
-                title = stringResource(R.string.player_subtitle_off),
-                subtitle = null,
+    val options = buildList {
+        add(
+            PickerOption(
+                label = stringResource(R.string.player_subtitle_off),
                 selected = !state.subtitleEnabled,
-                enabled = true,
                 onClick = onOff
             )
-
-            if (!hasTracks) {
-                HintText(stringResource(R.string.player_subtitle_empty_hint))
-            } else {
-                TrackRow(
-                    title = stringResource(R.string.player_subtitle_auto),
-                    subtitle = stringResource(R.string.player_subtitle_auto_desc),
+        )
+        if (hasTracks) {
+            add(
+                PickerOption(
+                    label = stringResource(R.string.player_subtitle_auto),
+                    detail = stringResource(R.string.player_subtitle_auto_desc),
                     selected = state.subtitleEnabled && state.selectedSubtitleId == null,
-                    enabled = true,
                     onClick = onAuto
                 )
-                state.subtitleTracks.forEach { option ->
-                    TrackRow(
-                        title = option.label,
-                        subtitle = option.detail,
+            )
+            state.subtitleTracks.forEach { option ->
+                add(
+                    PickerOption(
+                        label = option.label,
+                        detail = option.detail,
                         selected = option.selected && state.subtitleEnabled,
-                        enabled = true,
                         onClick = { onSelect(option) }
                     )
-                }
-            }
-
-            state.externalSubtitleName?.let { name ->
-                Spacer(modifier = Modifier.height(IptvSpacing.xs))
-                Text(
-                    text = "${stringResource(R.string.player_subtitle_import)}: $name",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-
-            Spacer(modifier = Modifier.height(IptvSpacing.md))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(IptvSpacing.sm)
-            ) {
-                SheetAction(
-                    text = stringResource(R.string.player_subtitle_import),
-                    icon = Icons.Filled.UploadFile,
-                    onClick = onImport,
-                    modifier = Modifier.weight(1f)
-                )
-                SheetAction(
-                    text = stringResource(R.string.player_subtitle_style),
-                    icon = Icons.Filled.Check,
-                    onClick = { showStyle = !showStyle },
-                    modifier = Modifier.weight(1f)
-                )
-            }
-
-            if (showStyle) {
-                Spacer(modifier = Modifier.height(IptvSpacing.md))
-                SubtitleStyleEditor(
-                    style = subtitleStyle,
-                    onFontSize = onFontSize,
-                    onColor = onColor,
-                    onOutline = onOutline,
-                    onBackgroundAlpha = onBackgroundAlpha,
-                    onPosition = onPosition
                 )
             }
         }
     }
+
+    PlayerOptionDialog(
+        title = stringResource(R.string.player_subtitle_track),
+        options = options,
+        onDismiss = onDismiss,
+        footer = {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth(0.9f)
+                    .widthIn(max = 520.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                PickerActionButton(
+                    text = stringResource(R.string.player_subtitle_import),
+                    onClick = onImport,
+                    modifier = Modifier.weight(1f)
+                )
+                PickerActionButton(
+                    text = stringResource(R.string.player_subtitle_style),
+                    onClick = { showStyle = !showStyle },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        },
+        extra = {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                if (!hasTracks) {
+                    PickerHint(stringResource(R.string.player_subtitle_empty_hint))
+                }
+                state.externalSubtitleName?.let { name ->
+                    Text(
+                        text = "${stringResource(R.string.player_subtitle_import)}: $name",
+                        color = Color.White.copy(alpha = 0.8f),
+                        fontSize = 12.sp
+                    )
+                }
+                if (showStyle) {
+                    Surface(
+                        color = SurfaceWhite,
+                        shape = RoundedCornerShape(IptvRadius.card),
+                        modifier = Modifier
+                            .fillMaxWidth(0.9f)
+                            .widthIn(max = 520.dp)
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            SubtitleStyleEditor(
+                                style = subtitleStyle,
+                                onFontSize = onFontSize,
+                                onColor = onColor,
+                                onOutline = onOutline,
+                                onBackgroundAlpha = onBackgroundAlpha,
+                                onPosition = onPosition
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    )
 }
 
 /**
  * 视频清晰度弹窗：遍历 C.TRACK_TYPE_VIDEO。
  * 多码率（HLS/DASH 的 ABR 变体）时每个 track 就是一档；单码率只显示“自动”。
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VideoQualitySheet(
     state: PlayerUiState,
@@ -435,79 +430,66 @@ fun VideoQualitySheet(
     onSelect: (VideoTrackOption) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val tracks = state.videoTracks
     val autoSelected = state.selectedVideoId == null
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = SurfaceWhite,
-        shape = RoundedCornerShape(topStart = IptvRadius.xl, topEnd = IptvRadius.xl),
-        dragHandle = {
-            Box(
-                modifier = Modifier
-                    .padding(top = IptvSpacing.md, bottom = IptvSpacing.xs)
-                    .size(width = 40.dp, height = 4.dp)
-                    .clip(RoundedCornerShape(IptvRadius.pill))
-                    .background(Color(0xFFE4E7EC))
+    val options = if (tracks.isEmpty()) {
+        listOf(
+            PickerOption(
+                label = stringResource(R.string.player_quality_auto),
+                selected = true,
+                enabled = false,
+                onClick = {}
             )
-        }
-    ) {
-        ImmersiveSheetEffect()
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = IptvSpacing.xl)
-                .padding(bottom = IptvSpacing.xl)
-        ) {
-            SheetTitle(stringResource(R.string.player_quality))
-
-            if (tracks.isEmpty()) {
-                TrackRow(
-                    title = stringResource(R.string.player_quality_auto),
-                    subtitle = null,
-                    selected = true,
-                    enabled = false,
-                    onClick = {}
-                )
-                HintText(stringResource(R.string.player_quality_unavailable))
-                return@Column
-            }
-
-            TrackRow(
-                title = stringResource(R.string.player_quality_auto),
-                subtitle = if (tracks.size > 1) stringResource(R.string.player_quality_auto_desc)
+        )
+    } else {
+        buildList {
+            add(
+                PickerOption(
+                    label = stringResource(R.string.player_quality_auto),
+                    detail = if (tracks.size > 1) stringResource(R.string.player_quality_auto_desc)
                     else stringResource(R.string.player_quality_single),
-                selected = autoSelected,
-                enabled = tracks.size > 1,
-                onClick = onAuto
+                    selected = autoSelected,
+                    enabled = tracks.size > 1,
+                    onClick = onAuto
+                )
             )
-
             if (tracks.size > 1) {
-                tracks.sortedWith(compareByDescending<VideoTrackOption> { it.height }.thenByDescending { it.bitrate })
-                    .forEach { option ->
-                        TrackRow(
-                            title = option.label,
-                            subtitle = option.detail,
+                tracks.sortedWith(
+                    compareByDescending<VideoTrackOption> { it.height }.thenByDescending { it.bitrate }
+                ).forEach { option ->
+                    add(
+                        PickerOption(
+                            label = option.label,
+                            detail = option.detail,
                             selected = option.id == state.selectedVideoId,
-                            enabled = true,
                             onClick = { onSelect(option) }
                         )
-                    }
-                Spacer(modifier = Modifier.height(IptvSpacing.sm))
-                HintText(stringResource(R.string.player_quality_switch_tip))
+                    )
+                }
             }
         }
     }
+
+    PlayerOptionDialog(
+        title = stringResource(R.string.player_quality),
+        options = options,
+        onDismiss = onDismiss,
+        extra = {
+            val hint = when {
+                tracks.isEmpty() -> stringResource(R.string.player_quality_unavailable)
+                tracks.size > 1 -> stringResource(R.string.player_quality_switch_tip)
+                else -> null
+            }
+            hint?.let { PickerHint(it) }
+        }
+    )
 }
 
 /**
  * 音轨弹窗：遍历 C.TRACK_TYPE_AUDIO。
  * 直播流常常只有一条音轨，此时只显示“自动”并置灰；多音轨时列出语言 + 声道 + 编码。
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AudioTrackSheet(
     state: PlayerUiState,
@@ -515,69 +497,53 @@ fun AudioTrackSheet(
     onSelect: (TrackOption) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val tracks = state.audioTracks
     val autoSelected = state.selectedAudioId == null
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = SurfaceWhite,
-        shape = RoundedCornerShape(topStart = IptvRadius.xl, topEnd = IptvRadius.xl),
-        dragHandle = {
-            Box(
-                modifier = Modifier
-                    .padding(top = IptvSpacing.md, bottom = IptvSpacing.xs)
-                    .size(width = 40.dp, height = 4.dp)
-                    .clip(RoundedCornerShape(IptvRadius.pill))
-                    .background(Color(0xFFE4E7EC))
+    val options = if (tracks.isEmpty()) {
+        listOf(
+            PickerOption(
+                label = stringResource(R.string.player_audio_auto),
+                selected = true,
+                enabled = false,
+                onClick = {}
             )
-        }
-    ) {
-        ImmersiveSheetEffect()
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = IptvSpacing.xl)
-                .padding(bottom = IptvSpacing.xl)
-        ) {
-            SheetTitle(stringResource(R.string.player_audio_track))
-
-            if (tracks.isEmpty()) {
-                TrackRow(
-                    title = stringResource(R.string.player_audio_auto),
-                    subtitle = null,
-                    selected = true,
-                    enabled = false,
-                    onClick = {}
-                )
-                HintText(stringResource(R.string.player_audio_unavailable))
-                return@Column
-            }
-
-            TrackRow(
-                title = stringResource(R.string.player_audio_auto),
-                subtitle = if (tracks.size > 1) stringResource(R.string.player_audio_auto_desc)
+        )
+    } else {
+        buildList {
+            add(
+                PickerOption(
+                    label = stringResource(R.string.player_audio_auto),
+                    detail = if (tracks.size > 1) stringResource(R.string.player_audio_auto_desc)
                     else stringResource(R.string.player_single_audio_track),
-                selected = autoSelected,
-                enabled = tracks.size > 1,
-                onClick = onAuto
+                    selected = autoSelected,
+                    enabled = tracks.size > 1,
+                    onClick = onAuto
+                )
             )
-
-            if (tracks.size > 1) {
-                tracks.forEach { option ->
-                    TrackRow(
-                        title = option.label,
-                        subtitle = option.detail,
+            tracks.forEach { option ->
+                add(
+                    PickerOption(
+                        label = option.label,
+                        detail = option.detail,
                         selected = option.id == state.selectedAudioId,
-                        enabled = true,
                         onClick = { onSelect(option) }
                     )
-                }
+                )
             }
         }
     }
+
+    PlayerOptionDialog(
+        title = stringResource(R.string.player_audio_track),
+        options = options,
+        onDismiss = onDismiss,
+        extra = {
+            if (tracks.isEmpty() || tracks.size == 1) {
+                PickerHint(stringResource(R.string.player_audio_unavailable))
+            }
+        }
+    )
 }
 
 @Composable
