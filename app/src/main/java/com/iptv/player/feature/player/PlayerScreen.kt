@@ -34,15 +34,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material.icons.filled.Brightness6
 import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material.icons.filled.HighQuality
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material.icons.filled.SurroundSound
@@ -138,7 +138,11 @@ fun PlayerScreen(
     val hdrTypes = remember(context) { displayHdrTypes(context) }
 
     var showControls by remember { mutableStateOf(true) }
-    var controlsLocked by remember { mutableStateOf(false) }
+    // 手势 HUD：亮度 / 音量 / 切台提示
+    var hudBrightness by remember { mutableStateOf<Float?>(null) }
+    var hudVolume by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    var channelToast by remember { mutableStateOf<String?>(null) }
+    var pendingSwitch by remember { mutableStateOf(false) }
     var showInfoSheet by remember { mutableStateOf(false) }
     var showSubtitleSheet by remember { mutableStateOf(false) }
     var showQualitySheet by remember { mutableStateOf(false) }
@@ -149,15 +153,42 @@ fun PlayerScreen(
 
     val subtitlePicker = rememberLauncherForSubtitle { uri -> viewModel.importExternalSubtitle(uri) }
 
-    LaunchedEffect(showControls, state.isPlaying, controlsLocked) {
-        if (showControls && state.isPlaying && !controlsLocked) {
+    LaunchedEffect(showControls, state.isPlaying) {
+        if (showControls && state.isPlaying) {
             delay(4000)
             showControls = false
         }
     }
 
-    LaunchedEffect(isLandscape, controlsLocked) {
-        activity?.let { applyImmersive(it, isLandscape || controlsLocked, lightStatusBar = !isLandscape) }
+    LaunchedEffect(isLandscape) {
+        activity?.let { applyImmersive(it, isLandscape, lightStatusBar = !isLandscape) }
+    }
+
+    // HUD 自动消失
+    LaunchedEffect(hudBrightness) {
+        if (hudBrightness != null) {
+            delay(1000)
+            hudBrightness = null
+        }
+    }
+    LaunchedEffect(hudVolume) {
+        if (hudVolume != null) {
+            delay(1000)
+            hudVolume = null
+        }
+    }
+
+    // 切台后中间弹一下频道名
+    LaunchedEffect(state.channel?.id) {
+        if (pendingSwitch) {
+            val name = state.channel?.name
+            if (!name.isNullOrBlank()) {
+                channelToast = name
+                delay(1600)
+                channelToast = null
+            }
+            pendingSwitch = false
+        }
     }
 
     // 全屏（横屏）时按系统返回：退出全屏回到竖屏播放页；竖屏时才退出播放
@@ -201,13 +232,14 @@ fun PlayerScreen(
                     exoPlayer = exoPlayer,
                     aspectRatioMode = settings.aspectRatioMode,
                     subtitleStyle = subtitleStyle,
-                    controlsLocked = controlsLocked,
                     brightnessProvider = { brightness },
                     onBrightness = { brightness = it },
-                    onToggleControls = { showControls = if (controlsLocked) true else !showControls },
+                    onBrightnessChanged = { hudVolume = null; hudBrightness = it },
+                    onVolumeChanged = { value, max -> hudBrightness = null; hudVolume = value to max },
+                    onToggleControls = { showControls = !showControls },
                     onTogglePlay = viewModel::togglePlayPause,
-                    onSwipePrev = viewModel::playPrevious,
-                    onSwipeNext = viewModel::playNext,
+                    onSwipePrev = { pendingSwitch = true; viewModel.playPrevious() },
+                    onSwipeNext = { pendingSwitch = true; viewModel.playNext() },
                     audioManager = audioManager,
                     activity = activity
                 )
@@ -256,15 +288,6 @@ fun PlayerScreen(
                     )
                 }
 
-                if (controlsLocked) {
-                    LockBadge(
-                        onUnlock = { controlsLocked = false },
-                        modifier = Modifier
-                            .align(Alignment.CenterStart)
-                            .padding(IptvSpacing.md)
-                    )
-                }
-
                 if (showControls && state.errorMessage == null) {
                     if (isLandscape) {
                         PlayerTopOverlay(
@@ -274,19 +297,17 @@ fun PlayerScreen(
                             onShowInfo = { showInfoSheet = true },
                             onShowChannelList = { showChannelList = true },
                             onShowEpg = { showEpgSheet = true },
-                            onToggleFullscreen = { toggleFullscreen(activity, isLandscape) },
                             modifier = Modifier.align(Alignment.TopCenter)
                         )
                         PlayerBottomOverlay(
                             state = state,
-                            controlsLocked = controlsLocked,
                             onPrev = viewModel::playPrevious,
                             onPlayPause = viewModel::togglePlayPause,
                             onNext = viewModel::playNext,
                             onSubtitles = { showSubtitleSheet = true },
                             onQuality = { showQualitySheet = true },
                             onAudio = { showAudioSheet = true },
-                            onLock = { controlsLocked = true },
+                            onToggleFullscreen = { toggleFullscreen(activity, true) },
                             modifier = Modifier.align(Alignment.BottomCenter)
                         )
                     } else {
@@ -298,6 +319,39 @@ fun PlayerScreen(
                         )
                     }
                 }
+            hudBrightness?.let { value ->
+                GestureHud(
+                    icon = Icons.Filled.Brightness6,
+                    label = "${stringResource(R.string.player_brightness)} ${(value * 100).toInt()}%",
+                    progress = value,
+                    modifier = Modifier.align(Alignment.Center)
+                )
+            }
+            hudVolume?.let { (value, max) ->
+                GestureHud(
+                    icon = Icons.Filled.VolumeUp,
+                    label = "${stringResource(R.string.player_volume)} ${
+                        if (max > 0) value * 100 / max else 0
+                    }%",
+                    progress = if (max > 0) value.toFloat() / max else 0f,
+                    modifier = Modifier.align(Alignment.Center)
+                )
+            }
+            channelToast?.let { name ->
+                Surface(
+                    modifier = Modifier.align(Alignment.Center),
+                    color = Color(0xCC000000),
+                    shape = RoundedCornerShape(IptvRadius.sm)
+                ) {
+                    Text(
+                        text = name,
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
+                        color = Color.White,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
             }
 
             if (!isLandscape) {
@@ -394,9 +448,10 @@ private fun VideoLayer(
     exoPlayer: ExoPlayer?,
     aspectRatioMode: AspectRatioMode,
     subtitleStyle: SubtitleStyle,
-    controlsLocked: Boolean,
     brightnessProvider: () -> Float,
     onBrightness: (Float) -> Unit,
+    onBrightnessChanged: (Float) -> Unit,
+    onVolumeChanged: (Int, Int) -> Unit,
     onToggleControls: () -> Unit,
     onTogglePlay: () -> Unit,
     onSwipePrev: () -> Unit,
@@ -422,15 +477,14 @@ private fun VideoLayer(
         },
         modifier = Modifier
             .fillMaxSize()
-            .pointerInput(controlsLocked) {
+            .pointerInput(Unit) {
                 detectTapGestures(
                     onTap = { onToggleControls() },
-                    onDoubleTap = { if (!controlsLocked) onTogglePlay() }
+                    onDoubleTap = { onTogglePlay() }
                 )
             }
             // 手势：左右滑动切频道；左半屏上下滑动调亮度；右半屏上下滑动调音量（竖屏与横屏一致）
-            .pointerInput(controlsLocked) {
-                if (controlsLocked) return@pointerInput
+            .pointerInput(Unit) {
                 var horizontal = false
                 var decided = false
                 var totalX = 0f
@@ -470,6 +524,7 @@ private fun VideoLayer(
                             if (leftSide) {
                                 val target = (startBrightness + factor).coerceIn(0.02f, 1f)
                                 onBrightness(target)
+                                onBrightnessChanged(target)
                                 activity?.window?.let { window ->
                                     val params = window.attributes
                                     params.screenBrightness = target
@@ -483,6 +538,7 @@ private fun VideoLayer(
                                     if (target != manager.getStreamVolume(AudioManager.STREAM_MUSIC)) {
                                         manager.setStreamVolume(AudioManager.STREAM_MUSIC, target, 0)
                                     }
+                                    onVolumeChanged(target, maxVolume)
                                 }
                             }
                         }
@@ -491,8 +547,8 @@ private fun VideoLayer(
                         if (horizontal) {
                             val threshold = 56.dp.toPx()
                             when {
-                                totalX <= -threshold -> onSwipeNext()
-                                totalX >= threshold -> onSwipePrev()
+                                totalX <= -threshold -> onSwipePrev()
+                                totalX >= threshold -> onSwipeNext()
                             }
                         }
                         decided = false
@@ -567,7 +623,7 @@ private fun PortraitControlBar(
         )
         Box(
             modifier = Modifier
-                .size(46.dp)
+                .size(40.dp)
                 .clip(CircleShape)
                 .background(Brush.linearGradient(listOf(BrandBlueStart, BrandBlueDeep)))
                 .clickable(onClick = onPlayPause),
@@ -577,7 +633,7 @@ private fun PortraitControlBar(
                 imageVector = if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
                 contentDescription = stringResource(R.string.player_play_pause),
                 tint = Color.White,
-                modifier = Modifier.size(26.dp)
+                modifier = Modifier.size(22.dp)
             )
         }
         PortraitIconAction(
@@ -640,24 +696,54 @@ private fun PortraitIconAction(
     }
 }
 
+/** 手势提示：亮度 / 音量数值 + 进度条，1 秒后自动隐藏 */
 @Composable
-private fun LockBadge(onUnlock: () -> Unit, modifier: Modifier = Modifier) {
+private fun GestureHud(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    progress: Float,
+    modifier: Modifier = Modifier
+) {
     Surface(
-        modifier = modifier
-            .size(36.dp)
-            .clip(CircleShape)
-            .clickable(onClick = onUnlock),
-        shape = CircleShape,
-        color = Color(0x66000000)
+        modifier = modifier,
+        color = Color(0xCC000000),
+        shape = RoundedCornerShape(IptvRadius.sm)
     ) {
-        Icon(
-            imageVector = Icons.Filled.Lock,
-            contentDescription = stringResource(R.string.player_unlock),
-            tint = Color.White,
-            modifier = Modifier
-                .padding(8.dp)
-                .size(18.dp)
-        )
+        Column(
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = label,
+                    color = Color.White,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .width(132.dp)
+                    .height(4.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(Color(0x33FFFFFF))
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(progress.coerceIn(0f, 1f))
+                        .height(4.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(Color.White)
+                )
+            }
+        }
     }
 }
 
@@ -675,7 +761,6 @@ private fun PlayerTopOverlay(
     onShowInfo: () -> Unit,
     onShowChannelList: () -> Unit,
     onShowEpg: () -> Unit,
-    onToggleFullscreen: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Row(
@@ -692,12 +777,13 @@ private fun PlayerTopOverlay(
                 tint = Color.White
             )
         }
-        ChannelLogo(logoUrl = state.channel?.logoUrl, name = state.channel?.name ?: "", size = 30.dp)
+        ChannelLogo(logoUrl = state.channel?.logoUrl, name = state.channel?.name ?: "", size = 42.dp)
         Spacer(modifier = Modifier.width(IptvSpacing.sm))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = state.channel?.name ?: stringResource(R.string.player_no_channel),
-                style = MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
                 color = Color.White,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -718,13 +804,6 @@ private fun PlayerTopOverlay(
             OverlayIconButton(Icons.Outlined.MenuBook, stringResource(R.string.player_epg_title), onShowEpg)
         }
         OverlayIconButton(Icons.Filled.Info, stringResource(R.string.player_info), onShowInfo)
-        OverlayIconButton(
-            icon = if (isLandscape) Icons.Filled.FullscreenExit else Icons.Filled.Fullscreen,
-            description = stringResource(
-                if (isLandscape) R.string.player_exit_fullscreen else R.string.player_fullscreen
-            ),
-            onClick = onToggleFullscreen
-        )
     }
 }
 
@@ -745,14 +824,13 @@ private fun OverlayIconButton(
 @Composable
 private fun PlayerBottomOverlay(
     state: PlayerUiState,
-    controlsLocked: Boolean,
     onPrev: () -> Unit,
     onPlayPause: () -> Unit,
     onNext: () -> Unit,
     onSubtitles: () -> Unit,
     onQuality: () -> Unit,
     onAudio: () -> Unit,
-    onLock: () -> Unit,
+    onToggleFullscreen: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Row(
@@ -774,7 +852,7 @@ private fun PlayerBottomOverlay(
         IconButton(
             onClick = onPlayPause,
             modifier = Modifier
-                .size(48.dp)
+                .size(40.dp)
                 .clip(CircleShape)
                 .background(Color(0x33FFFFFF))
         ) {
@@ -782,7 +860,7 @@ private fun PlayerBottomOverlay(
                 imageVector = if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
                 contentDescription = stringResource(R.string.player_play_pause),
                 tint = Color.White,
-                modifier = Modifier.size(28.dp)
+                modifier = Modifier.size(22.dp)
             )
         }
         IconButton(onClick = onNext, modifier = Modifier.size(40.dp)) {
@@ -813,10 +891,10 @@ private fun PlayerBottomOverlay(
                 onClick = onAudio
             )
             TrackButton(
-                icon = if (controlsLocked) Icons.Filled.Lock else Icons.Filled.LockOpen,
-                label = stringResource(if (controlsLocked) R.string.player_unlock else R.string.player_lock),
+                icon = Icons.Filled.FullscreenExit,
+                label = stringResource(R.string.player_exit_fullscreen),
                 available = true,
-                onClick = onLock
+                onClick = onToggleFullscreen
             )
         }
     }

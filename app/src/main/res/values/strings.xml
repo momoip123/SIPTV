@@ -196,6 +196,8 @@
     <string name="player_fullscreen">全屏</string>
     <string name="player_exit_fullscreen">退出全屏</string>
     <string name="player_lock">锁定</string>
+    <string name="player_brightness">亮度</string>
+    <string name="player_volume">音量</string>
     <string name="player_unlock">解锁</string>
     <string name="player_info">播放信息</string>
     <string name="player_tracks">音轨与字幕</string>

@@ -334,15 +334,6 @@ private fun ChannelRow(
                             overflow = TextOverflow.Ellipsis
                         )
                     }
-                } else {
-                    val sub = channel.groupName?.takeIf { it.isNotBlank() } ?: channel.sourceName
-                    Text(
-                        text = sub,
-                        style = IptvText.caption,
-                        color = TextTertiary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
                 }
             }
             Spacer(modifier = Modifier.width(8.dp))
