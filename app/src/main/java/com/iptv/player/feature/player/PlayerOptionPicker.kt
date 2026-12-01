@@ -1,26 +1,27 @@
 package com.iptv.player.feature.player
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -28,17 +29,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.iptv.player.core.designsystem.theme.BrandBlue
+import com.iptv.player.core.designsystem.theme.BrandBlueSoft
+import com.iptv.player.core.designsystem.theme.IptvRadius
+import com.iptv.player.core.designsystem.theme.SurfaceWhite
+import com.iptv.player.core.designsystem.theme.TextPrimary
+import com.iptv.player.core.designsystem.theme.TextTertiary
 
-/** 播放器底部选择器里的一张“档位卡片” */
+/** 播放器选择器里的一条选项 */
 data class PickerOption(
     val label: String,
     val detail: String? = null,
@@ -47,14 +52,9 @@ data class PickerOption(
     val onClick: () -> Unit
 )
 
-private val PickerCardBg = Color(0xF214171C)
-private val PickerCardBorder = Color(0x26FFFFFF)
-private val PickerAccent = Color(0xFFFF3B30)
-private val PickerTextDim = Color(0xFFA9B0BC)
-
 /**
- * 播放页「字幕 / 清晰度 / 音轨」统一样式：全屏半透明遮罩 + 居中标题 + 横向档位卡片。
- * 横屏与竖屏共用，卡片尺寸随屏宽自动收放。
+ * 播放页「字幕 / 清晰度 / 音轨」统一样式：压暗画面 + 浅色白卡列表，
+ * 标题在上、选项列表在下，配色与播放页一致（白卡 / 蓝色主色）。
  */
 @Composable
 fun PlayerOptionDialog(
@@ -64,12 +64,6 @@ fun PlayerOptionDialog(
     footer: (@Composable () -> Unit)? = null,
     extra: (@Composable () -> Unit)? = null
 ) {
-    val wide = LocalConfiguration.current.screenWidthDp >= 600
-    val cardWidth = if (wide) 158.dp else 108.dp
-    val cardHeight = if (wide) 148.dp else 116.dp
-    val gap = if (wide) 16.dp else 11.dp
-    val titleSize = if (wide) 20.sp else 16.sp
-
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(
@@ -81,58 +75,62 @@ fun PlayerOptionDialog(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0x9E03050A))
+                .background(Color(0x8C03050A))
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
                     onClick = onDismiss
-                )
+                ),
+            contentAlignment = Alignment.Center
         ) {
-            Column(
+            Surface(
+                color = SurfaceWhite,
+                shape = RoundedCornerShape(IptvRadius.lg),
                 modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
+                    .fillMaxWidth(0.9f)
+                    .widthIn(max = 460.dp)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
                         onClick = {}
                     )
-                    .padding(vertical = if (wide) 28.dp else 20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
             ) {
-                Text(
-                    text = title,
-                    color = Color.White,
-                    fontSize = titleSize,
-                    fontWeight = FontWeight.Bold
-                )
-
-                Spacer(modifier = Modifier.height(if (wide) 22.dp else 14.dp))
-
-                LazyRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally),
-                    contentPadding = PaddingValues(horizontal = 24.dp)
-                ) {
-                    items(options) { option ->
-                        PickerCard(
-                            option = option,
-                            width = cardWidth,
-                            height = cardHeight,
-                            wide = wide
+                Column(modifier = Modifier.padding(vertical = 6.dp)) {
+                    Text(
+                        text = title,
+                        color = TextPrimary,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(
+                            start = 18.dp,
+                            end = 18.dp,
+                            top = 14.dp,
+                            bottom = 12.dp
                         )
+                    )
+
+                    LazyColumn(modifier = Modifier.heightIn(max = 380.dp)) {
+                        items(options) { option ->
+                            OptionRow(option)
+                        }
                     }
-                }
 
-                if (footer != null) {
-                    Spacer(modifier = Modifier.height(if (wide) 24.dp else 16.dp))
-                    footer()
-                }
+                    if (footer != null || extra != null) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Column(
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            footer?.let {
+                                Spacer(modifier = Modifier.height(2.dp))
+                                it()
+                            }
+                            extra?.let { it() }
+                        }
+                    }
 
-                if (extra != null) {
-                    Spacer(modifier = Modifier.height(if (wide) 20.dp else 14.dp))
-                    extra()
+                    Spacer(modifier = Modifier.height(6.dp))
                 }
             }
         }
@@ -140,74 +138,58 @@ fun PlayerOptionDialog(
 }
 
 @Composable
-private fun PickerCard(
-    option: PickerOption,
-    width: androidx.compose.ui.unit.Dp,
-    height: androidx.compose.ui.unit.Dp,
-    wide: Boolean
-) {
-    val shape = RoundedCornerShape(if (wide) 14.dp else 12.dp)
-    val activeColor = if (option.selected) PickerAccent else Color.White
+private fun OptionRow(option: PickerOption) {
+    val shape = RoundedCornerShape(IptvRadius.sm)
+    val active = option.selected && option.enabled
     val alpha = if (option.enabled) 1f else 0.45f
 
-    Box(
+    Row(
         modifier = Modifier
-            .width(width)
-            .height(height)
+            .fillMaxWidth()
+            .padding(horizontal = 10.dp, vertical = 2.dp)
             .clip(shape)
-            .background(PickerCardBg)
-            .border(1.dp, PickerCardBorder, shape)
+            .background(if (active) BrandBlueSoft else Color.Transparent)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 enabled = option.enabled,
                 onClick = option.onClick
             )
+            .padding(horizontal = 10.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 10.dp, vertical = if (wide) 16.dp else 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
+        Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = option.label,
-                color = activeColor.copy(alpha = alpha),
-                fontSize = if (wide) 19.sp else 15.sp,
-                fontWeight = FontWeight.Bold,
+                color = (if (active) BrandBlue else TextPrimary).copy(alpha = alpha),
+                fontSize = 14.sp,
+                fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
                 maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center
+                overflow = TextOverflow.Ellipsis
             )
             option.detail?.let { detail ->
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(3.dp))
                 Text(
                     text = detail,
-                    color = (if (option.selected) PickerAccent else PickerTextDim).copy(alpha = alpha),
-                    fontSize = if (wide) 12.sp else 10.5.sp,
+                    color = TextTertiary.copy(alpha = alpha),
+                    fontSize = 12.sp,
                     maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
-
-        if (option.selected) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = if (wide) 12.dp else 9.dp)
-                    .width(width - if (wide) 28.dp else 22.dp)
-                    .height(3.dp)
-                    .clip(RoundedCornerShape(2.dp))
-                    .background(PickerAccent)
+        if (active) {
+            Icon(
+                imageVector = Icons.Filled.Check,
+                contentDescription = null,
+                tint = BrandBlue,
+                modifier = Modifier.size(17.dp)
             )
         }
     }
 }
 
-/** 选择器底部的次级操作按钮（深色玻璃胶囊） */
+/** 选择器底部的次级操作按钮（浅蓝胶囊） */
 @Composable
 fun PickerActionButton(
     text: String,
@@ -216,16 +198,15 @@ fun PickerActionButton(
 ) {
     Box(
         modifier = modifier
-            .height(42.dp)
-            .clip(RoundedCornerShape(21.dp))
-            .background(Color(0x1FFFFFFF))
-            .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(21.dp))
+            .height(40.dp)
+            .clip(RoundedCornerShape(20.dp))
+            .background(BrandBlueSoft)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = text,
-            color = Color.White,
+            color = BrandBlue,
             fontSize = 13.sp,
             fontWeight = FontWeight.Medium
         )
@@ -237,8 +218,8 @@ fun PickerActionButton(
 fun PickerHint(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
-        modifier = modifier.widthIn(max = 460.dp),
-        color = PickerTextDim,
+        modifier = modifier,
+        color = TextTertiary,
         fontSize = 12.sp,
         textAlign = TextAlign.Center,
         lineHeight = 18.sp

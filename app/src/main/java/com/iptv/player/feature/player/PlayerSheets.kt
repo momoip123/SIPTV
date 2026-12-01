@@ -60,6 +60,7 @@ import androidx.compose.ui.unit.sp
 import com.iptv.player.R
 import com.iptv.player.core.designsystem.theme.IptvRadius
 import com.iptv.player.core.designsystem.theme.BrandBlue
+import com.iptv.player.core.designsystem.theme.TextTertiary
 import com.iptv.player.core.designsystem.theme.IptvSpacing
 import com.iptv.player.core.designsystem.theme.IptvText
 import com.iptv.player.core.designsystem.theme.SurfaceWhite
@@ -390,28 +391,20 @@ fun SubtitleOptionsSheet(
                 state.externalSubtitleName?.let { name ->
                     Text(
                         text = "${stringResource(R.string.player_subtitle_import)}: $name",
-                        color = Color.White.copy(alpha = 0.8f),
+                        color = TextTertiary,
                         fontSize = 12.sp
                     )
                 }
                 if (showStyle) {
-                    Surface(
-                        color = SurfaceWhite,
-                        shape = RoundedCornerShape(IptvRadius.card),
-                        modifier = Modifier
-                            .fillMaxWidth(0.9f)
-                            .widthIn(max = 520.dp)
-                    ) {
-                        Column(modifier = Modifier.padding(16.dp)) {
-                            SubtitleStyleEditor(
-                                style = subtitleStyle,
-                                onFontSize = onFontSize,
-                                onColor = onColor,
-                                onOutline = onOutline,
-                                onBackgroundAlpha = onBackgroundAlpha,
-                                onPosition = onPosition
-                            )
-                        }
+                    Column(modifier = Modifier.padding(horizontal = 2.dp)) {
+                        SubtitleStyleEditor(
+                            style = subtitleStyle,
+                            onFontSize = onFontSize,
+                            onColor = onColor,
+                            onOutline = onOutline,
+                            onBackgroundAlpha = onBackgroundAlpha,
+                            onPosition = onPosition
+                        )
                     }
                 }
             }
