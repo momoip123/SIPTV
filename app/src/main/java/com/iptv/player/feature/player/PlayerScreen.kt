@@ -314,7 +314,6 @@ fun PlayerScreen(
                         // 竖屏：视频内只保留返回与全屏，播放控制单独放在下方卡片里，避免挤压、遮挡字幕
                         PortraitStageBar(
                             onBack = onBack,
-                            onToggleFullscreen = { toggleFullscreen(activity, false) },
                             modifier = Modifier.align(Alignment.TopCenter)
                         )
                     }
@@ -564,7 +563,6 @@ private fun VideoLayer(
 @Composable
 private fun PortraitStageBar(
     onBack: () -> Unit,
-    onToggleFullscreen: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Row(
@@ -583,14 +581,6 @@ private fun PortraitStageBar(
             )
         }
         Spacer(modifier = Modifier.weight(1f))
-        IconButton(onClick = onToggleFullscreen, modifier = Modifier.size(38.dp)) {
-            Icon(
-                imageVector = Icons.Filled.Fullscreen,
-                contentDescription = stringResource(R.string.player_fullscreen),
-                tint = Color.White,
-                modifier = Modifier.size(20.dp)
-            )
-        }
     }
 }
 

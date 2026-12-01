@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.clickable
@@ -314,32 +315,6 @@ fun ConfigScreen(
                             color = TextTertiary
                         )
                     }
-                    Spacer(modifier = Modifier.height(IptvSpacing.sm))
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                editTarget = null
-                                assignEpgTarget = source
-                            }
-                            .padding(vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = stringResource(R.string.config_source_assign_epg),
-                            style = IptvText.caption,
-                            color = TextSecondary
-                        )
-                        Spacer(modifier = Modifier.weight(1f))
-                        Text(
-                            text = state.epgSources.firstOrNull { it.id == source.epgSourceId }?.name
-                                ?: stringResource(R.string.config_epg_not_selected),
-                            style = IptvText.caption,
-                            color = BrandBlue,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
                 }
             },
             confirmButton = {
@@ -546,13 +521,8 @@ private fun ConfigSectionRow(
     modifier: Modifier = Modifier
 ) {
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .cardShadow(RoundedCornerShape(IptvRadius.card))
-            .clip(RoundedCornerShape(IptvRadius.card))
-            .background(SurfaceWhite)
-            .padding(5.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(IptvSpacing.sm)
     ) {
         ConfigSectionItem(
             label = stringResource(R.string.config_tab_sources),
@@ -578,11 +548,12 @@ private fun ConfigSectionItem(
 ) {
     Box(
         modifier = modifier
-            .height(40.dp)
-            .clip(RoundedCornerShape(IptvRadius.chip))
-            .background(
-                if (selected) Brush.linearGradient(listOf(BrandBlueStart, BrandBlueDeep))
-                else Brush.linearGradient(listOf(Color.Transparent, Color.Transparent))
+            .height(46.dp)
+            .clip(RoundedCornerShape(percent = 50))
+            .background(if (selected) Color(0xFFEEF1F5) else SurfaceWhite)
+            .then(
+                if (selected) Modifier
+                else Modifier.border(1.dp, DividerLight, RoundedCornerShape(percent = 50))
             )
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
@@ -590,7 +561,7 @@ private fun ConfigSectionItem(
         Text(
             text = label,
             style = IptvText.body15.copy(fontWeight = FontWeight.SemiBold),
-            color = if (selected) Color.White else TextSecondary,
+            color = if (selected) TextPrimary else TextSecondary,
             maxLines = 1
         )
     }
