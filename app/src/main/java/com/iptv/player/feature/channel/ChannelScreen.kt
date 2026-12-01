@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -248,6 +249,14 @@ private fun GroupRow(
     selected: String?,
     onSelect: (String?) -> Unit
 ) {
+    val allLabel = stringResource(R.string.channel_group_all)
+    // 索引 0 固定插入「全部」，其余为源文件中解析出的分组
+    val tabs = remember(groups, allLabel) {
+        buildList<String>(groups.size + 1) {
+            add(allLabel)
+            addAll(groups)
+        }
+    }
     LazyRow(
         modifier = Modifier
             .fillMaxWidth()
@@ -255,18 +264,16 @@ private fun GroupRow(
         contentPadding = PaddingValues(horizontal = IptvSpacing.screenHorizontal),
         horizontalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        item(key = "__all__") {
+        itemsIndexed(
+            items = tabs,
+            key = { index, label -> if (index == 0) "__all__" else label }
+        ) { index, label ->
+            // 索引 0 是「全部」：传 null，ViewModel 渲染完整列表；其余按分组名过滤
+            val isAll = index == 0
             GroupChip(
-                text = stringResource(R.string.channel_group_all),
-                selected = selected == null,
-                onClick = { onSelect(null) }
-            )
-        }
-        items(groups, key = { it }) { group ->
-            GroupChip(
-                text = group,
-                selected = selected == group,
-                onClick = { onSelect(group) }
+                text = label,
+                selected = if (isAll) selected == null else selected == label,
+                onClick = { onSelect(if (isAll) null else label) }
             )
         }
     }

@@ -44,6 +44,37 @@ data class ChannelUiState(
     val hasSources: Boolean get() = sources.isNotEmpty()
 }
 
+/**
+ * 频道分组索引：按分组名建立「分组 → 频道列表」的桶。
+ *
+ * 只在频道数据或所选源发生变化时构建一次；用户切换分组 Tab 时直接按 key 取桶，
+ * 不再对全量列表做一次线性扫描，避免频道多时切换卡顿。
+ */
+data class ChannelGroupIndex(
+    /** 当前源下的完整频道列表，"全部" Tab 直接使用 */
+    val all: List<Channel>,
+    /** 分组名 → 该分组的频道列表（保持源文件中的出现顺序） */
+    val byGroup: Map<String, List<Channel>>,
+    /** 分组名列表，顺序与源文件一致，供顶部 Tab 使用（"全部" 由 UI 置于索引 0） */
+    val groups: List<String>
+) {
+    companion object {
+        fun build(channels: List<Channel>): ChannelGroupIndex {
+            val buckets = LinkedHashMap<String, MutableList<Channel>>()
+            for (channel in channels) {
+                val group = channel.groupName?.trim().orEmpty()
+                if (group.isEmpty()) continue
+                buckets.getOrPut(group) { ArrayList() }.add(channel)
+            }
+            return ChannelGroupIndex(
+                all = channels,
+                byGroup = buckets.mapValues { (_, list) -> list.toList() },
+                groups = buckets.keys.toList()
+            )
+        }
+    }
+}
+
 private data class Filters(
     val query: String = "",
     val searchActive: Boolean = false,
@@ -69,11 +100,15 @@ class ChannelViewModel(
         val selected = sources.firstOrNull { it.id == selectedId }
             ?: sources.firstOrNull { it.isDefault }
             ?: sources.firstOrNull()
+        val sourceChannels = channels.filter { channel ->
+            selected == null || channel.sourceId == selected.id
+        }
         RawData(
             sources = sources,
             channels = channels,
             selectedSource = selected,
-            sort = prefs.channelSort
+            sort = prefs.channelSort,
+            groupIndex = ChannelGroupIndex.build(sourceChannels)
         )
     }
 
@@ -150,13 +185,16 @@ class ChannelViewModel(
     val uiState: StateFlow<ChannelUiState> = combine(
         rawData, filters, favorites, recent, epgState
     ) { raw, filter, favoriteList, recentList, epg ->
-        val sourceChannels = raw.channels
-            .filter { channel -> raw.selectedSource == null || channel.sourceId == raw.selectedSource.id }
+        val sourceChannels = raw.groupIndex.all
+        val groups = raw.groupIndex.groups
 
-        val groups = sourceChannels.mapNotNull { it.groupName }.distinct()
+        // 选中具体分组时直接取该分组的桶；"全部"（group == null）取完整列表
+        val bucket = filter.group?.let { raw.groupIndex.byGroup[it] } ?: sourceChannels
 
-        val filtered = sourceChannels
-            .filter { channel ->
+        val needScan = filter.query.isNotBlank() || filter.tab != ChannelTab.ALL
+        val filtered = if (!needScan) {
+            bucket
+        } else bucket.filter { channel ->
                 val matchesTab = when (filter.tab) {
                     ChannelTab.FAVORITE -> channel.isFavorite
                     ChannelTab.RECENT -> recentList.any { it.channelId == channel.id }
@@ -223,6 +261,9 @@ class ChannelViewModel(
         filters.value = filters.value.copy(tab = tab, group = null)
     }
 
+    /**
+     * 分组 Tab 点击："全部" 传 null（渲染完整列表），具体分组传分组名。
+     */
     fun onGroupSelect(group: String?) {
         filters.value = filters.value.copy(group = group)
     }
@@ -251,6 +292,7 @@ class ChannelViewModel(
         val sources: List<LiveSource>,
         val channels: List<Channel>,
         val selectedSource: LiveSource?,
-        val sort: ChannelSort
+        val sort: ChannelSort,
+        val groupIndex: ChannelGroupIndex
     )
 }

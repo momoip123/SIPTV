@@ -11,6 +11,7 @@ import java.util.Locale
  * 同时兼容两种常见的 TXT 直播源写法：
  *  1) 标准 #EXTM3U：#EXTINF:-1 tvg-id="x" tvg-logo="..." group-title="央视",CCTV-1
  *  2) 简易列表：频道名,http://example.com/live.m3u8
+ *  3) 带分组的 TXT：分组名,#genre# 作为分隔行，其后每一行都归入该分组
  */
 class M3uParser {
 
@@ -18,6 +19,8 @@ class M3uParser {
         const val TAG_EXTINF = "#EXTINF:"
         const val TAG_EXTGRP = "#EXTGRP:"
         const val TAG_PLAYLIST = "#EXTM3U"
+        /** TXT 分组分隔行标记，形如「央视,#genre#」 */
+        const val TAG_GENRE = "#genre#"
 
         val ATTR_REGEX = Regex("""([a-zA-Z0-9_-]+)=("([^"]*)"|'([^']*)'|([^,\s]+))""")
         val DURATION_REGEX = Regex("""^#EXTINF:(-?\d+(?:\.\d+)?)?(.*)$""")
@@ -34,6 +37,8 @@ class M3uParser {
         var pendingName: String? = null
         var pendingAttrs: Map<String, String> = emptyMap()
         var pendingGroup: String? = null
+        // TXT 写法中 #genre# 分隔行声明的「当前分组」，后续频道默认归入其中
+        var currentGenreGroup: String? = null
 
         for (rawLine in lines) {
             val line = rawLine.trim()
@@ -49,6 +54,19 @@ class M3uParser {
                     pendingName = extractDisplayName(rest)
                 }
 
+                line.contains(TAG_GENRE, ignoreCase = true) -> {
+                    // 「分组名,#genre#」取逗号前的文字作为分组名；也兼容「分组名 #genre#」
+                    currentGenreGroup = line
+                        .substringBefore(',')
+                        .replace(TAG_GENRE, "", ignoreCase = true)
+                        .trim()
+                        .trim('"')
+                        .ifBlank { null }
+                    pendingName = null
+                    pendingAttrs = emptyMap()
+                    pendingGroup = null
+                }
+
                 line.startsWith(TAG_EXTGRP, ignoreCase = true) -> {
                     pendingGroup = line.substring(TAG_EXTGRP.length).trim().ifBlank { null }
                 }
@@ -62,7 +80,7 @@ class M3uParser {
                         line = line,
                         pendingName = pendingName,
                         pendingAttrs = pendingAttrs,
-                        pendingGroup = pendingGroup
+                        pendingGroup = pendingGroup ?: currentGenreGroup
                     )
                     if (parsed != null && seenUrls.add(parsed.streamUrl)) {
                         channels += parsed
@@ -76,13 +94,8 @@ class M3uParser {
 
         if (channels.isEmpty()) throw ParseException("没有解析到任何频道，请检查内容格式或地址")
 
-        val groups = channels
-            .mapNotNull { it.groupName }
-            .groupingBy { it }
-            .eachCount()
-            .entries
-            .sortedByDescending { it.value }
-            .map { ParsedGroup(it.key, it.value) }
+        val counts = channels.mapNotNull { it.groupName }.groupingBy { it }.eachCount()
+        val groups = counts.keys.map { ParsedGroup(it, counts.getValue(it)) }
 
         return ParsedPlaylist(channels = channels, groups = groups)
     }
