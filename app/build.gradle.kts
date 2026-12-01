@@ -13,8 +13,9 @@ android {
         applicationId = "com.iptv.player"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        // 本地构建用默认值；CI 通过 -PappVersionCode / -PappVersionName 注入每次发布的版本号
+        versionCode = (providers.gradleProperty("appVersionCode").orNull ?: "1").toInt()
+        versionName = providers.gradleProperty("appVersionName").orNull ?: "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {

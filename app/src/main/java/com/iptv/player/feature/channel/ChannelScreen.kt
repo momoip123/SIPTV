@@ -31,6 +31,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -60,6 +61,7 @@ import com.iptv.player.core.designsystem.theme.TextSecondary
 import com.iptv.player.core.designsystem.theme.TextTertiary
 import com.iptv.player.di.AppViewModels
 import com.iptv.player.domain.model.Channel
+import com.iptv.player.domain.model.EpgProgram
 import com.iptv.player.domain.model.LiveSource
 import com.iptv.player.ui.components.EmptyState
 import com.iptv.player.ui.components.cardShadow
@@ -69,6 +71,9 @@ import com.iptv.player.ui.components.IptvIconButton
 import com.iptv.player.ui.components.IptvPageBackground
 import com.iptv.player.ui.components.IptvTopBar
 import com.iptv.player.ui.components.SearchInput
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /**
  * 频道列表页：页头（IPTV Player / 直播频道 + 搜索、设置白色图标按钮）
@@ -169,6 +174,7 @@ fun ChannelScreen(
                     items(list, key = { it.id }) { channel ->
                         ChannelRow(
                             channel = channel,
+                            epgNow = state.epgNow[channel.id],
                             onClick = { onPlayChannel(channel.id, channel.sourceId) },
                             onToggleFavorite = { viewModel.toggleFavorite(channel.id) }
                         )
@@ -290,6 +296,7 @@ private fun GroupChip(text: String, selected: Boolean, onClick: () -> Unit) {
 @Composable
 private fun ChannelRow(
     channel: Channel,
+    epgNow: EpgProgram?,
     onClick: () -> Unit,
     onToggleFavorite: () -> Unit
 ) {
@@ -309,14 +316,34 @@ private fun ChannelRow(
                     overflow = TextOverflow.Ellipsis
                 )
                 Spacer(modifier = Modifier.height(2.dp))
-                val sub = channel.groupName?.takeIf { it.isNotBlank() } ?: channel.sourceName
-                Text(
-                    text = sub,
-                    style = IptvText.caption,
-                    color = TextTertiary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                if (epgNow != null) {
+                    val formatter = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = "${formatter.format(Date(epgNow.startTime))}-${formatter.format(Date(epgNow.endTime))}",
+                            style = IptvText.caption,
+                            color = BrandBlue,
+                            maxLines = 1
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = epgNow.title,
+                            style = IptvText.caption,
+                            color = TextSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                } else {
+                    val sub = channel.groupName?.takeIf { it.isNotBlank() } ?: channel.sourceName
+                    Text(
+                        text = sub,
+                        style = IptvText.caption,
+                        color = TextTertiary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
             Spacer(modifier = Modifier.width(8.dp))
             Box(

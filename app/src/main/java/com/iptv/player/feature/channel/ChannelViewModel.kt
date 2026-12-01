@@ -2,6 +2,11 @@ package com.iptv.player.feature.channel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.iptv.player.domain.model.EpgProgram
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import com.iptv.player.data.local.SettingsDataStore
 import com.iptv.player.domain.model.Channel
 import com.iptv.player.domain.model.ChannelSort
@@ -32,7 +37,9 @@ data class ChannelUiState(
     val tab: ChannelTab = ChannelTab.ALL,
     val selectedGroup: String? = null,
     val sort: ChannelSort = ChannelSort.DEFAULT,
-    val isLoading: Boolean = true
+    val isLoading: Boolean = true,
+    /** 各频道当前正在播出的节目（用于列表卡片下方的实时节目单） */
+    val epgNow: Map<Long, EpgProgram?> = emptyMap()
 ) {
     val hasSources: Boolean get() = sources.isNotEmpty()
 }
@@ -73,9 +80,76 @@ class ChannelViewModel(
     private val favorites = channelRepository.observeFavorites()
     private val recent = channelRepository.observeRecent(30)
 
+    private val epgProgramsByChannel = MutableStateFlow<Map<Long, List<EpgProgram>>>(emptyMap())
+    private val nowTick = MutableStateFlow(System.currentTimeMillis())
+    private var epgJob: Job? = null
+    private var lastEpgKey: String? = null
+
+    init {
+        // 每分钟刷新一次“正在播出”，跨过整点/半点时卡片会自动切换节目
+        viewModelScope.launch {
+            while (true) {
+                delay(60_000L)
+                nowTick.value = System.currentTimeMillis()
+            }
+        }
+        viewModelScope.launch {
+            rawData.collect { raw ->
+                val list = raw.channels.filter { channel ->
+                    raw.selectedSource == null || channel.sourceId == raw.selectedSource.id
+                }
+                val key = raw.selectedSource?.id.toString() + "|" + list.joinToString(",") { it.id.toString() }
+                if (key == lastEpgKey) return@collect
+                lastEpgKey = key
+                loadEpg(list)
+            }
+        }
+    }
+
+    /** 拉取当前源下每个频道的节目单（跨源缓存 EPG 源 id，避免重复查库） */
+    private fun loadEpg(channels: List<Channel>) {
+        epgJob?.cancel()
+        epgJob = viewModelScope.launch {
+            val map = withContext(Dispatchers.IO) {
+                val now = System.currentTimeMillis()
+                val sourceCache = HashMap<Long, Long?>()
+                val result = HashMap<Long, List<EpgProgram>>()
+                channels.forEach { channel ->
+                    val epgSourceId = (if (sourceCache.containsKey(channel.sourceId)) {
+                        sourceCache[channel.sourceId]
+                    } else {
+                        epgRepository.resolveEpgSourceId(channel.sourceId).also {
+                            sourceCache[channel.sourceId] = it
+                        }
+                    }) ?: return@forEach
+                    val epgChannelId = channel.epgChannelId?.takeIf { it.isNotBlank() }
+                        ?: runCatching {
+                            epgRepository.ensureMapped(
+                                sourceId = channel.sourceId,
+                                channelId = channel.id,
+                                name = channel.name,
+                                tvgId = channel.tvgId,
+                                tvgName = channel.tvgName,
+                                epgChannelId = channel.epgChannelId
+                            )
+                        }.getOrNull() ?: return@forEach
+                    runCatching {
+                        epgRepository.programsForChannel(epgSourceId, epgChannelId, now, 8)
+                    }.getOrNull()?.let { programs ->
+                        if (programs.isNotEmpty()) result[channel.id] = programs
+                    }
+                }
+                result
+            }
+            epgProgramsByChannel.value = map
+        }
+    }
+
+    private val epgState = combine(epgProgramsByChannel, nowTick) { programs, now -> programs to now }
+
     val uiState: StateFlow<ChannelUiState> = combine(
-        rawData, filters, favorites, recent
-    ) { raw, filter, favoriteList, recentList ->
+        rawData, filters, favorites, recent, epgState
+    ) { raw, filter, favoriteList, recentList, epg ->
         val sourceChannels = raw.channels
             .filter { channel -> raw.selectedSource == null || channel.sourceId == raw.selectedSource.id }
 
@@ -106,6 +180,11 @@ class ChannelViewModel(
             ChannelSort.DEFAULT -> filtered
         }
 
+        val now = epg.second
+        val epgNow = epg.first.mapValues { (_, programs) ->
+            programs.firstOrNull { it.startTime <= now && it.endTime > now }
+        }
+
         ChannelUiState(
             sources = raw.sources,
             selectedSource = raw.selectedSource,
@@ -119,7 +198,8 @@ class ChannelViewModel(
             tab = filter.tab,
             selectedGroup = filter.group,
             sort = raw.sort,
-            isLoading = false
+            isLoading = false,
+            epgNow = epgNow
         )
     }.stateIn(
         scope = viewModelScope,
