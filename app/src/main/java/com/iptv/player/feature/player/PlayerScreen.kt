@@ -10,7 +10,7 @@ import androidx.annotation.OptIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,6 +46,7 @@ import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material.icons.filled.SurroundSound
 import androidx.compose.material.icons.outlined.LiveTv
+import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -108,6 +109,7 @@ import com.iptv.player.domain.model.SubtitleStyle
 import com.iptv.player.feature.channel.ChannelLogo
 import com.iptv.player.ui.components.TimeFormat
 import kotlinx.coroutines.delay
+import kotlin.math.abs
 
 /**
  * 播放页布局：
@@ -172,7 +174,7 @@ fun PlayerScreen(
     Box(modifier = Modifier.fillMaxSize().iptvPageGradient()) {
         Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
             if (!isLandscape) {
-                PlayerDetailHeader(state = state, onBack = onBack, modifier = Modifier.padding(top = 12.dp))
+                Spacer(modifier = Modifier.height(10.dp))
             }
             Box(
                 modifier = stageModifier
@@ -193,6 +195,8 @@ fun PlayerScreen(
                     onBrightness = { brightness = it },
                     onToggleControls = { showControls = if (controlsLocked) true else !showControls },
                     onTogglePlay = viewModel::togglePlayPause,
+                    onSwipePrev = viewModel::playPrevious,
+                    onSwipeNext = viewModel::playNext,
                     audioManager = audioManager,
                     activity = activity
                 )
@@ -289,14 +293,13 @@ fun PlayerScreen(
                 Spacer(modifier = Modifier.height(12.dp))
                 PortraitControlBar(
                     state = state,
-                    controlsLocked = controlsLocked,
                     onPrev = viewModel::playPrevious,
                     onPlayPause = viewModel::togglePlayPause,
                     onNext = viewModel::playNext,
                     onSubtitles = { showSubtitleSheet = true },
                     onQuality = { showQualitySheet = true },
                     onAudio = { showAudioSheet = true },
-                    onLock = { controlsLocked = true }
+                    onInfo = { showInfoSheet = true }
                 )
                 Spacer(modifier = Modifier.height(10.dp))
                 ChannelInfoRow(
@@ -385,6 +388,8 @@ private fun VideoLayer(
     onBrightness: (Float) -> Unit,
     onToggleControls: () -> Unit,
     onTogglePlay: () -> Unit,
+    onSwipePrev: () -> Unit,
+    onSwipeNext: () -> Unit,
     audioManager: AudioManager?,
     activity: Activity?
 ) {
@@ -412,36 +417,83 @@ private fun VideoLayer(
                     onDoubleTap = { if (!controlsLocked) onTogglePlay() }
                 )
             }
+            // 手势：左右滑动切频道；左半屏上下滑动调亮度；右半屏上下滑动调音量（竖屏与横屏一致）
             .pointerInput(controlsLocked) {
                 if (controlsLocked) return@pointerInput
-                detectVerticalDragGestures { change, dragAmount ->
-                    change.consume()
-                    val ratio = -dragAmount / size.height * 2.0f
-                    val leftSide = change.position.x < size.width / 2f
-                    if (leftSide) {
-                        val target = (brightnessProvider() + ratio).coerceIn(0.02f, 1f)
-                        onBrightness(target)
-                        activity?.window?.let { window ->
-                            val params = window.attributes
-                            params.screenBrightness = target
-                            window.attributes = params
-                        }
-                    } else {
+                var horizontal = false
+                var decided = false
+                var totalX = 0f
+                var totalY = 0f
+                var startBrightness = brightnessProvider()
+                var startVolume = 0
+                var maxVolume = 0
+                detectDragGestures(
+                    onDragStart = {
+                        decided = false
+                        horizontal = false
+                        totalX = 0f
+                        totalY = 0f
+                        startBrightness = brightnessProvider()
                         audioManager?.let { manager ->
-                            val max = manager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
-                            val current = manager.getStreamVolume(AudioManager.STREAM_MUSIC)
-                            val target = (current + ratio * max).toInt().coerceIn(0, max)
-                            if (target != current) {
-                                manager.setStreamVolume(AudioManager.STREAM_MUSIC, target, 0)
+                            maxVolume = manager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+                            startVolume = manager.getStreamVolume(AudioManager.STREAM_MUSIC)
+                        }
+                    },
+                    onDrag = { change, dragAmount ->
+                        if (!decided) {
+                            if (abs(dragAmount.x) > abs(dragAmount.y)) {
+                                horizontal = true
+                                decided = true
+                            } else if (abs(dragAmount.y) > 2f) {
+                                horizontal = false
+                                decided = true
                             }
                         }
+                        change.consume()
+                        if (horizontal) {
+                            totalX += dragAmount.x
+                        } else {
+                            totalY += dragAmount.y
+                            val factor = (-totalY / size.height) * 1.6f
+                            val leftSide = change.position.x < size.width / 2f
+                            if (leftSide) {
+                                val target = (startBrightness + factor).coerceIn(0.02f, 1f)
+                                onBrightness(target)
+                                activity?.window?.let { window ->
+                                    val params = window.attributes
+                                    params.screenBrightness = target
+                                    window.attributes = params
+                                }
+                            } else {
+                                audioManager?.let { manager ->
+                                    val target = (startVolume + factor * maxVolume)
+                                        .toInt()
+                                        .coerceIn(0, maxVolume)
+                                    if (target != manager.getStreamVolume(AudioManager.STREAM_MUSIC)) {
+                                        manager.setStreamVolume(AudioManager.STREAM_MUSIC, target, 0)
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    onDragEnd = {
+                        if (horizontal) {
+                            val threshold = 56.dp.toPx()
+                            when {
+                                totalX <= -threshold -> onSwipeNext()
+                                totalX >= threshold -> onSwipePrev()
+                            }
+                        }
+                        decided = false
+                    },
+                    onDragCancel = {
+                        decided = false
                     }
-                }
+                )
             }
     )
 }
 
-/** 竖屏视频内极简条：仅返回 + 全屏，避免与控制信息挤在一起 */
 @Composable
 private fun PortraitStageBar(
     onBack: () -> Unit,
@@ -479,14 +531,13 @@ private fun PortraitStageBar(
 @Composable
 private fun PortraitControlBar(
     state: PlayerUiState,
-    controlsLocked: Boolean,
     onPrev: () -> Unit,
     onPlayPause: () -> Unit,
     onNext: () -> Unit,
     onSubtitles: () -> Unit,
     onQuality: () -> Unit,
     onAudio: () -> Unit,
-    onLock: () -> Unit
+    onInfo: () -> Unit
 ) {
     Row(
         modifier = Modifier
@@ -548,9 +599,9 @@ private fun PortraitControlBar(
             enabled = state.audioTracks.size > 1
         )
         PortraitIconAction(
-            icon = if (controlsLocked) Icons.Filled.Lock else Icons.Filled.LockOpen,
-            description = stringResource(if (controlsLocked) R.string.player_unlock else R.string.player_lock),
-            onClick = onLock
+            icon = Icons.Outlined.ErrorOutline,
+            description = stringResource(R.string.player_info),
+            onClick = onInfo
         )
     }
 }
@@ -813,74 +864,28 @@ private fun ChannelInfoRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            Spacer(modifier = Modifier.height(6.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                val meta = buildList {
-                    state.channel?.groupName?.takeIf { it.isNotBlank() }?.let { add(it) }
-                    state.channel?.sourceName?.takeIf { it.isNotBlank() }?.let { add(it) }
-                }
-                meta.forEach { text ->
-                    Text(
-                        text = text,
-                        style = IptvText.badge,
-                        color = TextTertiary,
-                        maxLines = 1
-                    )
-                }
-            }
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = state.epgNow?.title?.takeIf { it.isNotBlank() }
+                    ?: stringResource(R.string.player_epg_empty_desc),
+                style = IptvText.caption,
+                color = TextTertiary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
         IconButton(onClick = onShowChannelList) {
             Icon(
                 imageVector = Icons.Outlined.LiveTv,
                 contentDescription = stringResource(R.string.player_channel_list),
-                tint = PlayerAccent
+                tint = BrandBlue
             )
         }
         IconButton(onClick = onShowEpg) {
             Icon(
                 imageVector = Icons.Outlined.MenuBook,
                 contentDescription = stringResource(R.string.player_epg_title),
-                tint = PlayerAccent
-            )
-        }
-    }
-}
-
-/** 播放页顶部：频道名 + 关闭按钮（对齐参考截图） */
-@Composable
-private fun PlayerDetailHeader(
-    state: PlayerUiState,
-    onBack: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = state.channel?.name ?: stringResource(R.string.player_no_channel),
-            style = IptvText.pageTitle,
-            color = TextPrimary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f)
-        )
-        Box(
-            modifier = Modifier
-                .size(38.dp)
-                .cardShadow(RoundedCornerShape(IptvRadius.chip))
-                .clip(RoundedCornerShape(IptvRadius.chip))
-                .background(Color.White)
-                .clickable(onClick = onBack),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = Icons.Filled.Close,
-                contentDescription = stringResource(R.string.action_close),
-                tint = TextTertiary,
-                modifier = Modifier.size(19.dp)
+                tint = BrandBlue
             )
         }
     }

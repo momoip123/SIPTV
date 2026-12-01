@@ -349,6 +349,21 @@ private val LogoGradients = listOf(
 
 @Composable
 fun ChannelLogo(logoUrl: String?, name: String, size: androidx.compose.ui.unit.Dp = 44.dp) {
+    if (!logoUrl.isNullOrBlank()) {
+        // 有真实台标时用透明底，避免台标图上叠一层渐变背景板
+        Box(
+            modifier = Modifier.size(size),
+            contentAlignment = Alignment.Center
+        ) {
+            AsyncImage(
+                model = logoUrl,
+                contentDescription = name,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+        return
+    }
     val colors = LogoGradients[(name.hashCode().let { if (it < 0) -it else it }) % LogoGradients.size]
     Box(
         modifier = Modifier
@@ -362,13 +377,5 @@ fun ChannelLogo(logoUrl: String?, name: String, size: androidx.compose.ui.unit.D
             style = IptvText.chip.copy(fontWeight = FontWeight.ExtraBold),
             color = Color.White
         )
-        if (!logoUrl.isNullOrBlank()) {
-            AsyncImage(
-                model = logoUrl,
-                contentDescription = name,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
-            )
-        }
     }
 }
