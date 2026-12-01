@@ -7,6 +7,7 @@ import android.content.res.Configuration
 import android.media.AudioManager
 import android.view.WindowManager
 import androidx.annotation.OptIn
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -159,6 +160,11 @@ fun PlayerScreen(
         activity?.let { applyImmersive(it, isLandscape || controlsLocked, lightStatusBar = !isLandscape) }
     }
 
+    // 全屏（横屏）时按系统返回：退出全屏回到竖屏播放页；竖屏时才退出播放
+    BackHandler(enabled = isLandscape) {
+        toggleFullscreen(activity, true)
+    }
+
     val audioManager = remember { context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager }
     var brightness by remember { mutableFloatStateOf(currentBrightness(activity)) }
 
@@ -172,7 +178,12 @@ fun PlayerScreen(
     }
 
     Box(modifier = Modifier.fillMaxSize().iptvPageGradient()) {
-        Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                // 横屏沉浸式不再为状态栏留白，视频真正铺满
+                .then(if (isLandscape) Modifier else Modifier.statusBarsPadding())
+        ) {
             if (!isLandscape) {
                 Spacer(modifier = Modifier.height(10.dp))
             }
@@ -1161,10 +1172,13 @@ private fun applyImmersive(activity: Activity, immersive: Boolean, lightStatusBa
     // 竖屏为浅色页面：状态栏图标用深色；横屏/锁定时为沉浸式深色视频
     controller.isAppearanceLightStatusBars = !immersive && lightStatusBar
     if (immersive) {
+        // FLAG_FULLSCREEN 让状态栏在窗口层面就隐藏，避免每次点播放按钮时被系统重新拉出来闪一下
+        window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
         controller.hide(WindowInsetsCompat.Type.systemBars())
         controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     } else {
+        window.clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
         controller.show(WindowInsetsCompat.Type.systemBars())
     }
 }
