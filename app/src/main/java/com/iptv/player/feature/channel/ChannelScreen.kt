@@ -26,6 +26,8 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.LiveTv
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.LiveTv
@@ -38,10 +40,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -54,6 +58,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.iptv.player.R
+import com.iptv.player.core.util.StreamProbe
 import com.iptv.player.core.designsystem.theme.BrandBlue
 import com.iptv.player.core.designsystem.theme.BrandBlueDeep
 import com.iptv.player.core.designsystem.theme.BrandBlueSoft
@@ -79,6 +84,8 @@ import com.iptv.player.ui.components.glassPlate
 import com.iptv.player.ui.components.IptvIconButton
 import com.iptv.player.ui.components.IptvPageBackground
 import com.iptv.player.ui.components.IptvTopBar
+import com.iptv.player.ui.components.PillDialogButton
+import com.iptv.player.ui.components.PillTone
 import com.iptv.player.ui.components.SearchInput
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -175,8 +182,9 @@ fun ChannelScreen(
                     items(list, key = { it.id }) { channel ->
                         ChannelRow(
                             channel = channel,
-                            onClick = { onPlayChannel(channel.id, channel.sourceId) },
-                            onToggleFavorite = { viewModel.toggleFavorite(channel.id) }
+                            program = state.epgNow[channel.id],
+                            programs = state.epgPrograms[channel.id].orEmpty(),
+                            onClick = { onPlayChannel(channel.id, channel.sourceId) }
                         )
                     }
                 }
@@ -249,21 +257,27 @@ private fun GroupChip(text: String, selected: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** 频道卡片：44dp logo 方块 + 名称 15sp 加粗 + 分组 12sp 浅灰 + 34dp 收藏按钮 */
+/**
+ * 频道卡片：首行「频道名 + 当前节目」同一排，右侧播放/节目单两个入口；
+ * 下方显示探测到的真实流信息（分辨率 / 帧率 / 码率 / 声道 / 编码）。
+ */
 @Composable
 private fun ChannelRow(
     channel: Channel,
+    program: EpgProgram?,
+    programs: List<EpgProgram>,
     onClick: () -> Unit,
-    onToggleFavorite: () -> Unit
+    modifier: Modifier = Modifier
 ) {
-    IptvCard(onClick = onClick, container = SurfaceMist) {
-        Row(
-            modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 9.dp, bottom = 9.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            ChannelLogo(logoUrl = channel.logoUrl, name = channel.name, size = 44.dp)
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
+    val context = LocalContext.current
+    val info by produceState<StreamProbe.Info?>(initialValue = null, channel.streamUrl) {
+        value = StreamProbe.probe(context, channel.streamUrl)
+    }
+    var showEpg by remember { mutableStateOf(false) }
+
+    IptvCard(onClick = onClick, container = SurfaceWhite, modifier = modifier) {
+        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = channel.name,
                     style = IptvText.cardTitle,
@@ -271,27 +285,168 @@ private fun ChannelRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-            }
-            Spacer(modifier = Modifier.width(8.dp))
-            Box(
-                modifier = Modifier
-                    .size(34.dp)
-                    .glassPlate(RoundedCornerShape(IptvRadius.tile))
-                    .clickable(onClick = onToggleFavorite),
-                contentAlignment = Alignment.Center
-            ) {
+                Spacer(modifier = Modifier.width(10.dp))
+                if (program != null) {
+                    Text(
+                        text = program.title,
+                        style = IptvText.caption,
+                        color = TextTertiary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                } else {
+                    Spacer(modifier = Modifier.weight(1f))
+                }
+                Spacer(modifier = Modifier.width(8.dp))
                 Icon(
-                    imageVector = if (channel.isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                    contentDescription = stringResource(
-                        if (channel.isFavorite) R.string.channel_favorite_remove
-                        else R.string.channel_favorite_add
-                    ),
-                    tint = if (channel.isFavorite) FavoriteRed else TextTertiary,
-                    modifier = Modifier.size(19.dp)
+                    imageVector = Icons.Filled.LiveTv,
+                    contentDescription = stringResource(R.string.channel_play),
+                    tint = BrandBlue,
+                    modifier = Modifier
+                        .size(26.dp)
+                        .clickable(onClick = onClick)
+                )
+                Spacer(modifier = Modifier.width(16.dp))
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.MenuBook,
+                    contentDescription = stringResource(R.string.player_epg_title),
+                    tint = BrandBlue,
+                    modifier = Modifier
+                        .size(26.dp)
+                        .clickable { showEpg = true }
+                )
+            }
+
+            val labels = StreamInfoLabels(
+                resolution = stringResource(R.string.player_info_resolution),
+                frameRate = stringResource(R.string.player_info_frame_rate),
+                bitrate = stringResource(R.string.player_info_bitrate),
+                channels = stringResource(R.string.player_info_audio_channels),
+                codec = stringResource(R.string.player_info_codec)
+            )
+            val lines = streamInfoLines(info, labels)
+            if (lines.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(6.dp))
+                lines.forEach { line ->
+                    Text(
+                        text = line,
+                        style = IptvText.caption,
+                        color = TextSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            } else if (info == null) {
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = stringResource(R.string.loading),
+                    style = IptvText.caption,
+                    color = TextTertiary
                 )
             }
         }
     }
+
+    if (showEpg) {
+        ChannelEpgDialog(
+            channelName = channel.name,
+            programs = programs,
+            onDismiss = { showEpg = false }
+        )
+    }
+}
+
+/** 把探测结果拼成两行：分辨率/帧率/码率 一行，声道/编码 一行；缺项自动省略 */
+private fun streamInfoLines(info: StreamProbe.Info?, labels: StreamInfoLabels): List<String> {
+    if (info == null || info.isEmpty) return emptyList()
+    val first = buildList {
+        if (info.width != null && info.height != null) add("${labels.resolution} ${info.width}×${info.height}")
+        info.frameRate?.let { add("${labels.frameRate} ${trimNumber(it)} fps") }
+        info.bitrate?.let { add("${labels.bitrate} ${bitrateText(it)}") }
+    }
+    val codecs = listOfNotNull(info.videoCodec, info.audioCodec).distinct().joinToString(" / ")
+    val second = buildList {
+        info.audioChannels?.let { add("${labels.channels} $it") }
+        if (codecs.isNotBlank()) add("${labels.codec} $codecs")
+    }
+    return listOfNotNull(
+        first.takeIf { it.isNotEmpty() }?.joinToString(" · "),
+        second.takeIf { it.isNotEmpty() }?.joinToString(" · ")
+    )
+}
+
+private fun trimNumber(value: Float): String {
+    val rounded = (value * 100).toInt() / 100f
+    return if (rounded % 1f == 0f) rounded.toInt().toString() else "%.2f".format(rounded)
+}
+
+private fun bitrateText(bps: Long): String =
+    if (bps >= 1_000_000) "%.2f Mbps".format(bps / 1_000_000f) else "${bps / 1000} kbps"
+
+/** 卡片信息行的标签文案（跟随多语言资源） */
+private data class StreamInfoLabels(
+    val resolution: String,
+    val frameRate: String,
+    val bitrate: String,
+    val channels: String,
+    val codec: String
+)
+
+/** 频道节目单弹窗：按时间列出当日节目 */
+@Composable
+private fun ChannelEpgDialog(
+    channelName: String,
+    programs: List<EpgProgram>,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(channelName) },
+        text = {
+            Column {
+                if (programs.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.player_epg_none),
+                        style = IptvText.caption,
+                        color = TextTertiary
+                    )
+                } else {
+                    val timeFormat = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
+                    programs.forEach { program ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = timeFormat.format(Date(program.startTime)),
+                                style = IptvText.caption,
+                                color = BrandBlue
+                            )
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Text(
+                                text = program.title,
+                                style = IptvText.caption,
+                                color = TextPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            PillDialogButton(
+                text = stringResource(R.string.action_close),
+                onClick = onDismiss,
+                tone = PillTone.NEUTRAL
+            )
+        }
+    )
 }
 
 /** 频道 logo：44dp 圆角 13dp 渐变色块 + 白色两字缩写，有 logo 图时覆盖 */
