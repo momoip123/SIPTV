@@ -77,8 +77,7 @@ fun MainScreen(
                         onPlayChannel = { channelId, sourceId ->
                             context.startPlayer(channelId, sourceId)
                         },
-                        onAddSource = { navController.switchTab(Routes.ADD) },
-                        onOpenConfig = { navController.switchTab(Routes.CONFIG) }
+                        onAddSource = { navController.switchTab(Routes.ADD) }
                     )
                 }
 

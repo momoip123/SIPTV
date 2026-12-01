@@ -54,6 +54,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -64,11 +65,15 @@ import kotlinx.coroutines.launch
 import com.iptv.player.R
 import com.iptv.player.core.designsystem.theme.IptvRadius
 import com.iptv.player.core.designsystem.theme.BrandBlue
+import com.iptv.player.core.designsystem.theme.BrandBlueDeep
 import com.iptv.player.core.designsystem.theme.BrandBlueSoft
+import com.iptv.player.core.designsystem.theme.BrandBlueStart
 import com.iptv.player.core.designsystem.theme.ErrorRed
 import com.iptv.player.core.designsystem.theme.IptvSpacing
 import com.iptv.player.core.designsystem.theme.IptvText
 import com.iptv.player.core.designsystem.theme.TextPrimary
+import com.iptv.player.core.designsystem.theme.SurfaceWhite
+import com.iptv.player.core.designsystem.theme.TextSecondary
 import com.iptv.player.core.designsystem.theme.TextTertiary
 import com.iptv.player.core.media.DecoderCapabilities
 import com.iptv.player.di.AppViewModels
@@ -77,8 +82,10 @@ import com.iptv.player.domain.model.DecoderMode
 import com.iptv.player.domain.model.EpgSource
 import com.iptv.player.domain.model.LiveSource
 import com.iptv.player.ui.components.IptvCard
+import com.iptv.player.ui.components.cardShadow
 import com.iptv.player.ui.components.IptvDivider
 import com.iptv.player.ui.components.IptvTopBar
+import com.iptv.player.ui.components.IptvIconButton
 import com.iptv.player.ui.components.InfoPill
 import com.iptv.player.ui.components.NetworkTestRow
 import com.iptv.player.ui.components.SectionHeader
@@ -86,6 +93,9 @@ import com.iptv.player.ui.components.iptvPageGradient
 import com.iptv.player.ui.components.SettingSwitchRow
 import com.iptv.player.ui.components.SettingValueRow
 import com.iptv.player.ui.components.TimeFormat
+
+/** 配置页的两个板块：频道源 / 节目单 */
+private enum class ConfigSection { SOURCES, EPG }
 
 private data class PickerOption(val value: String, val label: String)
 
@@ -126,6 +136,8 @@ fun ConfigScreen(
     var deleteEpgTarget by remember { mutableStateOf<EpgSource?>(null) }
     var picker by remember { mutableStateOf<PickerRequest?>(null) }
     var slider by remember { mutableStateOf<SliderRequest?>(null) }
+    var section by remember { mutableStateOf(ConfigSection.SOURCES) }
+    var showAddMenu by remember { mutableStateOf(false) }
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
@@ -163,28 +175,45 @@ fun ConfigScreen(
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
         ) {
-            IptvTopBar(title = stringResource(R.string.config_title))
-
-            SourceSection(
-                sources = state.sources,
-                busySourceId = state.busySourceId,
-                onAdd = onNavigateAddSource,
-                onRefresh = viewModel::refreshSource,
-                onMore = { if (it != null) sourceActions = it },
-                onSetDefault = viewModel::setDefaultSource
+            IptvTopBar(
+                title = stringResource(R.string.config_title),
+                actions = {
+                    IptvIconButton(
+                        icon = Icons.Filled.Add,
+                        contentDescription = stringResource(R.string.config_add_menu_title),
+                        onClick = { showAddMenu = true }
+                    )
+                }
             )
 
-            Spacer(modifier = Modifier.height(4.dp))
-
-            EpgSection(
-                sources = state.epgSources,
-                busyEpgId = state.busyEpgId,
-                onAdd = { showAddEpg = true },
-                onRefresh = viewModel::refreshEpg,
-                onSetDefault = viewModel::setDefaultEpg,
-                onDelete = { deleteEpgTarget = it },
-                onEdit = { editEpgTarget = it }
+            ConfigSectionRow(
+                selected = section,
+                onSelect = { section = it },
+                modifier = Modifier.padding(horizontal = IptvSpacing.screenHorizontal)
             )
+
+            Spacer(modifier = Modifier.height(IptvSpacing.lg))
+
+            when (section) {
+                ConfigSection.SOURCES -> SourceSection(
+                    sources = state.sources,
+                    busySourceId = state.busySourceId,
+                    onAdd = { showAddMenu = true },
+                    onRefresh = viewModel::refreshSource,
+                    onMore = { if (it != null) sourceActions = it },
+                    onSetDefault = viewModel::setDefaultSource
+                )
+
+                ConfigSection.EPG -> EpgSection(
+                    sources = state.epgSources,
+                    busyEpgId = state.busyEpgId,
+                    onAdd = { showAddMenu = true },
+                    onRefresh = viewModel::refreshEpg,
+                    onSetDefault = viewModel::setDefaultEpg,
+                    onDelete = { deleteEpgTarget = it },
+                    onEdit = { editEpgTarget = it }
+                )
+            }
 
             Spacer(modifier = Modifier.height(IptvSpacing.contentBottomInset))
         }
@@ -331,6 +360,31 @@ fun ConfigScreen(
         )
     }
 
+    // ===== 添加类型选择（节目源 / EPG 源）=====
+    if (showAddMenu) {
+        AlertDialog(
+            onDismissRequest = { showAddMenu = false },
+            title = { Text(stringResource(R.string.config_add_menu_title)) },
+            text = {
+                Column {
+                    DialogAction(stringResource(R.string.config_add_source)) {
+                        showAddMenu = false
+                        onNavigateAddSource()
+                    }
+                    DialogAction(stringResource(R.string.config_epg_add)) {
+                        showAddMenu = false
+                        showAddEpg = true
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showAddMenu = false }) {
+                    Text(stringResource(R.string.action_close))
+                }
+            }
+        )
+    }
+
     // ===== EPG 对话框 =====
     if (showAddEpg) {
         EpgEditDialog(
@@ -446,6 +500,64 @@ fun ConfigScreen(
                     Text(stringResource(R.string.action_cancel))
                 }
             }
+        )
+    }
+}
+
+/** 配置页顶部分板块切换：频道源 / 节目单 */
+@Composable
+private fun ConfigSectionRow(
+    selected: ConfigSection,
+    onSelect: (ConfigSection) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .cardShadow(RoundedCornerShape(IptvRadius.card))
+            .clip(RoundedCornerShape(IptvRadius.card))
+            .background(SurfaceWhite)
+            .padding(5.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        ConfigSectionItem(
+            label = stringResource(R.string.config_tab_sources),
+            selected = selected == ConfigSection.SOURCES,
+            onClick = { onSelect(ConfigSection.SOURCES) },
+            modifier = Modifier.weight(1f)
+        )
+        ConfigSectionItem(
+            label = stringResource(R.string.config_tab_epg),
+            selected = selected == ConfigSection.EPG,
+            onClick = { onSelect(ConfigSection.EPG) },
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+@Composable
+private fun ConfigSectionItem(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .height(40.dp)
+            .clip(RoundedCornerShape(IptvRadius.chip))
+            .background(
+                if (selected) Brush.linearGradient(listOf(BrandBlueStart, BrandBlueDeep))
+                else Brush.linearGradient(listOf(Color.Transparent, Color.Transparent))
+            )
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            style = IptvText.body15.copy(fontWeight = FontWeight.SemiBold),
+            color = if (selected) Color.White else TextSecondary,
+            maxLines = 1
         )
     }
 }

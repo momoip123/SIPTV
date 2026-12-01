@@ -91,7 +91,10 @@
 
     <!-- ===== 配置页 ===== -->
     <string name="config_title">配置</string>
-    <string name="config_section_sources">节目源管理</string>
+    <string name="config_tab_sources">频道源</string>
+    <string name="config_tab_epg">节目单</string>
+    <string name="config_add_menu_title">添加</string>
+    <string name="config_section_sources">频道源</string>
     <string name="config_section_epg">EPG 节目单</string>
     <string name="config_section_player">播放器设置</string>
     <string name="config_sources_empty">还没有节目源，点击右上角添加</string>

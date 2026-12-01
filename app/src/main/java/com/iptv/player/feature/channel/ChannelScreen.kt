@@ -27,7 +27,6 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.LiveTv
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -84,7 +83,6 @@ import java.util.Locale
 fun ChannelScreen(
     onPlayChannel: (channelId: Long, sourceId: Long?) -> Unit,
     onAddSource: () -> Unit,
-    onOpenConfig: () -> Unit,
     viewModel: ChannelViewModel = viewModel(factory = AppViewModels.channel)
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -99,11 +97,6 @@ fun ChannelScreen(
                         icon = if (state.searchActive) Icons.Filled.Close else Icons.Filled.Search,
                         contentDescription = stringResource(R.string.action_search),
                         onClick = viewModel::toggleSearch
-                    )
-                    IptvIconButton(
-                        icon = Icons.Outlined.Settings,
-                        contentDescription = stringResource(R.string.profile_appearance),
-                        onClick = onOpenConfig
                     )
                 }
             )
