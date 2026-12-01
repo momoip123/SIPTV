@@ -4,18 +4,29 @@ import android.content.Context
 import android.content.Intent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -24,6 +35,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.iptv.player.R
 import com.iptv.player.feature.channel.ChannelScreen
 import com.iptv.player.feature.config.ConfigScreen
 import com.iptv.player.feature.player.PlayerActivity
@@ -44,6 +56,7 @@ fun MainScreen(
     // 双击底栏「频道」→ 列表回顶；频道页加号选择 EPG → 跳配置页并直接开添加框
     var channelScrollSignal by remember { mutableIntStateOf(0) }
     var epgAddSignal by remember { mutableIntStateOf(0) }
+    var showAddMenu by remember { mutableStateOf(false) }
 
     LaunchedEffect(requestedTab) {
         val target = requestedTab?.takeIf { it in Routes.topLevel } ?: return@LaunchedEffect
@@ -84,10 +97,6 @@ fun MainScreen(
                             context.startPlayer(channelId, sourceId)
                         },
                         onAddSource = { navController.switchTab(Routes.ADD) },
-                        onAddEpg = {
-                            epgAddSignal++
-                            navController.switchTab(Routes.CONFIG)
-                        },
                         scrollToTopSignal = channelScrollSignal
                     )
                 }
@@ -149,9 +158,60 @@ fun MainScreen(
                         channelScrollSignal++
                     }
                 },
+                onAddClick = { showAddMenu = true },
                 modifier = Modifier.align(Alignment.BottomCenter)
             )
         }
+    }
+
+    if (showAddMenu) {
+        AddTypeDialog(
+            onDismiss = { showAddMenu = false },
+            onAddSource = {
+                showAddMenu = false
+                navController.switchTab(Routes.ADD)
+            },
+            onAddEpg = {
+                showAddMenu = false
+                epgAddSignal++
+                navController.switchTab(Routes.CONFIG)
+            }
+        )
+    }
+}
+
+/** 右下角加号：两个添加类型 */
+@Composable
+private fun AddTypeDialog(
+    onDismiss: () -> Unit,
+    onAddSource: () -> Unit,
+    onAddEpg: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.nav_add)) },
+        text = {
+            Column {
+                AddTypeRow(stringResource(R.string.config_add_source), onAddSource)
+                AddTypeRow(stringResource(R.string.config_epg_add), onAddEpg)
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) }
+        }
+    )
+}
+
+@Composable
+private fun AddTypeRow(label: String, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(text = label, style = MaterialTheme.typography.bodyLarge)
     }
 }
 

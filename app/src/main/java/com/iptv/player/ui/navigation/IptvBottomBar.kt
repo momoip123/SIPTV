@@ -61,7 +61,9 @@ fun IptvBottomBar(
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier,
     /** 双击某个 tab 时触发（频道页用来回到列表顶部） */
-    onDoubleTap: (String) -> Unit = {}
+    onDoubleTap: (String) -> Unit = {},
+    /** 右下角加号点击：由外层弹出「添加频道源 / 添加 EPG 源」菜单 */
+    onAddClick: () -> Unit = { onSelect(Routes.ADD) }
 ) {
     Box(
         modifier = modifier
@@ -157,7 +159,7 @@ fun IptvBottomBar(
                 .background(Brush.linearGradient(listOf(BrandBlueStart, com.iptv.player.core.designsystem.theme.BrandBlueDeep)))
                 
                 .clickable(interactionSource = interaction, indication = null) {
-                    onSelect(Routes.ADD)
+                    onAddClick()
                 },
             contentAlignment = Alignment.Center
         ) {

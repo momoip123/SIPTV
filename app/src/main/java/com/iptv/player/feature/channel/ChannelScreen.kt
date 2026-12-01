@@ -92,14 +92,12 @@ import java.util.Locale
 fun ChannelScreen(
     onPlayChannel: (channelId: Long, sourceId: Long?) -> Unit,
     onAddSource: () -> Unit,
-    onAddEpg: () -> Unit,
     /** 双击底栏频道 Tab 时递增，用于回到列表顶部 */
     scrollToTopSignal: Int = 0,
     viewModel: ChannelViewModel = viewModel(factory = AppViewModels.channel)
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
-    var showAddMenu by remember { mutableStateOf(false) }
 
     // 双击底栏「频道」Tab：列表回到顶部
     LaunchedEffect(scrollToTopSignal) {
@@ -116,11 +114,6 @@ fun ChannelScreen(
                         icon = if (state.searchActive) Icons.Filled.Close else Icons.Filled.Search,
                         contentDescription = stringResource(R.string.action_search),
                         onClick = viewModel::toggleSearch
-                    )
-                    IptvIconButton(
-                        icon = Icons.Filled.Add,
-                        contentDescription = stringResource(R.string.nav_add),
-                        onClick = { showAddMenu = true }
                     )
                 }
             )
@@ -202,20 +195,6 @@ fun ChannelScreen(
             }
         }
     }
-
-    if (showAddMenu) {
-        ChannelAddMenu(
-            onDismiss = { showAddMenu = false },
-            onAddSource = {
-                showAddMenu = false
-                onAddSource()
-            },
-            onAddEpg = {
-                showAddMenu = false
-                onAddEpg()
-            }
-        )
-    }
 }
 
 /** 节目源胶囊：选中为蓝色渐变白字，未选中为白色卡片 */
@@ -271,43 +250,6 @@ private fun SourceRow(
                 )
             }
         }
-    }
-}
-
-/** 频道页加号：选择添加频道源或 EPG 源 */
-@Composable
-private fun ChannelAddMenu(
-    onDismiss: () -> Unit,
-    onAddSource: () -> Unit,
-    onAddEpg: () -> Unit
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.nav_add)) },
-        text = {
-            Column {
-                AddMenuRow(stringResource(R.string.config_add_source), onAddSource)
-                AddMenuRow(stringResource(R.string.config_epg_add), onAddEpg)
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.action_close))
-            }
-        }
-    )
-}
-
-@Composable
-private fun AddMenuRow(label: String, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(text = label, style = MaterialTheme.typography.bodyLarge, color = TextPrimary)
     }
 }
 
