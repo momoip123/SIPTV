@@ -2,14 +2,17 @@ package com.iptv.player.ui.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -20,10 +23,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -38,18 +37,64 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.iptv.player.core.designsystem.theme.AppBackground
+import com.iptv.player.core.designsystem.theme.BrandBlue
+import com.iptv.player.core.designsystem.theme.BrandBlueSoft
+import com.iptv.player.core.designsystem.theme.BrandBlueStart
 import com.iptv.player.core.designsystem.theme.IptvRadius
 import com.iptv.player.core.designsystem.theme.IptvSpacing
+import com.iptv.player.core.designsystem.theme.IptvText
+import com.iptv.player.core.designsystem.theme.SurfaceWhite
+import com.iptv.player.core.designsystem.theme.TextPrimary
+import com.iptv.player.core.designsystem.theme.TextSecondary
 
-/** 页面顶部标题栏（统一安全区与间距） */
+/** 页面背景色（浅灰） */
+val AppBg = AppBackground
+
+/** 轻阴影：只给白色卡片用，保持干净的极简观感 */
 @Composable
-fun IptvTopBar(
+fun Modifier.cardShadow(shape: Shape = RoundedCornerShape(IptvRadius.lg)): Modifier =
+    this.shadow(
+        elevation = 8.dp,
+        shape = shape,
+        ambientColor = Color(0x14101828),
+        spotColor = Color(0x14101828)
+    )
+
+/**
+ * 毛玻璃底（仅顶部栏 / 底部栏使用）。
+ * Compose 没有真正的 backdrop blur，这里用「半透明白 + 高光描边 + 轻投影」模拟磨砂质感，
+ * 背景与卡片一律不做模糊。
+ */
+@Composable
+fun Modifier.glass(shape: Shape, alpha: Float = 0.82f): Modifier = this
+    .shadow(
+        elevation = 10.dp,
+        shape = shape,
+        ambientColor = Color(0x1A101828),
+        spotColor = Color(0x1A101828)
+    )
+    .clip(shape)
+    .background(Color.White.copy(alpha = alpha))
+    .border(
+        width = 1.dp,
+        brush = Brush.verticalGradient(
+            listOf(Color.White.copy(alpha = 0.90f), Color.White.copy(alpha = 0.30f))
+        ),
+        shape = shape
+    )
+
+/** 顶部毛玻璃标题栏：标题直接放在玻璃里，不额外压一层白板 */
+@Composable
+fun IptvGlassTopBar(
     title: String,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
@@ -59,31 +104,37 @@ fun IptvTopBar(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = IptvSpacing.screenHorizontal, vertical = IptvSpacing.md),
+            .glass(RoundedCornerShape(bottomStart = IptvRadius.lg, bottomEnd = IptvRadius.lg))
+            .padding(
+                horizontal = IptvSpacing.screenHorizontal,
+                vertical = IptvSpacing.md
+            ),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (onBack != null) {
-            IconButton(onClick = onBack) {
+            IconButton(onClick = onBack, modifier = Modifier.size(36.dp)) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = "返回",
-                    tint = MaterialTheme.colorScheme.onSurface
+                    tint = TextPrimary
                 )
             }
+            Spacer(modifier = Modifier.width(IptvSpacing.xs))
         }
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurface,
+                style = IptvText.pageTitle,
+                color = TextPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             if (subtitle != null) {
+                Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = IptvText.subtitle,
+                    color = TextSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -93,53 +144,75 @@ fun IptvTopBar(
     }
 }
 
-/** 统一卡片：适度圆角 + 轻微阴影 */
+/** 兼容旧调用：默认顶栏即毛玻璃顶栏 */
+@Composable
+fun IptvTopBar(
+    title: String,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    onBack: (() -> Unit)? = null,
+    actions: @Composable () -> Unit = {}
+) = IptvGlassTopBar(title = title, modifier = modifier, subtitle = subtitle, onBack = onBack, actions = actions)
+
+/** 统一白色卡片：20dp 圆角 + 轻阴影 */
 @Composable
 fun IptvCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
+    shape: Shape = RoundedCornerShape(IptvRadius.lg),
     content: @Composable () -> Unit
 ) {
-    Card(
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
-        shape = RoundedCornerShape(IptvRadius.md),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+            .cardShadow(shape)
+            .clip(shape)
+            .background(SurfaceWhite)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
     ) {
         content()
     }
 }
 
-/** 主按钮：浅蓝到亮蓝渐变感（使用主色 + 圆角） */
+/** 主按钮：2B8CFF -> 0A6CFF 渐变，圆角 16dp，文字 16sp 白色 */
 @Composable
 fun PrimaryButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    icon: ImageVector? = null
+    icon: ImageVector? = null,
+    height: Dp = 52.dp
 ) {
-    Button(
-        onClick = onClick,
-        modifier = modifier.height(48.dp),
-        enabled = enabled,
-        shape = RoundedCornerShape(IptvRadius.sm),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary
-        )
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(height)
+            .shadow(
+                elevation = if (enabled) 14.dp else 0.dp,
+                shape = RoundedCornerShape(IptvRadius.md),
+                ambientColor = Color(0x332B8CFF),
+                spotColor = Color(0x332B8CFF)
+            )
+            .clip(RoundedCornerShape(IptvRadius.md))
+            .background(
+                if (enabled) Brush.horizontalGradient(listOf(BrandBlueStart, BrandBlue))
+                else Brush.horizontalGradient(listOf(Color(0xFFB9C2CF), Color(0xFFB9C2CF)))
+            )
+            .clickable(enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center
     ) {
-        if (icon != null) {
-            Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(modifier = Modifier.width(IptvSpacing.sm))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (icon != null) {
+                Icon(imageVector = icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(IptvSpacing.sm))
+            }
+            Text(text = text, style = IptvText.button, color = Color.White)
         }
-        Text(text = text, style = MaterialTheme.typography.labelLarge)
     }
 }
 
+/** 次按钮：浅蓝底主色字 */
 @Composable
 fun SecondaryButton(
     text: String,
@@ -147,25 +220,19 @@ fun SecondaryButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true
 ) {
-    Surface(
+    Box(
         modifier = modifier
             .height(48.dp)
-            .then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier)
-            .clip(RoundedCornerShape(IptvRadius.sm)),
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        shape = RoundedCornerShape(IptvRadius.sm)
+            .clip(RoundedCornerShape(IptvRadius.md))
+            .background(BrandBlueSoft)
+            .clickable(enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center
     ) {
-        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth()) {
-            Text(
-                text = text,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSecondaryContainer
-            )
-        }
+        Text(text = text, style = IptvText.chip, color = BrandBlue)
     }
 }
 
-/** 小节标题（可带右侧操作） */
+/** 分组标题（17sp 加粗），右侧可带 14sp 蓝色文字操作 */
 @Composable
 fun SectionHeader(
     title: String,
@@ -179,19 +246,19 @@ fun SectionHeader(
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface,
+            style = IptvText.sectionTitle,
+            color = TextPrimary,
             modifier = Modifier.weight(1f)
         )
         if (actionLabel != null && onAction != null) {
-            TextButton(onClick = onAction) {
-                Text(text = actionLabel, style = MaterialTheme.typography.labelMedium)
+            TextButton(onClick = onAction, contentPadding = PaddingValues(horizontal = 4.dp)) {
+                Text(text = actionLabel, style = IptvText.chip, color = BrandBlue)
             }
         }
     }
 }
 
-/** 搜索框 */
+/** 搜索框：白底圆角 16dp */
 @Composable
 fun SearchInput(
     value: String,
@@ -203,23 +270,17 @@ fun SearchInput(
         value = value,
         onValueChange = onValueChange,
         modifier = modifier.fillMaxWidth(),
-        placeholder = {
-            Text(text = placeholder, style = MaterialTheme.typography.bodyMedium)
-        },
+        placeholder = { Text(text = placeholder, style = IptvText.caption, color = TextSecondary) },
         leadingIcon = {
-            Icon(
-                imageVector = Icons.Filled.Search,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Icon(imageVector = Icons.Filled.Search, contentDescription = null, tint = TextSecondary)
         },
         singleLine = true,
-        shape = RoundedCornerShape(IptvRadius.pill),
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        shape = RoundedCornerShape(IptvRadius.md),
+        keyboardOptions = KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
         colors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-            focusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.4f),
+            focusedContainerColor = SurfaceWhite,
+            unfocusedContainerColor = SurfaceWhite,
+            focusedBorderColor = BrandBlue.copy(alpha = 0.4f),
             unfocusedBorderColor = Color.Transparent
         )
     )
@@ -242,30 +303,22 @@ fun EmptyState(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Surface(
-            shape = RoundedCornerShape(IptvRadius.pill),
-            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
+        Box(
+            modifier = Modifier
+                .size(64.dp)
+                .clip(RoundedCornerShape(IptvRadius.lg))
+                .background(BrandBlueSoft),
+            contentAlignment = Alignment.Center
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier
-                    .padding(IptvSpacing.lg)
-                    .size(32.dp)
-            )
+            Icon(imageVector = icon, contentDescription = null, tint = BrandBlue, modifier = Modifier.size(30.dp))
         }
         Spacer(modifier = Modifier.height(IptvSpacing.lg))
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-        Spacer(modifier = Modifier.height(IptvSpacing.sm))
+        Text(text = title, style = IptvText.sectionTitle, color = TextPrimary)
+        Spacer(modifier = Modifier.height(IptvSpacing.xs))
         Text(
             text = description,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = IptvText.caption,
+            color = TextSecondary,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center
         )
         if (actionLabel != null && onAction != null) {
@@ -274,13 +327,14 @@ fun EmptyState(
                 text = actionLabel,
                 onClick = onAction,
                 modifier = Modifier.width(200.dp),
-                icon = Icons.Filled.Add
+                icon = Icons.Filled.Add,
+                height = 48.dp
             )
         }
     }
 }
 
-/** 设置项：开关 */
+/** 设置项：开关（行高 56dp） */
 @Composable
 fun SettingSwitchRow(
     title: String,
@@ -293,21 +347,14 @@ fun SettingSwitchRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .heightIn(min = 56.dp)
             .padding(horizontal = IptvSpacing.lg, vertical = IptvSpacing.md),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface
-            )
+            Text(text = title, style = IptvText.body16, color = TextPrimary)
             if (description != null) {
-                Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Text(text = description, style = IptvText.caption, color = TextSecondary)
             }
         }
         Switch(
@@ -316,13 +363,13 @@ fun SettingSwitchRow(
             enabled = enabled,
             colors = SwitchDefaults.colors(
                 checkedThumbColor = Color.White,
-                checkedTrackColor = MaterialTheme.colorScheme.primary
+                checkedTrackColor = BrandBlue
             )
         )
     }
 }
 
-/** 设置项：可点击选择 */
+/** 设置项：可点击选择（行高 56dp） */
 @Composable
 fun SettingValueRow(
     title: String,
@@ -335,36 +382,25 @@ fun SettingValueRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .heightIn(min = 56.dp)
             .clickable(onClick = onClick)
             .padding(horizontal = IptvSpacing.lg, vertical = IptvSpacing.md),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface
-            )
+            Text(text = title, style = IptvText.body16, color = TextPrimary)
             if (description != null) {
-                Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Text(text = description, style = IptvText.caption, color = TextSecondary)
             }
         }
         if (trailing != null) {
             trailing()
         } else {
-            Text(
-                text = value,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.primary
-            )
+            Text(text = value, style = IptvText.caption, color = BrandBlue)
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                tint = TextSecondary
             )
         }
     }
@@ -378,7 +414,7 @@ fun IptvDivider(modifier: Modifier = Modifier) {
             .fillMaxWidth()
             .padding(horizontal = IptvSpacing.lg)
             .height(1.dp)
-            .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
+            .background(Color(0xFFEFF1F4))
     )
 }
 
@@ -391,20 +427,15 @@ fun InfoPill(
 ) {
     Surface(
         shape = RoundedCornerShape(IptvRadius.pill),
-        color = if (highlighted) {
-            MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
-        } else {
-            MaterialTheme.colorScheme.surfaceVariant
-        },
+        color = if (highlighted) BrandBlueSoft else SurfaceWhite,
+        border = if (highlighted) null else BorderStroke(1.dp, Color(0xFFE8EAED)),
         modifier = modifier
     ) {
         Text(
             text = text,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Medium,
-            color = if (highlighted) MaterialTheme.colorScheme.primary
-            else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = IptvSpacing.md, vertical = IptvSpacing.xs)
+            style = IptvText.caption,
+            color = if (highlighted) BrandBlue else TextSecondary,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
         )
     }
 }

@@ -3,6 +3,8 @@ package com.iptv.player.feature.source
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -43,6 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -52,9 +54,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.iptv.player.R
 import com.iptv.player.core.designsystem.theme.IptvRadius
+import com.iptv.player.core.designsystem.theme.BrandBlue
+import com.iptv.player.core.designsystem.theme.BrandBlueSoft
 import com.iptv.player.core.designsystem.theme.IptvSpacing
+import com.iptv.player.core.designsystem.theme.IptvText
+import com.iptv.player.core.designsystem.theme.SurfaceWhite
+import com.iptv.player.core.designsystem.theme.TextPrimary
+import com.iptv.player.core.designsystem.theme.TextSecondary
 import com.iptv.player.di.AppViewModels
 import com.iptv.player.ui.components.IptvCard
+import com.iptv.player.ui.components.cardShadow
 import com.iptv.player.ui.components.IptvTopBar
 import com.iptv.player.ui.components.InfoPill
 import com.iptv.player.ui.components.PrimaryButton
@@ -115,7 +124,6 @@ fun AddSourceScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .statusBarsPadding()
     ) {
         Column(
             modifier = Modifier
@@ -196,25 +204,20 @@ fun AddSourceScreen(
 
             Spacer(modifier = Modifier.height(IptvSpacing.xl))
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = IptvSpacing.screenHorizontal),
-                horizontalArrangement = Arrangement.spacedBy(IptvSpacing.md)
-            ) {
+            Column(modifier = Modifier.padding(horizontal = IptvSpacing.screenHorizontal)) {
                 if (state.tab != ImportTab.FILE) {
                     SecondaryAction(
                         text = stringResource(R.string.add_parse),
                         enabled = !state.isParsing && !state.isSaving,
                         onClick = viewModel::parse,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.fillMaxWidth()
                     )
+                    Spacer(modifier = Modifier.height(IptvSpacing.md))
                 }
                 PrimaryButton(
                     text = stringResource(R.string.add_save),
                     onClick = viewModel::save,
-                    enabled = !state.isSaving && !state.isParsing,
-                    modifier = Modifier.weight(1f)
+                    enabled = !state.isSaving && !state.isParsing
                 )
             }
 
@@ -235,7 +238,7 @@ fun AddSourceScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(IptvSpacing.xxxl))
+            Spacer(modifier = Modifier.height(IptvSpacing.contentBottomInset))
         }
 
         SnackbarHost(
@@ -254,26 +257,28 @@ private fun ImportTabRow(
     modifier: Modifier = Modifier
 ) {
     Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(IptvSpacing.sm)
+        modifier = modifier
+            .fillMaxWidth()
+            .cardShadow(RoundedCornerShape(IptvRadius.md))
+            .clip(RoundedCornerShape(IptvRadius.md))
+            .background(SurfaceWhite)
+            .padding(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         ImportTabItem(
             label = stringResource(R.string.add_tab_file),
-            icon = Icons.Filled.UploadFile,
             selected = selected == ImportTab.FILE,
             onClick = { onSelect(ImportTab.FILE) },
             modifier = Modifier.weight(1f)
         )
         ImportTabItem(
             label = stringResource(R.string.add_tab_text),
-            icon = Icons.Filled.TextSnippet,
             selected = selected == ImportTab.TEXT,
             onClick = { onSelect(ImportTab.TEXT) },
             modifier = Modifier.weight(1f)
         )
         ImportTabItem(
             label = stringResource(R.string.add_tab_url),
-            icon = Icons.Filled.CloudDownload,
             selected = selected == ImportTab.URL,
             onClick = { onSelect(ImportTab.URL) },
             modifier = Modifier.weight(1f)
@@ -284,45 +289,24 @@ private fun ImportTabRow(
 @Composable
 private fun ImportTabItem(
     label: String,
-    icon: ImageVector,
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Surface(
+    Box(
         modifier = modifier
-            .height(48.dp)
-            .clip(RoundedCornerShape(IptvRadius.sm))
+            .height(40.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (selected) BrandBlueSoft else Color.Transparent)
             .clickable(onClick = onClick),
-        color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)
-        else MaterialTheme.colorScheme.surfaceVariant,
-        shape = RoundedCornerShape(IptvRadius.sm),
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
-            else MaterialTheme.colorScheme.outlineVariant
-        )
+        contentAlignment = Alignment.Center
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = IptvSpacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-                tint = if (selected) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(modifier = Modifier.size(IptvSpacing.xs))
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-                color = if (selected) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
+        Text(
+            text = label,
+            style = IptvText.chip,
+            color = if (selected) BrandBlue else TextSecondary,
+            maxLines = 1
+        )
     }
 }
 
@@ -335,7 +319,7 @@ private fun NameField(value: String, onNameChange: (String) -> Unit) {
         label = { Text(stringResource(R.string.add_source_name)) },
         placeholder = { Text(stringResource(R.string.add_source_name_hint)) },
         singleLine = true,
-        shape = RoundedCornerShape(IptvRadius.sm),
+        shape = RoundedCornerShape(IptvRadius.md),
         colors = OutlinedTextFieldDefaults.colors(
             focusedContainerColor = MaterialTheme.colorScheme.surface,
             unfocusedContainerColor = MaterialTheme.colorScheme.surface,
@@ -352,7 +336,15 @@ private fun FileTab(
     onNameChange: (String) -> Unit
 ) {
     Column(modifier = Modifier.padding(horizontal = IptvSpacing.screenHorizontal)) {
-        IptvCard(onClick = onPick) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .cardShadow(RoundedCornerShape(IptvRadius.lg))
+                .clip(RoundedCornerShape(IptvRadius.lg))
+                .background(SurfaceWhite)
+                .border(2.dp, Color(0xFFCBD5E1), RoundedCornerShape(IptvRadius.lg))
+                .clickable(onClick = onPick)
+        ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -375,8 +367,8 @@ private fun FileTab(
                 Spacer(modifier = Modifier.height(IptvSpacing.md))
                 Text(
                     text = stringResource(R.string.add_pick_file),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface
+                    style = IptvText.sectionTitle,
+                    color = TextPrimary
                 )
                 Spacer(modifier = Modifier.height(IptvSpacing.xs))
                 Text(
@@ -421,7 +413,7 @@ private fun TextTab(
                     style = MaterialTheme.typography.bodySmall
                 )
             },
-            shape = RoundedCornerShape(IptvRadius.sm),
+            shape = RoundedCornerShape(IptvRadius.md),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedContainerColor = MaterialTheme.colorScheme.surface,
                 unfocusedContainerColor = MaterialTheme.colorScheme.surface,
@@ -448,7 +440,7 @@ private fun UrlTab(
             label = { Text(stringResource(R.string.add_url_input)) },
             placeholder = { Text(stringResource(R.string.add_url_input_hint)) },
             singleLine = true,
-            shape = RoundedCornerShape(IptvRadius.sm),
+            shape = RoundedCornerShape(IptvRadius.md),
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Uri,
                 imeAction = ImeAction.Go

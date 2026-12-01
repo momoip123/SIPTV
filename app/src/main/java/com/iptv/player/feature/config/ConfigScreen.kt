@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -61,6 +60,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.iptv.player.R
 import com.iptv.player.core.designsystem.theme.IptvRadius
 import com.iptv.player.core.designsystem.theme.IptvSpacing
+import com.iptv.player.core.designsystem.theme.IptvText
+import com.iptv.player.core.designsystem.theme.TextPrimary
 import com.iptv.player.core.media.DecoderCapabilities
 import com.iptv.player.di.AppViewModels
 import com.iptv.player.domain.model.AspectRatioMode
@@ -146,7 +147,6 @@ fun ConfigScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .statusBarsPadding()
     ) {
         Column(
             modifier = Modifier
@@ -275,7 +275,7 @@ fun ConfigScreen(
                 }
             )
 
-            Spacer(modifier = Modifier.height(IptvSpacing.xxxl))
+            Spacer(modifier = Modifier.height(IptvSpacing.contentBottomInset))
         }
 
         SnackbarHost(
@@ -594,8 +594,8 @@ private fun SourceSection(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
                                 text = source.name,
-                                style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.onSurface,
+                                style = IptvText.sectionTitle,
+                                color = TextPrimary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f)
@@ -716,7 +716,7 @@ private fun EpgSection(
                             Spacer(modifier = Modifier.width(IptvSpacing.sm))
                             Text(
                                 text = source.name,
-                                style = MaterialTheme.typography.titleSmall,
+                                style = IptvText.sectionTitle,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f)

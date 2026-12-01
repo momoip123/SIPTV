@@ -5,11 +5,10 @@ import android.content.Intent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -54,21 +53,12 @@ fun MainScreen(
     val currentRoute = backStackEntry?.destination?.route?.substringBefore('?')
     val showBottomBar = currentRoute in Routes.topLevel
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        bottomBar = {
-            if (showBottomBar) {
-                IptvBottomBar(
-                    currentRoute = currentRoute,
-                    onSelect = { route -> navController.switchTab(route) }
-                )
-            }
-        }
-    ) { padding ->
+    // 底部导航改为悬浮胶囊：不占 Scaffold 的 bottomBar 空间，直接浮在内容之上，
+    // 内容区靠 110dp 的 contentBottomInset 保证最后一条卡片能完整滑出。
+    Box(modifier = Modifier.fillMaxSize()) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
         ) {
             NavHost(
                 navController = navController,
@@ -110,7 +100,7 @@ fun MainScreen(
 
                 composable(Routes.FAVORITES) {
                     FavoritesScreen(
-                        onBack = { navController.popBackStack() },
+                        onBack = null,
                         onPlayChannel = { channelId, sourceId ->
                             context.startPlayer(channelId, sourceId)
                         }
@@ -129,8 +119,15 @@ fun MainScreen(
                 composable(Routes.ABOUT) {
                     AboutScreen(onBack = { navController.popBackStack() })
                 }
-
             }
+        }
+
+        if (showBottomBar) {
+            IptvBottomBar(
+                currentRoute = currentRoute,
+                onSelect = { route -> navController.switchTab(route) },
+                modifier = Modifier.align(Alignment.BottomCenter)
+            )
         }
     }
 }

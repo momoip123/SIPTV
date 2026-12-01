@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -34,6 +33,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.iptv.player.R
 import com.iptv.player.core.designsystem.theme.IptvSpacing
+import com.iptv.player.core.designsystem.theme.IptvText
+import com.iptv.player.core.designsystem.theme.TextPrimary
 import com.iptv.player.di.AppViewModels
 import com.iptv.player.domain.model.FavoriteItem
 import com.iptv.player.domain.model.PlaybackRecord
@@ -46,7 +47,7 @@ import androidx.compose.ui.platform.LocalContext
 
 @Composable
 fun FavoritesScreen(
-    onBack: () -> Unit,
+    onBack: (() -> Unit)? = null,
     onPlayChannel: (channelId: Long, sourceId: Long?) -> Unit,
     viewModel: ProfileViewModel = viewModel(factory = AppViewModels.profile)
 ) {
@@ -55,7 +56,6 @@ fun FavoritesScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .statusBarsPadding()
     ) {
         IptvTopBar(
             title = stringResource(R.string.profile_favorites),
@@ -75,8 +75,8 @@ fun FavoritesScreen(
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(
                     start = IptvSpacing.screenHorizontal,
                     end = IptvSpacing.screenHorizontal,
-                    top = IptvSpacing.xs,
-                    bottom = IptvSpacing.xxl
+                    top = IptvSpacing.md,
+                    bottom = IptvSpacing.contentBottomInset
                 ),
                 verticalArrangement = Arrangement.spacedBy(IptvSpacing.sm)
             ) {
@@ -103,8 +103,8 @@ private fun FavoriteRow(item: FavoriteItem, onClick: () -> Unit) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = channel.name,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    style = IptvText.cardTitle,
+                    color = TextPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -132,7 +132,6 @@ fun HistoryScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .statusBarsPadding()
     ) {
         IptvTopBar(
             title = stringResource(R.string.profile_history),
@@ -163,8 +162,8 @@ fun HistoryScreen(
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(
                     start = IptvSpacing.screenHorizontal,
                     end = IptvSpacing.screenHorizontal,
-                    top = IptvSpacing.xs,
-                    bottom = IptvSpacing.xxl
+                    top = IptvSpacing.md,
+                    bottom = IptvSpacing.contentBottomInset
                 ),
                 verticalArrangement = Arrangement.spacedBy(IptvSpacing.sm)
             ) {
@@ -192,8 +191,8 @@ private fun HistoryRow(record: PlaybackRecord, lastWatchedLabel: String, onClick
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = record.channelName,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    style = IptvText.cardTitle,
+                    color = TextPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -217,7 +216,6 @@ fun AboutScreen(onBack: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .statusBarsPadding()
     ) {
         IptvTopBar(
             title = stringResource(R.string.profile_about),

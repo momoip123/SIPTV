@@ -11,9 +11,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -49,6 +50,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -56,11 +58,17 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.iptv.player.R
+import com.iptv.player.core.designsystem.theme.BrandBlue
+import com.iptv.player.core.designsystem.theme.BrandBlueStart
 import com.iptv.player.core.designsystem.theme.IptvRadius
 import com.iptv.player.core.designsystem.theme.IptvSpacing
+import com.iptv.player.core.designsystem.theme.IptvText
+import com.iptv.player.core.designsystem.theme.SurfaceWhite
+import com.iptv.player.core.designsystem.theme.TextSecondary
 import com.iptv.player.core.util.AppLanguage
 import com.iptv.player.di.AppViewModels
 import com.iptv.player.domain.model.ThemeModeOption
@@ -68,6 +76,7 @@ import com.iptv.player.ui.components.IptvCard
 import com.iptv.player.ui.components.IptvDivider
 import com.iptv.player.ui.components.IptvTopBar
 import com.iptv.player.ui.components.PrimaryButton
+import com.iptv.player.ui.components.cardShadow
 
 @Composable
 fun ProfileScreen(
@@ -102,7 +111,6 @@ fun ProfileScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .statusBarsPadding()
     ) {
         Column(
             modifier = Modifier
@@ -210,7 +218,7 @@ fun ProfileScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(IptvSpacing.xxxl))
+            Spacer(modifier = Modifier.height(IptvSpacing.contentBottomInset))
         }
 
         SnackbarHost(
@@ -362,78 +370,80 @@ fun ProfileScreen(
 
 @Composable
 private fun ProfileHeader(versionName: String, onLogin: () -> Unit) {
-    IptvCard(modifier = Modifier.padding(horizontal = IptvSpacing.screenHorizontal)) {
-        Column {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(96.dp)
-                    .background(
-                        Brush.linearGradient(
-                            listOf(
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-                                MaterialTheme.colorScheme.secondary.copy(alpha = 0.04f)
-                            )
-                        )
-                    )
-            ) {
-                Row(
+    Box(
+        modifier = Modifier
+            .padding(horizontal = IptvSpacing.screenHorizontal)
+            .fillMaxWidth()
+            .shadow(
+                elevation = 18.dp,
+                shape = RoundedCornerShape(IptvRadius.xl),
+                ambientColor = Color(0x332B8CFF),
+                spotColor = Color(0x332B8CFF)
+            )
+            .clip(RoundedCornerShape(IptvRadius.xl))
+            .background(Brush.linearGradient(listOf(BrandBlueStart, BrandBlue)))
+    ) {
+        // 右上角白色弥散光斑，做出玻璃的浮光感
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .offset(x = 28.dp, y = (-32).dp)
+                .size(120.dp)
+                .background(Color.White.copy(alpha = 0.22f), CircleShape)
+        )
+        Column(modifier = Modifier.padding(IptvSpacing.xl)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
                     modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = IptvSpacing.lg),
-                    verticalAlignment = Alignment.CenterVertically
+                        .size(60.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.24f)),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(56.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primary),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Person,
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(30.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(IptvSpacing.lg))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.profile_guest),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = stringResource(R.string.profile_guest_desc),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = "IPTV Player v$versionName",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
                     Icon(
-                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        imageVector = Icons.Filled.Person,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        tint = Color.White,
+                        modifier = Modifier.size(30.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(IptvSpacing.lg))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.profile_guest),
+                        style = IptvText.statValue.copy(fontSize = 19.sp),
+                        color = Color.White
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = stringResource(R.string.profile_guest_desc),
+                        style = IptvText.caption,
+                        color = Color.White.copy(alpha = 0.82f)
                     )
                 }
             }
-            Row(
+            Spacer(modifier = Modifier.height(IptvSpacing.lg))
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = IptvSpacing.lg, vertical = IptvSpacing.md)
+                    .height(44.dp)
+                    .clip(RoundedCornerShape(IptvRadius.md))
+                    .background(Color.White)
+                    .clickable(onClick = onLogin),
+                contentAlignment = Alignment.Center
             ) {
-                PrimaryButton(
+                Text(
                     text = stringResource(R.string.profile_login),
-                    onClick = onLogin,
-                    modifier = Modifier.fillMaxWidth()
+                    style = IptvText.chip,
+                    color = BrandBlue
                 )
             }
+            Spacer(modifier = Modifier.height(IptvSpacing.sm))
+            Text(
+                text = "IPTV Player v$versionName",
+                style = IptvText.navLabel,
+                color = Color.White.copy(alpha = 0.75f)
+            )
         }
     }
 }
@@ -455,27 +465,25 @@ private fun StatsRow(sources: Int, channels: Int, favorites: Int, history: Int) 
 
 @Composable
 private fun StatItem(label: String, value: Int, modifier: Modifier = Modifier) {
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(IptvRadius.md),
-        color = MaterialTheme.colorScheme.surfaceVariant
+    Column(
+        modifier = modifier
+            .cardShadow(RoundedCornerShape(IptvRadius.lg))
+            .clip(RoundedCornerShape(IptvRadius.lg))
+            .background(SurfaceWhite)
+            .padding(vertical = IptvSpacing.md),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Column(
-            modifier = Modifier.padding(vertical = IptvSpacing.md),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                text = value.toString(),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
-            )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
+        Text(
+            text = value.toString(),
+            style = IptvText.statValue,
+            color = BrandBlue
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+            text = label,
+            style = IptvText.statLabel,
+            color = TextSecondary
+        )
     }
 }
 
@@ -491,8 +499,9 @@ private fun MenuRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .heightIn(min = 56.dp)
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = IptvSpacing.lg, vertical = IptvSpacing.md),
+            .padding(horizontal = IptvSpacing.lg, vertical = IptvSpacing.sm),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(

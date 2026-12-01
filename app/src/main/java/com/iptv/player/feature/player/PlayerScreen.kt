@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -81,7 +82,11 @@ import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.PlayerView
 import com.iptv.player.R
 import com.iptv.player.core.designsystem.theme.IptvRadius
+import com.iptv.player.core.designsystem.theme.BrandBlue
+import com.iptv.player.core.designsystem.theme.BrandBlueSoft
 import com.iptv.player.core.designsystem.theme.IptvSpacing
+import com.iptv.player.core.designsystem.theme.IptvText
+import com.iptv.player.core.designsystem.theme.TextPrimary
 import com.iptv.player.domain.model.AspectRatioMode
 import com.iptv.player.domain.model.EpgProgram
 import com.iptv.player.domain.model.SubtitleStyle
@@ -753,20 +758,18 @@ private fun EpgListRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = 60.dp)
             .clickable(onClick = onClick)
-            .background(
-                if (isCurrent) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
-                else Color.Transparent
-            )
+            .background(if (isCurrent) BrandBlueSoft else Color.Transparent)
             .padding(horizontal = IptvSpacing.lg, vertical = IptvSpacing.sm),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.width(52.dp)) {
             Text(
                 text = TimeFormat.shortDateTime(program.startTime).substringAfter(' '),
-                style = MaterialTheme.typography.labelMedium,
-                color = if (isCurrent) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.onSurface.copy(alpha = alpha)
+                style = IptvText.caption,
+                color = if (isCurrent) BrandBlue
+                else TextPrimary.copy(alpha = alpha)
             )
             Text(
                 text = TimeFormat.shortDateTime(program.endTime).substringAfter(' '),
@@ -778,10 +781,9 @@ private fun EpgListRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = program.title,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = if (isCurrent) FontWeight.Medium else FontWeight.Normal,
-                color = if (isCurrent) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.onSurface.copy(alpha = alpha),
+                style = IptvText.body16,
+                fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Normal,
+                color = if (isCurrent) BrandBlue else TextPrimary.copy(alpha = alpha),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -796,11 +798,18 @@ private fun EpgListRow(
             }
         }
         if (isCurrent) {
-            Text(
-                text = stringResource(R.string.player_epg_now),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.primary
-            )
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(IptvRadius.pill))
+                    .background(BrandBlue)
+                    .padding(horizontal = 8.dp, vertical = 3.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.player_epg_now),
+                    style = IptvText.statLabel,
+                    color = Color.White
+                )
+            }
         }
     }
 }

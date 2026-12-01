@@ -26,25 +26,31 @@ object IptvSpacing {
     val xxl: Dp = 24.dp
     val xxxl: Dp = 32.dp
     val screenHorizontal: Dp = 16.dp
+
+    /** 内容区底部安全留白：保证最后一张卡片能完整滑出，不被悬浮底栏遮挡 */
+    val contentBottomInset: Dp = 110.dp
+
+    /** 标题与下方内容的间距（规范 20–24dp） */
+    val titleGap: Dp = 20.dp
 }
 
 private val LightColors = lightColorScheme(
-    primary = BrandBlue90,
+    primary = BrandBlue,
     onPrimary = SurfaceWhite,
-    primaryContainer = BrandBlueLight,
-    onPrimaryContainer = SurfaceWhite,
-    secondary = BrandBlueLight,
+    primaryContainer = BrandBlueSoft,
+    onPrimaryContainer = BrandBlue,
+    secondary = BrandBlueStart,
     onSecondary = SurfaceWhite,
-    secondaryContainer = SurfaceBlueWhiteAlt,
-    onSecondaryContainer = BrandBlueDeep,
+    secondaryContainer = BrandBlueSoft,
+    onSecondaryContainer = BrandBlue,
     tertiary = BrandBlueDeep,
-    background = SurfaceWhite,
+    background = AppBackground,
     onBackground = TextPrimary,
     surface = SurfaceWhite,
     onSurface = TextPrimary,
-    surfaceVariant = SurfaceBlueWhite,
+    surfaceVariant = SurfaceWhite,
     onSurfaceVariant = TextSecondary,
-    surfaceContainer = SurfaceBlueWhite,
+    surfaceContainer = SurfaceWhite,
     surfaceContainerHigh = SurfaceBlueWhiteAlt,
     outline = DividerLight,
     outlineVariant = DividerLight,
@@ -53,11 +59,11 @@ private val LightColors = lightColorScheme(
 )
 
 private val DarkColors = darkColorScheme(
-    primary = BrandBlueLight,
+    primary = BrandBlueStart,
     onPrimary = SurfaceWhite,
     primaryContainer = BrandBlueDeep,
-    onPrimaryContainer = SurfaceWhite,
-    secondary = BrandBlueLight,
+    onPrimaryContainer = BrandBlue,
+    secondary = BrandBlueStart,
     onSecondary = SurfaceWhite,
     secondaryContainer = DarkSurfaceAlt,
     onSecondaryContainer = DarkTextPrimary,

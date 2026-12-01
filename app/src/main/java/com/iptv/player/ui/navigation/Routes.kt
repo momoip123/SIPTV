@@ -11,5 +11,5 @@ object Routes {
     const val HISTORY = "history"
     const val ABOUT = "about"
 
-    val topLevel: Set<String> = setOf(CHANNEL, ADD, CONFIG, PROFILE)
+    val topLevel: Set<String> = setOf(CHANNEL, ADD, CONFIG, PROFILE, FAVORITES)
 }

@@ -2,7 +2,7 @@
 <resources>
     <!-- ===== 通用 ===== -->
     <string name="app_name">IPTV Player</string>
-    <string name="app_brand">IPTV</string>
+    <string name="app_brand">IPTV Player</string>
     <string name="app_brand_subtitle">Player</string>
     <string name="action_ok">确定</string>
     <string name="action_cancel">取消</string>
@@ -23,6 +23,7 @@
     <string name="nav_add">添加</string>
     <string name="nav_config">配置</string>
     <string name="nav_profile">我的</string>
+    <string name="nav_favorites">收藏</string>
 
     <!-- ===== 频道首页 ===== -->
     <string name="channel_title">直播频道</string>
@@ -277,4 +278,8 @@
     <string name="player_epg_now_hint">点击节目查看详情</string>
     <string name="player_epg_empty_desc">该频道暂无可显示的节目单。请先在「配置」中导入 XMLTV 节目单，导入后会自动匹配，节目单直接显示在这里。</string>
     <string name="player_go_config">去配置 EPG</string>
+    <string name="channel_category_central">中央</string>
+    <string name="channel_category_satellite">卫视</string>
+    <string name="channel_category_local">地方</string>
+    <string name="channel_category_movie">影视频道</string>
 </resources>

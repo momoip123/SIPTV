@@ -3,6 +3,7 @@ package com.iptv.player.feature.player
 import android.content.Context
 import android.os.Build
 import android.view.Display
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -49,7 +50,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.iptv.player.R
 import com.iptv.player.core.designsystem.theme.IptvRadius
+import com.iptv.player.core.designsystem.theme.BrandBlue
 import com.iptv.player.core.designsystem.theme.IptvSpacing
+import com.iptv.player.core.designsystem.theme.IptvText
+import com.iptv.player.core.designsystem.theme.SurfaceWhite
+import com.iptv.player.core.designsystem.theme.TextPrimary
 import com.iptv.player.core.media.HdrDetection
 import com.iptv.player.core.media.HdrFormat
 import com.iptv.player.domain.model.Channel
@@ -99,7 +104,17 @@ fun PlayerInfoSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface
+        containerColor = SurfaceWhite,
+        shape = RoundedCornerShape(topStart = IptvRadius.xl, topEnd = IptvRadius.xl),
+        dragHandle = {
+            Box(
+                modifier = Modifier
+                    .padding(top = IptvSpacing.md, bottom = IptvSpacing.xs)
+                    .size(width = 40.dp, height = 4.dp)
+                    .clip(RoundedCornerShape(IptvRadius.pill))
+                    .background(Color(0xFFE4E7EC))
+            )
+        }
     ) {
         val info = state.videoInfo
         Column(
@@ -112,14 +127,14 @@ fun PlayerInfoSheet(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = stringResource(R.string.player_info),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    style = IptvText.sheetTitle,
+                    color = TextPrimary,
                     modifier = Modifier.weight(1f)
                 )
                 Text(
                     text = stringResource(R.string.player_info_dynamic),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary
+                    style = IptvText.caption,
+                    color = BrandBlue
                 )
             }
             Spacer(modifier = Modifier.height(IptvSpacing.md))
@@ -285,7 +300,17 @@ fun SubtitleOptionsSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface
+        containerColor = SurfaceWhite,
+        shape = RoundedCornerShape(topStart = IptvRadius.xl, topEnd = IptvRadius.xl),
+        dragHandle = {
+            Box(
+                modifier = Modifier
+                    .padding(top = IptvSpacing.md, bottom = IptvSpacing.xs)
+                    .size(width = 40.dp, height = 4.dp)
+                    .clip(RoundedCornerShape(IptvRadius.pill))
+                    .background(Color(0xFFE4E7EC))
+            )
+        }
     ) {
         Column(
             modifier = Modifier
@@ -387,7 +412,17 @@ fun VideoQualitySheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface
+        containerColor = SurfaceWhite,
+        shape = RoundedCornerShape(topStart = IptvRadius.xl, topEnd = IptvRadius.xl),
+        dragHandle = {
+            Box(
+                modifier = Modifier
+                    .padding(top = IptvSpacing.md, bottom = IptvSpacing.xs)
+                    .size(width = 40.dp, height = 4.dp)
+                    .clip(RoundedCornerShape(IptvRadius.pill))
+                    .background(Color(0xFFE4E7EC))
+            )
+        }
     ) {
         Column(
             modifier = Modifier
@@ -456,7 +491,17 @@ fun AudioTrackSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface
+        containerColor = SurfaceWhite,
+        shape = RoundedCornerShape(topStart = IptvRadius.xl, topEnd = IptvRadius.xl),
+        dragHandle = {
+            Box(
+                modifier = Modifier
+                    .padding(top = IptvSpacing.md, bottom = IptvSpacing.xs)
+                    .size(width = 40.dp, height = 4.dp)
+                    .clip(RoundedCornerShape(IptvRadius.pill))
+                    .background(Color(0xFFE4E7EC))
+            )
+        }
     ) {
         Column(
             modifier = Modifier
@@ -704,7 +749,17 @@ fun PlayerEpgSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface
+        containerColor = SurfaceWhite,
+        shape = RoundedCornerShape(topStart = IptvRadius.xl, topEnd = IptvRadius.xl),
+        dragHandle = {
+            Box(
+                modifier = Modifier
+                    .padding(top = IptvSpacing.md, bottom = IptvSpacing.xs)
+                    .size(width = 40.dp, height = 4.dp)
+                    .clip(RoundedCornerShape(IptvRadius.pill))
+                    .background(Color(0xFFE4E7EC))
+            )
+        }
     ) {
         Column(
             modifier = Modifier
@@ -796,7 +851,17 @@ fun ChannelListSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface
+        containerColor = SurfaceWhite,
+        shape = RoundedCornerShape(topStart = IptvRadius.xl, topEnd = IptvRadius.xl),
+        dragHandle = {
+            Box(
+                modifier = Modifier
+                    .padding(top = IptvSpacing.md, bottom = IptvSpacing.xs)
+                    .size(width = 40.dp, height = 4.dp)
+                    .clip(RoundedCornerShape(IptvRadius.pill))
+                    .background(Color(0xFFE4E7EC))
+            )
+        }
     ) {
         Column(
             modifier = Modifier
