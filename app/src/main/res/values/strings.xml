@@ -111,9 +111,6 @@
     <string name="config_epg_updating">正在更新…</string>
     <string name="config_epg_updated_toast">EPG 已更新：%1$d 个频道，%2$d 个节目</string>
     <string name="config_epg_set_default">设为默认</string>
-    <string name="config_epg_mapping">频道映射</string>
-    <string name="config_epg_mapping_title">EPG 频道映射</string>
-    <string name="config_epg_mapping_desc">为当前频道选择对应的 EPG 频道，用于显示节目单</string>
     <string name="config_epg_no_channel">EPG 源里没有频道</string>
     <string name="config_epg_not_selected">未设置</string>
 
@@ -278,6 +275,6 @@
     <string name="player_subtitle_auto_desc">按字幕语言偏好自动选择，无匹配则不显示</string>
     <string name="player_subtitle_empty_hint">当前直播流没有内嵌字幕。可关闭字幕，或导入外部字幕文件。</string>
     <string name="player_epg_now_hint">点击节目查看详情</string>
-    <string name="player_epg_empty_desc">该频道暂无可显示的节目单。请先在「配置」导入 XMLTV；若已导入，请在「配置 → EPG 映射」中为这个频道指定对应的节目单频道。</string>
+    <string name="player_epg_empty_desc">该频道暂无可显示的节目单。请先在「配置」中导入 XMLTV 节目单，导入后会自动匹配，节目单直接显示在这里。</string>
     <string name="player_go_config">去配置 EPG</string>
 </resources>

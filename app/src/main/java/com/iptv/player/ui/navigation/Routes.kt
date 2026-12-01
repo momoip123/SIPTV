@@ -11,11 +11,5 @@ object Routes {
     const val HISTORY = "history"
     const val ABOUT = "about"
 
-    private const val EPG_MAPPING_BASE = "epg_mapping"
-    const val EPG_MAPPING = "$EPG_MAPPING_BASE?sourceId={sourceId}"
-
-    fun epgMapping(sourceId: Long?): String =
-        "$EPG_MAPPING_BASE?sourceId=${sourceId ?: -1L}"
-
     val topLevel: Set<String> = setOf(CHANNEL, ADD, CONFIG, PROFILE)
 }

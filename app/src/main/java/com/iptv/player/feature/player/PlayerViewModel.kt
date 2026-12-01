@@ -20,6 +20,7 @@ import androidx.media3.common.VideoSize
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
+import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.rtsp.RtspMediaSource
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
@@ -83,10 +84,10 @@ data class VideoInfo(
     val width: Int? = null,
     val height: Int? = null,
     val frameRate: Float? = null,
-    /** true 表示该值来自实测采样（流本身没带元数据），UI 上会加 ≈ */
+    /** true 表示该值来自播放中的实测采样（流本身没带元数据），UI 直接显示实测值 */
     val frameRateMeasured: Boolean = false,
     val bitrate: Int? = null,
-    /** true 表示该值来自实测流量/带宽（流本身没带元数据），UI 上会加 ≈ */
+    /** true 表示该值来自播放中的实测流量/带宽（流本身没带元数据），UI 直接显示实测值 */
     val bitrateMeasured: Boolean = false,
     val codecs: String? = null,
     val mimeType: String? = null,
@@ -152,6 +153,12 @@ class PlayerViewModel(
     private var udpSourceFactory: MediaSource.Factory? = null
     private var rtspSourceFactory: MediaSource.Factory? = null
     private var statsJob: Job? = null
+    /** 渲染器回调的真实帧数（每帧 +1），用于计算真实 FPS */
+    private val frameEvents = java.util.concurrent.atomic.AtomicLong(0)
+    private var lastFrameSource = -1
+    private var frameWindowReset = false
+    private var measuredFps: Float? = null
+    private var measuredBitrate: Int? = null
     private var currentChannel: Channel? = null
     private var externalSubtitleUri: String? = null
     private var externalSubtitleMime: String? = null
@@ -247,77 +254,92 @@ class PlayerViewModel(
 
     /**
      * 直播源实测：很多 udp/rtp/rtsp 源在 SDP / Format 里根本没有帧率和码率，
-     * 只能边播边测，UI 上用 ≈ 标注。
-     * - 帧率：取解码器已渲染帧数的增量 / 采样时长（不受封装格式限制，HLS/DASH 也能用）
+     * 只能边播边测，并把实测值直接显示在信息面板（不加近似符号）。
+     * - 帧率：取解码器已渲染帧数的增量 / 采样窗口时长（不受封装格式限制，HLS/DASH 也能用）
      * - 码率：取 [StreamMetrics] 统计的真实读取字节；RTSP 走自身内部通道、计数拿不到时，
      *   退回到 UID 接收流量（同一时刻通常只有一路流在播，误差可接受）
      */
     private fun startStatsTracking(url: String) {
         statsJob?.cancel()
         StreamMetrics.reset()
+        frameEvents.set(0)
+        measuredFps = null
+        measuredBitrate = null
+        lastFrameSource = -1
         val lower = url.lowercase()
-        val isRtsp = lower.startsWith("rtsp://")
         // 本地文件读取是突发式的，按字节/时间换算出来的“码率”没有意义，只对网络流做实测
         val isNetworkStream = lower.startsWith("http://") || lower.startsWith("https://") ||
             lower.startsWith("rtsp://") || lower.startsWith("udp://") || lower.startsWith("rtp://")
+
         statsJob = viewModelScope.launch {
-            var lastTime = SystemClock.elapsedRealtime()
-            var lastBytes = StreamMetrics.snapshot()
-            var lastFrames = 0
-            var lastDropped = 0
-            var lastRx = safeUidRxBytes()
-            var smoothedFps: Float? = null
-            var smoothedBitrate: Int? = null
+            var winStart = SystemClock.elapsedRealtime()
+            var winFrames = currentFrameCount()
+            var winDecoded = currentDecodedCount()
+            var winBytes = StreamMetrics.snapshot()
+            var winRx = safeUidRxBytes()
+            var dropped = 0
 
             while (true) {
                 delay(STATS_SAMPLE_MS)
+                _exoPlayer.value ?: continue
                 val now = SystemClock.elapsedRealtime()
-                val elapsed = (now - lastTime).coerceAtLeast(1)
-                lastTime = now
-                val player = _exoPlayer.value ?: continue
+                val span = now - winStart
+                if (span < STATS_WINDOW_MS) continue
 
-                val counters = runCatching { player.videoDecoderCounters }.getOrNull()
-                val frames = counters?.renderedOutputBufferCount ?: 0
-                val dropped = counters?.droppedBufferCount ?: 0
-                val rawFps = if (frames > lastFrames) (frames - lastFrames).toFloat() * 1000f / elapsed else null
-                lastFrames = frames
-                lastDropped = dropped
+                val frames = currentFrameCount()
+                val decoded = currentDecodedCount()
+                if (frameWindowReset) {
+                    // 帧数来源切换（回调 / 计数器），重新建立基线，避免一次跳变算出离谱帧率
+                    frameWindowReset = false
+                    winFrames = frames
+                    winDecoded = decoded
+                    winStart = now
+                    continue
+                }
+                if (frames >= winFrames && decoded >= winDecoded) {
+                    val renderedDelta = frames - winFrames
+                    val decodedDelta = decoded - winDecoded
+                    // 正常取“已渲染帧数”增量；渲染计数异常停摆但解码仍在推进时用解码增量兜底，
+                    // 避免面板冻结在一个明显偏低的帧率上
+                    val delta = if (renderedDelta > 0) renderedDelta else decodedDelta
+                    if (delta > 0) measuredFps = delta * 1000f / span
+                }
+                winFrames = frames
+                winDecoded = decoded
 
                 val bytes = StreamMetrics.snapshot()
-                val measured = bytes - lastBytes
-                lastBytes = bytes
+                val byteDelta = (bytes - winBytes).coerceAtLeast(0)
+                winBytes = bytes
                 val rx = safeUidRxBytes()
-                val traffic = if (rx > 0 && lastRx > 0) rx - lastRx else 0
-                lastRx = rx
+                val rxDelta = if (rx > 0 && winRx > 0) (rx - winRx).coerceAtLeast(0) else 0
+                winRx = rx
 
-                val rawBitrate = when {
-                    !isNetworkStream -> 0
-                    measured > 0 -> (measured * 8000L / elapsed).toInt()
-                    isRtsp && traffic > 0 -> (traffic * 8000L / elapsed).toInt()
-                    traffic > 0 && measured == 0L && bitratePlausible((traffic * 8000L / elapsed).toInt()) ->
-                        (traffic * 8000L / elapsed).toInt()
-                    else -> 0
-                }.takeIf { bitratePlausible(it) }
+                if (isNetworkStream) {
+                    val measured = when {
+                        byteDelta > 0 -> (byteDelta * 8000L / span).toInt()
+                        rxDelta > 0 -> (rxDelta * 8000L / span).toInt()
+                        else -> 0
+                    }
+                    if (bitratePlausible(measured)) measuredBitrate = measured
+                }
 
-                smoothedFps = rawFps?.let { raw -> smoothedFps?.let { it * 0.6f + raw * 0.4f } ?: raw }
-                smoothedBitrate = rawBitrate?.let { raw -> smoothedBitrate?.let { (it * 0.6 + raw * 0.4).toInt() } ?: raw }
+                dropped = runCatching {
+                    _exoPlayer.value?.videoDecoderCounters?.droppedBufferCount ?: 0
+                }.getOrDefault(0)
+
+                winStart = now
 
                 val info = _uiState.value.videoInfo ?: continue
-                val newFps = info.frameRate ?: smoothedFps?.roundTo1Decimal()
-                val newBitrateValue = info.bitrate ?: smoothedBitrate
-                val fpsChanged = info.frameRate == null && smoothedFps != null &&
-                    (info.frameRate != newFps)
-                val bitrateChanged = info.bitrate == null && smoothedBitrate != null &&
-                    info.bitrate != newBitrateValue
-                val measuredFps = info.frameRate == null && smoothedFps != null
-                val measuredBitrate = info.bitrate == null && smoothedBitrate != null
-                if (fpsChanged || bitrateChanged || dropped != info.droppedFrames) {
+                val newFps = measuredFps?.roundTo1Decimal()
+                val newBitrate = measuredBitrate
+                val fpsChanged = newFps != null && newFps != info.frameRate
+                val bitrateChanged = newBitrate != null && newBitrate != info.bitrate
+                val droppedChanged = dropped != info.droppedFrames
+                if (fpsChanged || bitrateChanged || droppedChanged) {
                     _uiState.value = _uiState.value.copy(
                         videoInfo = info.copy(
-                            frameRate = newFps,
-                            frameRateMeasured = measuredFps,
-                            bitrate = newBitrateValue,
-                            bitrateMeasured = measuredBitrate,
+                            frameRate = newFps ?: info.frameRate,
+                            bitrate = newBitrate ?: info.bitrate,
                             droppedFrames = dropped
                         )
                     )
@@ -325,6 +347,35 @@ class PlayerViewModel(
             }
         }
     }
+
+    /**
+     * 帧数来源（优先级按可靠性排序）：
+     * 1) 首选 DecoderCounters.renderedOutputBufferCount —— 播放线程每把一帧交给显示就 +1
+     *    （普通解码 renderOutputBuffer(V21) / 隧道模式 onProcessedTunneledBuffer 三处均有自增），
+     *    是真正的“每秒显示帧数”，也是唯一能持续增长的稳定计数；
+     * 2) onVideoFrameProcessingOffset 只在渲染器停止等时机批量上报，不能当逐帧心跳，
+     *    因此仅在该计数器不可用时兜底。
+     * 来源一旦切换就重置窗口基线，避免跨来源计数跳变算出离谱帧率。
+     */
+    private fun currentFrameCount(): Long {
+        val counters = runCatching { _exoPlayer.value?.videoDecoderCounters }.getOrNull()
+        val rendered = counters?.renderedOutputBufferCount?.toLong()
+        val sourceType = if (rendered != null) 1 else 2
+        if (sourceType != lastFrameSource) {
+            lastFrameSource = sourceType
+            frameWindowReset = true
+        }
+        if (rendered != null) return rendered
+        return frameEvents.get()
+    }
+
+    /**
+     * 兜底帧数：DecoderCounters.videoFrameProcessingOffsetCount 在渲染路径里逐帧 +1
+     * （每次 updateVideoFrameProcessingOffsetCounters 加一），渲染计数停摆时用它继续推算。
+     */
+    private fun currentDecodedCount(): Long = runCatching {
+        _exoPlayer.value?.videoDecoderCounters?.videoFrameProcessingOffsetCount?.toLong()
+    }.getOrNull() ?: 0L
 
     private fun bitratePlausible(value: Int): Boolean = value in 24_000..300_000_000
 
@@ -424,6 +475,7 @@ class PlayerViewModel(
             .build()
 
         player.addListener(playerListener)
+        player.addAnalyticsListener(analyticsListener)
         _exoPlayer.value = player
         return player
     }
@@ -433,6 +485,16 @@ class PlayerViewModel(
 
     private fun preferredTextLanguages(settings: PlayerSettings): Array<String> =
         if (settings.subtitleLanguage == "auto") emptyArray() else arrayOf(settings.subtitleLanguage)
+
+    private val analyticsListener = object : AnalyticsListener {
+        override fun onVideoFrameProcessingOffset(
+            eventTime: AnalyticsListener.EventTime,
+            totalProcessingOffsetUs: Long,
+            frameCount: Int
+        ) {
+            if (frameCount > 0) frameEvents.addAndGet(frameCount.toLong())
+        }
+    }
 
     private val playerListener = object : Player.Listener {
         override fun onPlaybackStateChanged(playbackState: Int) {
@@ -564,8 +626,8 @@ class PlayerViewModel(
             VideoInfo(
                 width = format.width.takeIf { it > 0 } ?: player.videoSize.width.takeIf { it > 0 },
                 height = format.height.takeIf { it > 0 } ?: player.videoSize.height.takeIf { it > 0 },
-                frameRate = format.frameRate.takeIf { it > 0 },
-                bitrate = format.bitrate.takeIf { it > 0 },
+                frameRate = measuredFps?.roundTo1Decimal() ?: format.frameRate.takeIf { it > 0 },
+                bitrate = measuredBitrate ?: format.bitrate.takeIf { it > 0 },
                 codecs = format.codecs,
                 mimeType = format.sampleMimeType,
                 container = inferContainer(currentChannel?.streamUrl, format),
@@ -687,7 +749,9 @@ class PlayerViewModel(
     private var switchTimeoutJob: Job? = null
 
     private companion object {
-        const val STATS_SAMPLE_MS = 2000L
+        const val STATS_SAMPLE_MS = 1000L
+        /** 统计窗口：3 秒，既能实时跳动，又不会因为单个采样毛刺抖成噪声 */
+        const val STATS_WINDOW_MS = 3000L
     }
 
     private fun canSwitchTrack(): Boolean {
@@ -954,6 +1018,7 @@ class PlayerViewModel(
         saveWatchDuration()
         _exoPlayer.value?.let { player ->
             player.removeListener(playerListener)
+            player.removeAnalyticsListener(analyticsListener)
             player.release()
         }
         _exoPlayer.value = null

@@ -8,7 +8,6 @@ import androidx.lifecycle.ViewModel
 import com.iptv.player.IptvApplication
 import com.iptv.player.feature.channel.ChannelViewModel
 import com.iptv.player.feature.config.ConfigViewModel
-import com.iptv.player.feature.epg.EpgMappingViewModel
 import com.iptv.player.feature.player.PlayerViewModel
 import com.iptv.player.feature.profile.ProfileViewModel
 import com.iptv.player.feature.source.AddSourceViewModel
@@ -35,9 +34,6 @@ object AppViewModels {
         ConfigViewModel(it.sourceRepository, it.epgRepository, it.channelRepository, it.settings)
     }
 
-    val epgMapping: ViewModelProvider.Factory = containerFactory {
-        EpgMappingViewModel(it.channelRepository, it.epgRepository, it.sourceRepository)
-    }
 
     val player: ViewModelProvider.Factory = containerFactory {
         PlayerViewModel(

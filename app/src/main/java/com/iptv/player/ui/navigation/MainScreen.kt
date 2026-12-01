@@ -22,7 +22,6 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.iptv.player.feature.channel.ChannelScreen
 import com.iptv.player.feature.config.ConfigScreen
-import com.iptv.player.feature.epg.EpgMappingScreen
 import com.iptv.player.feature.player.PlayerActivity
 import com.iptv.player.feature.profile.AboutScreen
 import com.iptv.player.feature.profile.FavoritesScreen
@@ -94,10 +93,7 @@ fun MainScreen(
 
                 composable(Routes.CONFIG) {
                     ConfigScreen(
-                        onNavigateAddSource = { navController.switchTab(Routes.ADD) },
-                        onOpenEpgMapping = { sourceId ->
-                            navController.navigate(Routes.epgMapping(sourceId))
-                        }
+                        onNavigateAddSource = { navController.switchTab(Routes.ADD) }
                     )
                 }
 
@@ -134,21 +130,6 @@ fun MainScreen(
                     AboutScreen(onBack = { navController.popBackStack() })
                 }
 
-                composable(
-                    route = Routes.EPG_MAPPING,
-                    arguments = listOf(
-                        navArgument("sourceId") {
-                            type = NavType.LongType
-                            defaultValue = -1L
-                        }
-                    )
-                ) { entry ->
-                    val sourceId = entry.arguments?.getLong("sourceId") ?: -1L
-                    EpgMappingScreen(
-                        sourceId = sourceId.takeIf { it > 0 },
-                        onBack = { navController.popBackStack() }
-                    )
-                }
             }
         }
     }

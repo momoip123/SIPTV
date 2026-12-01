@@ -98,7 +98,7 @@ private data class SliderRequest(
 @Composable
 fun ConfigScreen(
     onNavigateAddSource: () -> Unit,
-    onOpenEpgMapping: (sourceId: Long) -> Unit,
+
     viewModel: ConfigViewModel = viewModel(factory = AppViewModels.config)
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -315,10 +315,6 @@ fun ConfigScreen(
                     DialogAction(stringResource(R.string.config_source_assign_epg)) {
                         sourceActions = null
                         assignEpgTarget = source
-                    }
-                    DialogAction(stringResource(R.string.config_epg_mapping)) {
-                        sourceActions = null
-                        onOpenEpgMapping(source.id)
                     }
                     DialogAction(
                         stringResource(R.string.config_delete_source_title),
