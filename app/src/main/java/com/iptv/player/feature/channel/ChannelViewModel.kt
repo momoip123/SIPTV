@@ -39,9 +39,7 @@ data class ChannelUiState(
     val sort: ChannelSort = ChannelSort.DEFAULT,
     val isLoading: Boolean = true,
     /** 各频道当前正在播出的节目（用于列表卡片下方的实时节目单） */
-    val epgNow: Map<Long, EpgProgram?> = emptyMap(),
-    /** 各频道已加载的当日节目单，供卡片上的「节目单」按钮查看 */
-    val epgPrograms: Map<Long, List<EpgProgram>> = emptyMap()
+    val epgNow: Map<Long, EpgProgram?> = emptyMap()
 ) {
     val hasSources: Boolean get() = sources.isNotEmpty()
 }
@@ -250,8 +248,7 @@ class ChannelViewModel(
             selectedGroup = activeGroup,
             sort = raw.sort,
             isLoading = false,
-            epgNow = epgNow,
-            epgPrograms = epg.first
+            epgNow = epgNow
         )
     }.stateIn(
         scope = viewModelScope,

@@ -90,6 +90,7 @@ import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.PlayerView
 import com.iptv.player.R
 import com.iptv.player.core.designsystem.theme.IptvRadius
+import com.iptv.player.core.util.StreamProbe
 import com.iptv.player.core.designsystem.theme.BrandBlue
 import com.iptv.player.core.designsystem.theme.BrandBlueDeep
 import com.iptv.player.core.designsystem.theme.BrandBlueSoft
@@ -104,6 +105,7 @@ import com.iptv.player.core.designsystem.theme.PlayerStageStart
 import com.iptv.player.core.designsystem.theme.PlayerTextPrimary
 import com.iptv.player.core.designsystem.theme.PlayerTextSecondary
 import com.iptv.player.core.designsystem.theme.TextPrimary
+import com.iptv.player.core.designsystem.theme.TextSecondary
 import com.iptv.player.domain.model.AspectRatioMode
 import com.iptv.player.domain.model.EpgProgram
 import com.iptv.player.domain.model.SubtitleStyle
@@ -941,22 +943,41 @@ private fun ChannelInfoRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = state.channel?.name ?: stringResource(R.string.player_no_channel),
-                style = IptvText.cardTitle,
-                color = TextPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = state.epgNow?.title?.takeIf { it.isNotBlank() }
-                    ?: stringResource(R.string.player_epg_empty_desc),
-                style = IptvText.caption,
-                color = TextTertiary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            // 频道名与当前节目放在同一排
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = state.channel?.name ?: stringResource(R.string.player_no_channel),
+                    style = IptvText.cardTitle,
+                    color = TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+                Text(
+                    text = state.epgNow?.title?.takeIf { it.isNotBlank() }
+                        ?: stringResource(R.string.player_epg_empty_desc),
+                    style = IptvText.caption,
+                    color = TextTertiary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            // 下方展示播放器解析出的真实流信息
+            val info = state.videoInfo
+            val infoLines = videoInfoLines(info, state.isBuffering)
+            if (infoLines.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(6.dp))
+                infoLines.forEach { line ->
+                    Text(
+                        text = line,
+                        style = IptvText.caption,
+                        color = TextSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
         }
         IconButton(onClick = onShowChannelList) {
             Icon(
@@ -973,6 +994,36 @@ private fun ChannelInfoRow(
             )
         }
     }
+}
+
+/** 播放页信息卡里的真实流信息：分辨率/帧率/码率 一行，声道/编码 一行 */
+private fun videoInfoLines(info: VideoInfo?, buffering: Boolean): List<String> {
+    if (info == null) return if (buffering) listOf("正在检测流信息…") else emptyList()
+    val first = buildList {
+        if (info.width != null && info.height != null && info.width > 0 && info.height > 0) {
+            add("分辨率 ${info.width}×${info.height}")
+        }
+        info.frameRate?.takeIf { it > 0f }?.let { fps ->
+            val text = if (fps % 1f == 0f) fps.toInt().toString() else "%.2f".format(fps)
+            add("帧率 $text fps")
+        }
+        info.bitrate?.takeIf { it > 0 }?.let { bps ->
+            val text = if (bps >= 1_000_000) "%.2f Mbps".format(bps / 1_000_000f) else "${bps / 1000} kbps"
+            add("码率 $text")
+        }
+    }
+    val codecs = listOfNotNull(
+        StreamProbe.friendlyCodec(info.codecs ?: info.mimeType),
+        StreamProbe.friendlyCodec(info.audioCodecs)
+    ).distinct().joinToString(" / ")
+    val second = buildList {
+        info.audioChannels?.takeIf { it > 0 }?.let { add("声道 $it") }
+        if (codecs.isNotBlank()) add("编码 $codecs")
+    }
+    return listOfNotNull(
+        first.takeIf { it.isNotEmpty() }?.joinToString(" · "),
+        second.takeIf { it.isNotEmpty() }?.joinToString(" · ")
+    )
 }
 
 /** 竖屏下半部分：EPG 节目单卡（当前节目高亮并自动定位） */

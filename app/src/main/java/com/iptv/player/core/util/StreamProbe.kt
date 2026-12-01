@@ -110,7 +110,28 @@ object StreamProbe {
             }
         }
 
-    /** 把 mime 转成中文场景下更好读的编码名；取不到就回落到 codecs 串 */
+    /** 把 mime 或 codecs 串转成更好读的编码名（H.264 / AAC 等） */
+    fun friendlyCodec(value: String?): String? {
+        val raw = value?.takeIf { it.isNotBlank() } ?: return null
+        if (raw.contains("/")) return codecLabel(raw, null)
+        val name = when {
+            raw.startsWith("avc", true) || raw.startsWith("h264", true) -> "H.264"
+            raw.startsWith("hev", true) || raw.startsWith("hvc", true) || raw.startsWith("h265", true) -> "H.265"
+            raw.startsWith("av01", true) -> "AV1"
+            raw.startsWith("vp9", true) -> "VP9"
+            raw.startsWith("vp08", true) -> "VP8"
+            raw.startsWith("mp4a", true) || raw.startsWith("aac", true) -> "AAC"
+            raw.startsWith("ac-3", true) -> "AC-3"
+            raw.startsWith("ec-3", true) -> "E-AC-3"
+            raw.startsWith("opus", true) -> "Opus"
+            raw.startsWith("flac", true) -> "FLAC"
+            raw.startsWith("mp3", true) -> "MP3"
+            else -> null
+        }
+        return name ?: raw
+    }
+
+    /** 把 mime 转成更读得懂的编码名；取不到就回落到 codecs 串 */
     private fun codecLabel(mime: String?, codecs: String?): String? {
         val name = when (mime) {
             "video/avc" -> "H.264"
