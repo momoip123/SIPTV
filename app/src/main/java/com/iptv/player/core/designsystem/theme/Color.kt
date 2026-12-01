@@ -31,6 +31,9 @@ val BgGradientEnd = Color(0xFFE4EEFC)
 /** 卡片纯白底 */
 val SurfaceWhite = Color(0xFFFFFFFF)
 
+/** 频道卡片浅灰底：比纯白略深一档，让磨砂台标板更通透有层次 #F3F5F9 */
+val SurfaceMist = Color(0xFFF3F5F9)
+
 /** 次级填充（tag 底、图标底）#F2F6FF */
 val SurfaceBlueWhite = Color(0xFFF2F6FF)
 val SurfaceBlueWhiteAlt = Color(0xFFF2F4F8)

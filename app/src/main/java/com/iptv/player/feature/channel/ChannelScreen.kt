@@ -54,7 +54,7 @@ import com.iptv.player.core.designsystem.theme.FavoriteRed
 import com.iptv.player.core.designsystem.theme.IptvRadius
 import com.iptv.player.core.designsystem.theme.IptvSpacing
 import com.iptv.player.core.designsystem.theme.IptvText
-import com.iptv.player.core.designsystem.theme.SurfaceBlueWhite
+import com.iptv.player.core.designsystem.theme.SurfaceMist
 import com.iptv.player.core.designsystem.theme.SurfaceWhite
 import com.iptv.player.core.designsystem.theme.TextPrimary
 import com.iptv.player.core.designsystem.theme.TextSecondary
@@ -67,6 +67,7 @@ import com.iptv.player.ui.components.EmptyState
 import com.iptv.player.ui.components.cardShadow
 import com.iptv.player.ui.components.glassPill
 import com.iptv.player.ui.components.IptvCard
+import com.iptv.player.ui.components.glassPlate
 import com.iptv.player.ui.components.IptvIconButton
 import com.iptv.player.ui.components.IptvPageBackground
 import com.iptv.player.ui.components.IptvTopBar
@@ -300,9 +301,9 @@ private fun ChannelRow(
     onClick: () -> Unit,
     onToggleFavorite: () -> Unit
 ) {
-    IptvCard(onClick = onClick) {
+    IptvCard(onClick = onClick, container = SurfaceMist) {
         Row(
-            modifier = Modifier.padding(start = 13.dp, end = 13.dp, top = 10.dp, bottom = 10.dp),
+            modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 9.dp, bottom = 9.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             ChannelLogo(logoUrl = channel.logoUrl, name = channel.name, size = 44.dp)
@@ -340,8 +341,7 @@ private fun ChannelRow(
             Box(
                 modifier = Modifier
                     .size(34.dp)
-                    .clip(RoundedCornerShape(IptvRadius.tile))
-                    .background(SurfaceBlueWhite)
+                    .glassPlate(RoundedCornerShape(IptvRadius.tile))
                     .clickable(onClick = onToggleFavorite),
                 contentAlignment = Alignment.Center
             ) {
@@ -369,34 +369,44 @@ private val LogoGradients = listOf(
 )
 
 @Composable
-fun ChannelLogo(logoUrl: String?, name: String, size: androidx.compose.ui.unit.Dp = 44.dp) {
-    if (!logoUrl.isNullOrBlank()) {
-        // 有真实台标时用透明底，避免台标图上叠一层渐变背景板
-        Box(
-            modifier = Modifier.size(size),
-            contentAlignment = Alignment.Center
-        ) {
+fun ChannelLogo(
+    logoUrl: String?,
+    name: String,
+    size: androidx.compose.ui.unit.Dp = 46.dp,
+    withPlate: Boolean = true
+) {
+    // 统一放在半透明磨砂玻璃底板上：白/彩色/深色台标都能保留自身边界
+    Box(
+        modifier = Modifier
+            .size(size)
+            .then(if (withPlate) Modifier.glassPlate(RoundedCornerShape(IptvRadius.logo)) else Modifier),
+        contentAlignment = Alignment.Center
+    ) {
+        if (!logoUrl.isNullOrBlank()) {
             AsyncImage(
                 model = logoUrl,
                 contentDescription = name,
                 contentScale = ContentScale.Fit,
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(5.dp)
             )
+        } else {
+            val colors = LogoGradients[(name.hashCode().let { if (it < 0) -it else it }) % LogoGradients.size]
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(4.dp)
+                    .clip(RoundedCornerShape(IptvRadius.tile))
+                    .background(Brush.linearGradient(colors)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = name.take(2),
+                    style = IptvText.chip.copy(fontWeight = FontWeight.ExtraBold),
+                    color = Color.White
+                )
+            }
         }
-        return
-    }
-    val colors = LogoGradients[(name.hashCode().let { if (it < 0) -it else it }) % LogoGradients.size]
-    Box(
-        modifier = Modifier
-            .size(size)
-            .clip(RoundedCornerShape(IptvRadius.logo))
-            .background(Brush.linearGradient(colors)),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = name.take(2),
-            style = IptvText.chip.copy(fontWeight = FontWeight.ExtraBold),
-            color = Color.White
-        )
     }
 }

@@ -127,6 +127,35 @@ fun Modifier.glassPill(shape: Shape = androidx.compose.foundation.shape.CircleSh
         shape = shape
     )
 
+/**
+ * 台标磨砂玻璃底板（Glassmorphism）：半透明白 + 极淡冷色底 + 白色高光细边 + 圆角。
+ * 白/彩色/深色台标叠在其上都有独立边界，不会与卡片底色糊在一起。
+ */
+@Composable
+fun Modifier.glassPlate(
+    shape: Shape = RoundedCornerShape(IptvRadius.logo)
+): Modifier = this
+    .clip(shape)
+    // 极淡冷色底：白色台标也能看出边界
+    .background(
+        Brush.verticalGradient(
+            listOf(Color(0x1A16233B), Color(0x0D16233B))
+        )
+    )
+    // 磨砂白层
+    .background(
+        Brush.verticalGradient(
+            listOf(Color(0x8CFFFFFF), Color(0x4DFFFFFF))
+        )
+    )
+    .border(
+        width = 1.dp,
+        brush = Brush.linearGradient(
+            listOf(Color(0xD9FFFFFF), Color(0x40FFFFFF))
+        ),
+        shape = shape
+    )
+
 /** 卡片轻阴影：0 4px 14px rgba(43,124,255,.08) */
 @Composable
 fun Modifier.cardShadow(shape: Shape = RoundedCornerShape(IptvRadius.card)): Modifier =
@@ -241,6 +270,7 @@ fun IptvCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     shape: Shape = RoundedCornerShape(IptvRadius.card),
+    container: Color = SurfaceWhite,
     content: @Composable () -> Unit
 ) {
     Box(
@@ -248,7 +278,7 @@ fun IptvCard(
             .fillMaxWidth()
             .cardShadow(shape)
             .clip(shape)
-            .background(SurfaceWhite)
+            .background(container)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
     ) {
         content()
