@@ -65,6 +65,9 @@
     <string name="add_url_input">直播源链接</string>
     <string name="add_url_input_hint">https://example.com/playlist.m3u</string>
     <string name="add_parse">解析</string>
+    <string name="add_text_expand">放大编辑</string>
+    <string name="add_text_collapse">缩小</string>
+    <string name="add_text_editor_title">粘贴直播源内容</string>
     <string name="add_parse_result">解析成功：%1$d 个频道，%2$d 个分组</string>
     <string name="add_parse_failed">解析失败：%1$s</string>
     <string name="add_parse_empty">没有解析到任何频道，请检查内容格式</string>

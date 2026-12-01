@@ -13,7 +13,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -21,11 +23,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.TextSnippet
 import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -60,6 +65,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.iptv.player.R
@@ -102,6 +109,8 @@ fun AddSourceScreen(
     }
 
     val context = androidx.compose.ui.platform.LocalContext.current
+    // 粘贴文本是否处于「占满全屏」的放大编辑态
+    var textExpanded by remember { mutableStateOf(false) }
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
@@ -180,7 +189,8 @@ fun AddSourceScreen(
                 ImportTab.TEXT -> TextTab(
                     state = state,
                     onNameChange = viewModel::onNameChange,
-                    onContentChange = viewModel::onContentChange
+                    onContentChange = viewModel::onContentChange,
+                    onExpand = { textExpanded = true }
                 )
 
                 ImportTab.URL -> UrlTab(
@@ -268,6 +278,109 @@ fun AddSourceScreen(
                 .padding(IptvSpacing.lg)
         )
     }
+
+    if (textExpanded) {
+        TextEditorOverlay(
+            value = state.content,
+            onValueChange = viewModel::onContentChange,
+            onCollapse = { textExpanded = false },
+            onParse = {
+                textExpanded = false
+                viewModel.parse()
+            }
+        )
+    }
+}
+
+/**
+ * 粘贴文本的放大编辑浮层：铺满整个屏幕（保留状态栏，不做沉浸式全屏），
+ * 点右上角「缩小」回到常规页面，文本内容与 ViewModel 双向同步，不会丢失。
+ */
+@Composable
+private fun TextEditorOverlay(
+    value: String,
+    onValueChange: (String) -> Unit,
+    onCollapse: () -> Unit,
+    onParse: () -> Unit
+) {
+    Dialog(
+        onDismissRequest = onCollapse,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = true
+        )
+    ) {
+        Surface(modifier = Modifier.fillMaxSize(), color = SurfaceWhite) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .padding(horizontal = IptvSpacing.screenHorizontal, vertical = IptvSpacing.md)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(R.string.add_text_editor_title),
+                        style = IptvText.body15.copy(fontWeight = FontWeight.SemiBold),
+                        color = TextPrimary,
+                        modifier = Modifier.weight(1f)
+                    )
+                    IconButton(onClick = onCollapse) {
+                        Icon(
+                            imageVector = Icons.Filled.FullscreenExit,
+                            contentDescription = stringResource(R.string.add_text_collapse),
+                            tint = TextSecondary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+                OutlinedTextField(
+                    value = value,
+                    onValueChange = onValueChange,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .padding(top = IptvSpacing.sm),
+                    placeholder = {
+                        Text(
+                            text = stringResource(R.string.add_text_input_hint),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    },
+                    shape = RoundedCornerShape(IptvRadius.cardTight),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = SurfaceWhite,
+                        unfocusedContainerColor = SurfaceWhite,
+                        focusedBorderColor = BrandBlue,
+                        unfocusedBorderColor = DividerLight
+                    )
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = IptvSpacing.md),
+                    horizontalArrangement = Arrangement.spacedBy(IptvSpacing.md)
+                ) {
+                    SecondaryAction(
+                        text = stringResource(R.string.add_text_collapse),
+                        enabled = true,
+                        onClick = onCollapse,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Box(modifier = Modifier.weight(1f)) {
+                        PrimaryButton(
+                            text = stringResource(R.string.add_parse),
+                            onClick = onParse,
+                            enabled = true
+                        )
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -315,7 +428,7 @@ private fun ImportTabItem(
 ) {
     Box(
         modifier = modifier
-            .height(40.dp)
+            .height(36.dp)
             .clip(RoundedCornerShape(IptvRadius.chip))
             .background(
                 if (selected) Brush.linearGradient(listOf(BrandBlueStart, BrandBlueDeep))
@@ -340,7 +453,7 @@ private fun NameField(value: String, onNameChange: (String) -> Unit) {
         onValueChange = onNameChange,
         modifier = Modifier
             .fillMaxWidth()
-            .height(50.dp),
+            .height(46.dp),
         placeholder = { Text(stringResource(R.string.add_source_name), style = IptvText.body15, color = TextTertiary) },
         singleLine = true,
         shape = RoundedCornerShape(IptvRadius.cardTight),
@@ -371,13 +484,13 @@ private fun FileTab(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 22.dp, vertical = 26.dp),
+                    .padding(horizontal = 20.dp, vertical = 18.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Box(
                     modifier = Modifier
-                        .size(62.dp)
-                        .clip(RoundedCornerShape(20.dp))
+                        .size(50.dp)
+                        .clip(RoundedCornerShape(16.dp))
                         .background(BrandBlueSoft),
                     contentAlignment = Alignment.Center
                 ) {
@@ -385,13 +498,13 @@ private fun FileTab(
                         imageVector = Icons.Filled.UploadFile,
                         contentDescription = null,
                         tint = BrandBlue,
-                        modifier = Modifier.size(34.dp)
+                        modifier = Modifier.size(28.dp)
                     )
                 }
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(10.dp))
                 Text(
                     text = stringResource(R.string.add_pick_file),
-                    style = IptvText.emptyTitle.copy(fontSize = 18.sp),
+                    style = IptvText.emptyTitle.copy(fontSize = 16.sp),
                     color = TextPrimary
                 )
                 Spacer(modifier = Modifier.height(10.dp))
@@ -420,7 +533,8 @@ private fun FileTab(
 private fun TextTab(
     state: AddSourceUiState,
     onNameChange: (String) -> Unit,
-    onContentChange: (String) -> Unit
+    onContentChange: (String) -> Unit,
+    onExpand: () -> Unit
 ) {
     Column(modifier = Modifier.padding(horizontal = IptvSpacing.screenHorizontal)) {
         NameField(value = state.name, onNameChange = onNameChange)
@@ -430,8 +544,18 @@ private fun TextTab(
             onValueChange = onContentChange,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(220.dp),
+                .height(150.dp),
             label = { Text(stringResource(R.string.add_text_input)) },
+            trailingIcon = {
+                IconButton(onClick = onExpand) {
+                    Icon(
+                        imageVector = Icons.Filled.Fullscreen,
+                        contentDescription = stringResource(R.string.add_text_expand),
+                        tint = BrandBlue,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            },
             placeholder = {
                 Text(
                     text = stringResource(R.string.add_text_input_hint),
