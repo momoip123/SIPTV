@@ -28,10 +28,10 @@ object IptvSpacing {
     val screenHorizontal: Dp = 16.dp
 
     /** 内容区底部安全留白：保证最后一张卡片能完整滑出，不被悬浮底栏遮挡 */
-    val contentBottomInset: Dp = 110.dp
+    val contentBottomInset: Dp = 104.dp
 
     /** 标题与下方内容的间距（规范 20–24dp） */
-    val titleGap: Dp = 20.dp
+    val titleGap: Dp = 14.dp
 }
 
 private val LightColors = lightColorScheme(

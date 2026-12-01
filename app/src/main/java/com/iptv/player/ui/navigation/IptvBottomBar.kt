@@ -64,26 +64,26 @@ fun IptvBottomBar(
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 8.dp)
-            .height(86.dp)
+            .padding(start = 14.dp, end = 14.dp, bottom = 14.dp, top = 6.dp)
+            .height(72.dp)
     ) {
         // 胶囊本体
         Box(
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .fillMaxWidth()
-                .padding(end = 72.dp)
-                .height(64.dp)
+                .padding(end = 62.dp)
+                .height(66.dp)
                 .shadow(
-                    elevation = 18.dp,
-                    shape = RoundedCornerShape(28.dp),
-                    ambientColor = Color(0x1F101828),
-                    spotColor = Color(0x1F101828)
+                    elevation = 12.dp,
+                    shape = RoundedCornerShape(IptvRadius.bar),
+                    ambientColor = com.iptv.player.core.designsystem.theme.FloatingShadowColor,
+                    spotColor = com.iptv.player.core.designsystem.theme.FloatingShadowColor
                 )
-                .clip(RoundedCornerShape(28.dp))
+                .clip(RoundedCornerShape(IptvRadius.bar))
                 .background(
                     Brush.verticalGradient(
-                        listOf(Color.White.copy(alpha = 0.92f), Color.White.copy(alpha = 0.74f))
+                        listOf(Color.White.copy(alpha = 0.90f), Color.White.copy(alpha = 0.82f))
                     )
                 )
                 .border(
@@ -91,7 +91,7 @@ fun IptvBottomBar(
                     brush = Brush.verticalGradient(
                         listOf(Color.White.copy(alpha = 0.95f), Color.White.copy(alpha = 0.35f))
                     ),
-                    shape = RoundedCornerShape(28.dp)
+                    shape = RoundedCornerShape(IptvRadius.bar)
                 )
                 .padding(horizontal = 6.dp)
         ) {
@@ -142,16 +142,16 @@ fun IptvBottomBar(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .scale(scale)
-                .size(56.dp)
+                .size(52.dp)
                 .shadow(
-                    elevation = 16.dp,
+                    elevation = 10.dp,
                     shape = CircleShape,
-                    ambientColor = Color(0x552B8CFF),
-                    spotColor = Color(0x552B8CFF)
+                    ambientColor = com.iptv.player.core.designsystem.theme.FloatingShadowColor,
+                    spotColor = com.iptv.player.core.designsystem.theme.FloatingShadowColor
                 )
                 .clip(CircleShape)
-                .background(Brush.linearGradient(listOf(BrandBlueStart, BrandBlue)))
-                .border(1.dp, Color.White.copy(alpha = 0.55f), CircleShape)
+                .background(Brush.linearGradient(listOf(BrandBlueStart, com.iptv.player.core.designsystem.theme.BrandBlueDeep)))
+                
                 .clickable(interactionSource = interaction, indication = null) {
                     onSelect(Routes.ADD)
                 },
@@ -161,7 +161,7 @@ fun IptvBottomBar(
                 imageVector = Icons.Filled.Add,
                 contentDescription = stringResource(R.string.nav_add),
                 tint = Color.White,
-                modifier = Modifier.size(24.dp)
+                modifier = Modifier.size(26.dp)
             )
         }
     }
@@ -175,12 +175,12 @@ private fun NavItem(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    val tint = if (selected) BrandBlue else TextSecondary
+    val tint = if (selected) BrandBlue else com.iptv.player.core.designsystem.theme.TextTertiary
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(18.dp))
             .clickable(onClick = onClick)
-            .padding(vertical = 8.dp),
+            .padding(vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -188,7 +188,7 @@ private fun NavItem(
             imageVector = icon,
             contentDescription = label,
             tint = tint,
-            modifier = Modifier.size(21.dp)
+            modifier = Modifier.size(22.dp)
         )
         Spacer(modifier = Modifier.height(3.dp))
         Text(

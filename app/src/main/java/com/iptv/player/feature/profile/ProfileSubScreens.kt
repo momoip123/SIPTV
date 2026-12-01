@@ -35,6 +35,7 @@ import com.iptv.player.R
 import com.iptv.player.core.designsystem.theme.IptvSpacing
 import com.iptv.player.core.designsystem.theme.IptvText
 import com.iptv.player.core.designsystem.theme.TextPrimary
+import com.iptv.player.core.designsystem.theme.TextTertiary
 import com.iptv.player.di.AppViewModels
 import com.iptv.player.domain.model.FavoriteItem
 import com.iptv.player.domain.model.PlaybackRecord
@@ -42,6 +43,7 @@ import com.iptv.player.feature.channel.ChannelLogo
 import com.iptv.player.ui.components.EmptyState
 import com.iptv.player.ui.components.IptvCard
 import com.iptv.player.ui.components.IptvTopBar
+import com.iptv.player.ui.components.iptvPageGradient
 import com.iptv.player.ui.components.TimeFormat
 import androidx.compose.ui.platform.LocalContext
 
@@ -56,6 +58,7 @@ fun FavoritesScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .iptvPageGradient()
     ) {
         IptvTopBar(
             title = stringResource(R.string.profile_favorites),
@@ -67,7 +70,7 @@ fun FavoritesScreen(
             EmptyState(
                 icon = Icons.Filled.Favorite,
                 title = stringResource(R.string.profile_favorites_empty),
-                description = stringResource(R.string.channel_empty_desc),
+                description = stringResource(R.string.profile_favorites_empty_desc),
                 modifier = Modifier.weight(1f)
             )
         } else {
@@ -78,7 +81,7 @@ fun FavoritesScreen(
                     top = IptvSpacing.md,
                     bottom = IptvSpacing.contentBottomInset
                 ),
-                verticalArrangement = Arrangement.spacedBy(IptvSpacing.sm)
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 items(favorites, key = { it.channelId }) { item ->
                     FavoriteRow(item = item, onClick = {
@@ -95,7 +98,7 @@ private fun FavoriteRow(item: FavoriteItem, onClick: () -> Unit) {
     val channel = item.channel ?: return
     IptvCard(onClick = onClick) {
         Row(
-            modifier = Modifier.padding(IptvSpacing.lg),
+            modifier = Modifier.padding(start = 13.dp, end = 13.dp, top = 10.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             ChannelLogo(logoUrl = channel.logoUrl, name = channel.name, size = 44.dp)
@@ -110,8 +113,8 @@ private fun FavoriteRow(item: FavoriteItem, onClick: () -> Unit) {
                 )
                 Text(
                     text = channel.groupName ?: channel.sourceName,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = IptvText.caption,
+                    color = TextTertiary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -132,6 +135,7 @@ fun HistoryScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .iptvPageGradient()
     ) {
         IptvTopBar(
             title = stringResource(R.string.profile_history),
@@ -165,7 +169,7 @@ fun HistoryScreen(
                     top = IptvSpacing.md,
                     bottom = IptvSpacing.contentBottomInset
                 ),
-                verticalArrangement = Arrangement.spacedBy(IptvSpacing.sm)
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 items(history, key = { it.id }) { record ->
                     HistoryRow(
@@ -183,7 +187,7 @@ fun HistoryScreen(
 private fun HistoryRow(record: PlaybackRecord, lastWatchedLabel: String, onClick: () -> Unit) {
     IptvCard(onClick = onClick) {
         Row(
-            modifier = Modifier.padding(IptvSpacing.lg),
+            modifier = Modifier.padding(start = 13.dp, end = 13.dp, top = 10.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             ChannelLogo(logoUrl = record.channelLogo, name = record.channelName, size = 44.dp)

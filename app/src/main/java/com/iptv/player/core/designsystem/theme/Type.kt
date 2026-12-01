@@ -7,72 +7,73 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
 /**
- * 字阶规范（统一，不允许页面私自写死字号）：
- * - 页面大标题 26sp 加粗
- * - 频道页品牌标题 24sp 加粗，副标题 13sp 灰
- * - 分组标题 / 卡片标题 17sp 加粗
- * - 列表正文 15–16sp，副信息 13sp
- * - 底部导航文字 11sp 加粗
+ * 字阶（对齐参考截图）：
+ * - 页面标题 24sp / ExtraBold
+ * - 分组标题 16sp / ExtraBold
+ * - 卡片主标题 15sp / Bold，副信息 12sp / #9AA8C4
+ * - 正文 14–15sp，胶囊 13sp / SemiBold
+ * - 底部导航 11sp / Medium
  */
 object IptvText {
-    /** 页面大标题：26sp / Bold */
+    /** 页面大标题：24sp / ExtraBold */
     val pageTitle = TextStyle(
         fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Bold,
-        fontSize = 26.sp,
-        lineHeight = 32.sp
-    )
-
-    /** 频道页品牌标题：24sp / Bold */
-    val brandTitle = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Bold,
+        fontWeight = FontWeight.ExtraBold,
         fontSize = 24.sp,
-        lineHeight = 30.sp
+        lineHeight = 30.sp,
+        letterSpacing = 0.5.sp
     )
 
-    /** 副标题：13sp / 灰 */
+    /** 频道页品牌标题：24sp / ExtraBold */
+    val brandTitle = pageTitle
+
+    /** 页面副标题：12sp / #9AA8C4 */
     val subtitle = TextStyle(
         fontFamily = FontFamily.Default,
         fontWeight = FontWeight.Normal,
-        fontSize = 13.sp,
-        lineHeight = 18.sp
+        fontSize = 12.sp,
+        lineHeight = 17.sp
     )
 
-    /** 分组标题 / 卡片标题：17sp / Bold */
+    /** 分组标题：16sp / ExtraBold */
     val sectionTitle = TextStyle(
         fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Bold,
-        fontSize = 17.sp,
-        lineHeight = 24.sp
-    )
-
-    /** 列表正文：16sp */
-    val body16 = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Normal,
+        fontWeight = FontWeight.ExtraBold,
         fontSize = 16.sp,
-        lineHeight = 24.sp
-    )
-
-    /** 列表正文：15sp */
-    val body15 = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Normal,
-        fontSize = 15.sp,
         lineHeight = 22.sp
     )
 
-    /** 副信息 / 提示：13sp */
+    /** 列表正文：15sp */
+    val body16 = TextStyle(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.Normal,
+        fontSize = 15.sp,
+        lineHeight = 21.sp
+    )
+
+    /** 列表正文：14sp */
+    val body15 = TextStyle(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.Normal,
+        fontSize = 14.sp,
+        lineHeight = 20.sp
+    )
+
+    /** 副信息 / 提示：12sp */
     val caption = TextStyle(
         fontFamily = FontFamily.Default,
         fontWeight = FontWeight.Normal,
-        fontSize = 13.sp,
-        lineHeight = 18.sp
+        fontSize = 12.sp,
+        lineHeight = 17.sp
     )
 
-    /** 卡片主标题：17sp / Bold，用于频道名等 */
-    val cardTitle = sectionTitle
+    /** 卡片主标题：15sp / Bold */
+    val cardTitle = TextStyle(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.Bold,
+        fontSize = 15.sp,
+        lineHeight = 20.sp
+    )
 
     /** 按钮文字：16sp / Bold */
     val button = TextStyle(
@@ -82,44 +83,68 @@ object IptvText {
         lineHeight = 20.sp
     )
 
-    /** 筛选胶囊：14sp / SemiBold */
+    /** 胶囊：13sp / SemiBold */
     val chip = TextStyle(
         fontFamily = FontFamily.Default,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 14.sp,
-        lineHeight = 18.sp
+        fontSize = 13.sp,
+        lineHeight = 17.sp
     )
 
-    /** 底部导航文字：11sp / Bold */
+    /** 底部导航文字：11sp / Medium */
     val navLabel = TextStyle(
         fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Bold,
+        fontWeight = FontWeight.Medium,
         fontSize = 11.sp,
         lineHeight = 14.sp
     )
 
-    /** 统计数字：18sp / Bold（主色） */
+    /** 统计数字：19sp / ExtraBold（主色） */
     val statValue = TextStyle(
         fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Bold,
-        fontSize = 18.sp,
-        lineHeight = 22.sp
+        fontWeight = FontWeight.ExtraBold,
+        fontSize = 19.sp,
+        lineHeight = 23.sp
     )
 
-    /** 统计标签：12sp */
+    /** 统计标签：11sp */
     val statLabel = TextStyle(
         fontFamily = FontFamily.Default,
         fontWeight = FontWeight.Normal,
-        fontSize = 12.sp,
-        lineHeight = 16.sp
+        fontSize = 11.sp,
+        lineHeight = 15.sp
     )
 
-    /** 弹窗标题：18sp / Bold */
+    /** 空态标题：20sp / ExtraBold */
+    val emptyTitle = TextStyle(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.ExtraBold,
+        fontSize = 20.sp,
+        lineHeight = 26.sp
+    )
+
+    /** 空态说明：14sp / 行高 1.9 */
+    val emptyDesc = TextStyle(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.Normal,
+        fontSize = 14.sp,
+        lineHeight = 26.sp
+    )
+
+    /** 小标签 / 徽章：11sp / Bold */
+    val badge = TextStyle(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.Bold,
+        fontSize = 11.sp,
+        lineHeight = 15.sp
+    )
+
+    /** 弹窗标题：16sp / Bold */
     val sheetTitle = TextStyle(
         fontFamily = FontFamily.Default,
         fontWeight = FontWeight.Bold,
-        fontSize = 18.sp,
-        lineHeight = 24.sp
+        fontSize = 16.sp,
+        lineHeight = 21.sp
     )
 }
 
@@ -135,6 +160,6 @@ val IptvTypography = Typography(
     bodyMedium = IptvText.body15,
     bodySmall = IptvText.caption,
     labelLarge = IptvText.button,
-    labelMedium = IptvText.caption,
-    labelSmall = IptvText.navLabel
+    labelMedium = IptvText.chip,
+    labelSmall = IptvText.caption
 )

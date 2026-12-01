@@ -53,15 +53,21 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.iptv.player.R
 import com.iptv.player.core.designsystem.theme.IptvRadius
+import com.iptv.player.core.designsystem.theme.BrandBlue
+import com.iptv.player.core.designsystem.theme.BrandBlueSoft
+import com.iptv.player.core.designsystem.theme.ErrorRed
 import com.iptv.player.core.designsystem.theme.IptvSpacing
 import com.iptv.player.core.designsystem.theme.IptvText
 import com.iptv.player.core.designsystem.theme.TextPrimary
+import com.iptv.player.core.designsystem.theme.TextTertiary
 import com.iptv.player.core.media.DecoderCapabilities
 import com.iptv.player.di.AppViewModels
 import com.iptv.player.domain.model.AspectRatioMode
@@ -73,6 +79,7 @@ import com.iptv.player.ui.components.IptvDivider
 import com.iptv.player.ui.components.IptvTopBar
 import com.iptv.player.ui.components.InfoPill
 import com.iptv.player.ui.components.SectionHeader
+import com.iptv.player.ui.components.iptvPageGradient
 import com.iptv.player.ui.components.SettingSwitchRow
 import com.iptv.player.ui.components.SettingValueRow
 import com.iptv.player.ui.components.TimeFormat
@@ -145,6 +152,7 @@ fun ConfigScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .iptvPageGradient()
     ) {
         Column(
             modifier = Modifier
@@ -162,7 +170,7 @@ fun ConfigScreen(
                 onSetDefault = viewModel::setDefaultSource
             )
 
-            Spacer(modifier = Modifier.height(IptvSpacing.xl))
+            Spacer(modifier = Modifier.height(4.dp))
 
             EpgSection(
                 sources = state.epgSources,
@@ -480,47 +488,49 @@ private fun SourceSection(
             IptvCard {
                 Text(
                     text = stringResource(R.string.config_sources_empty),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(IptvSpacing.lg)
+                    style = IptvText.body15,
+                    color = TextTertiary,
+                    modifier = Modifier.padding(13.dp)
                 )
             }
         } else {
             sources.forEach { source ->
-                Spacer(modifier = Modifier.height(IptvSpacing.sm))
-                IptvCard {
-                    Column(modifier = Modifier.padding(IptvSpacing.lg)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                IptvCard(
+                    modifier = Modifier.padding(bottom = 9.dp),
+                    shape = RoundedCornerShape(IptvRadius.cardTight)
+                ) {
+                    Column(modifier = Modifier.padding(start = 13.dp, end = 13.dp, top = 10.dp, bottom = 10.dp)) {
+                        Row(verticalAlignment = Alignment.Top) {
                             Text(
                                 text = source.name,
-                                style = IptvText.sectionTitle,
+                                style = IptvText.cardTitle.copy(fontWeight = FontWeight.ExtraBold),
                                 color = TextPrimary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f)
                             )
+                            Spacer(modifier = Modifier.width(10.dp))
                             if (source.isDefault) {
                                 InfoPill(
                                     text = stringResource(R.string.config_source_default),
                                     highlighted = true
                                 )
-                                Spacer(modifier = Modifier.width(IptvSpacing.xs))
-                            }
-                            if (!source.enabled) {
+                            } else if (!source.enabled) {
                                 InfoPill(text = stringResource(R.string.config_source_disabled))
                             }
                         }
-                        Spacer(modifier = Modifier.height(IptvSpacing.xs))
+                        Spacer(modifier = Modifier.height(3.dp))
                         Text(
                             text = stringResource(R.string.config_source_channels, source.channelCount) +
                                 " · " + stringResource(
                                     R.string.config_source_updated,
                                     TimeFormat.shortDateTime(source.updatedAt)
                                 ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            style = IptvText.badge,
+                            color = TextTertiary,
+                            maxLines = 1
                         )
-                        Spacer(modifier = Modifier.height(IptvSpacing.sm))
+                        Spacer(modifier = Modifier.height(9.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             InfoPill(
                                 text = when (source.type) {
@@ -530,41 +540,44 @@ private fun SourceSection(
                                 }
                             )
                             Spacer(modifier = Modifier.weight(1f))
-                            if (busySourceId == source.id) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(18.dp),
-                                    strokeWidth = 2.dp
-                                )
-                            } else {
-                                IconButton(onClick = { onRefresh(source) }) {
-                                    Icon(
-                                        imageVector = Icons.Filled.Refresh,
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(13.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                if (busySourceId == source.id) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(19.dp),
+                                        strokeWidth = 2.dp,
+                                        color = BrandBlue
+                                    )
+                                } else {
+                                    CompactIconAction(
+                                        icon = Icons.Filled.Refresh,
                                         contentDescription = stringResource(R.string.config_source_refresh),
-                                        tint = MaterialTheme.colorScheme.primary
+                                        tint = BrandBlue,
+                                        onClick = { onRefresh(source) }
                                     )
                                 }
-                            }
-                            if (!source.isDefault) {
-                                IconButton(onClick = { onSetDefault(source) }) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.StarBorder,
+                                if (!source.isDefault) {
+                                    CompactIconAction(
+                                        icon = Icons.Outlined.StarBorder,
                                         contentDescription = stringResource(R.string.config_source_set_default),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                        tint = TextTertiary,
+                                        onClick = { onSetDefault(source) }
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.Filled.Star,
+                                        contentDescription = null,
+                                        tint = BrandBlue,
+                                        modifier = Modifier.size(19.dp)
                                     )
                                 }
-                            } else {
-                                Icon(
-                                    imageVector = Icons.Filled.Star,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.padding(horizontal = IptvSpacing.md)
-                                )
-                            }
-                            IconButton(onClick = { onMore(source) }) {
-                                Icon(
-                                    imageVector = Icons.Filled.MoreVert,
+                                CompactIconAction(
+                                    icon = Icons.Filled.MoreVert,
                                     contentDescription = stringResource(R.string.action_edit),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    tint = TextTertiary,
+                                    onClick = { onMore(source) }
                                 )
                             }
                         }
@@ -572,6 +585,30 @@ private fun SourceSection(
                 }
             }
         }
+    }
+}
+
+/** 19dp 纯图标操作按钮，无额外内边距，贴合截图密度 */
+@Composable
+private fun CompactIconAction(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    contentDescription: String,
+    tint: Color,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(onClick = onClick)
+            .padding(2.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = tint,
+            modifier = Modifier.size(19.dp)
+        )
     }
 }
 
@@ -592,89 +629,90 @@ private fun EpgSection(
             onAction = onAdd
         )
         if (sources.isEmpty()) {
-            IptvCard {
+            IptvCard(shape = RoundedCornerShape(IptvRadius.cardTight)) {
                 Text(
                     text = stringResource(R.string.config_epg_empty),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(IptvSpacing.lg)
+                    style = IptvText.body15,
+                    color = TextTertiary,
+                    modifier = Modifier.padding(13.dp)
                 )
             }
         } else {
             sources.forEach { source ->
-                Spacer(modifier = Modifier.height(IptvSpacing.sm))
-                IptvCard {
-                    Column(modifier = Modifier.padding(IptvSpacing.lg)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Outlined.CloudDownload,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(IptvSpacing.sm))
+                IptvCard(
+                    modifier = Modifier.padding(bottom = 9.dp),
+                    shape = RoundedCornerShape(IptvRadius.cardTight)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(start = 13.dp, end = 13.dp, top = 10.dp, bottom = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        EpgIconTile()
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = source.name,
+                                    style = IptvText.cardTitle.copy(fontWeight = FontWeight.ExtraBold),
+                                    color = TextPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                if (source.isDefault) {
+                                    InfoPill(
+                                        text = stringResource(R.string.config_source_default),
+                                        highlighted = true
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(3.dp))
                             Text(
-                                text = source.name,
-                                style = IptvText.sectionTitle,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f)
+                                text = stringResource(R.string.config_epg_programs, source.programCount) +
+                                    " · " + stringResource(
+                                        R.string.config_epg_updated,
+                                        TimeFormat.shortDateTime(source.updatedAt)
+                                    ),
+                                style = IptvText.badge,
+                                color = TextTertiary,
+                                maxLines = 1
                             )
-                            if (source.isDefault) {
-                                InfoPill(
-                                    text = stringResource(R.string.config_source_default),
-                                    highlighted = true
-                                )
-                            }
-                        }
-                        Spacer(modifier = Modifier.height(IptvSpacing.xs))
-                        Text(
-                            text = stringResource(R.string.config_epg_programs, source.programCount) +
-                                " · " + stringResource(
-                                    R.string.config_epg_updated,
-                                    TimeFormat.shortDateTime(source.updatedAt)
-                                ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(modifier = Modifier.height(IptvSpacing.sm))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (busyEpgId == source.id) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(18.dp),
-                                    strokeWidth = 2.dp
-                                )
-                            } else {
-                                IconButton(onClick = { onRefresh(source) }) {
-                                    Icon(
-                                        imageVector = Icons.Filled.Refresh,
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(13.dp)) {
+                                if (busyEpgId == source.id) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(19.dp),
+                                        strokeWidth = 2.dp,
+                                        color = BrandBlue
+                                    )
+                                } else {
+                                    CompactIconAction(
+                                        icon = Icons.Filled.Refresh,
                                         contentDescription = stringResource(R.string.config_epg_update),
-                                        tint = MaterialTheme.colorScheme.primary
+                                        tint = BrandBlue,
+                                        onClick = { onRefresh(source) }
                                     )
                                 }
-                            }
-                            IconButton(onClick = { onEdit(source) }) {
-                                Icon(
-                                    imageVector = Icons.Filled.Edit,
+                                CompactIconAction(
+                                    icon = Icons.Filled.Edit,
                                     contentDescription = stringResource(R.string.action_edit),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    tint = TextTertiary,
+                                    onClick = { onEdit(source) }
                                 )
-                            }
-                            Spacer(modifier = Modifier.weight(1f))
-                            if (!source.isDefault) {
-                                IconButton(onClick = { onSetDefault(source) }) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.StarBorder,
+                                if (!source.isDefault) {
+                                    CompactIconAction(
+                                        icon = Icons.Outlined.StarBorder,
                                         contentDescription = stringResource(R.string.config_epg_set_default),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                        tint = TextTertiary,
+                                        onClick = { onSetDefault(source) }
                                     )
                                 }
-                            }
-                            IconButton(onClick = { onDelete(source) }) {
-                                Icon(
-                                    imageVector = Icons.Filled.Delete,
+                                CompactIconAction(
+                                    icon = Icons.Filled.Delete,
                                     contentDescription = stringResource(R.string.action_delete),
-                                    tint = MaterialTheme.colorScheme.error
+                                    tint = ErrorRed,
+                                    onClick = { onDelete(source) }
                                 )
                             }
                         }
@@ -682,6 +720,25 @@ private fun EpgSection(
                 }
             }
         }
+    }
+}
+
+/** EPG 卡左侧 33dp 浅蓝图标底 */
+@Composable
+private fun EpgIconTile() {
+    Box(
+        modifier = Modifier
+            .size(33.dp)
+            .clip(RoundedCornerShape(IptvRadius.tile))
+            .background(BrandBlueSoft),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = Icons.Outlined.CloudDownload,
+            contentDescription = null,
+            tint = BrandBlue,
+            modifier = Modifier.size(18.dp)
+        )
     }
 }
 

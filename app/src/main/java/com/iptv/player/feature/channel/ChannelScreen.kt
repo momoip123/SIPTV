@@ -4,9 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -21,7 +18,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -35,9 +31,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -53,27 +46,32 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.iptv.player.R
 import com.iptv.player.core.designsystem.theme.BrandBlue
+import com.iptv.player.core.designsystem.theme.BrandBlueDeep
 import com.iptv.player.core.designsystem.theme.BrandBlueSoft
 import com.iptv.player.core.designsystem.theme.BrandBlueStart
+import com.iptv.player.core.designsystem.theme.FavoriteRed
 import com.iptv.player.core.designsystem.theme.IptvRadius
 import com.iptv.player.core.designsystem.theme.IptvSpacing
 import com.iptv.player.core.designsystem.theme.IptvText
+import com.iptv.player.core.designsystem.theme.SurfaceBlueWhite
 import com.iptv.player.core.designsystem.theme.SurfaceWhite
 import com.iptv.player.core.designsystem.theme.TextPrimary
 import com.iptv.player.core.designsystem.theme.TextSecondary
+import com.iptv.player.core.designsystem.theme.TextTertiary
 import com.iptv.player.di.AppViewModels
 import com.iptv.player.domain.model.Channel
 import com.iptv.player.domain.model.LiveSource
 import com.iptv.player.ui.components.EmptyState
-import com.iptv.player.ui.components.IptvCard
-import com.iptv.player.ui.components.SearchInput
 import com.iptv.player.ui.components.cardShadow
-import com.iptv.player.ui.components.glass
+import com.iptv.player.ui.components.IptvCard
+import com.iptv.player.ui.components.IptvIconButton
+import com.iptv.player.ui.components.IptvPageBackground
+import com.iptv.player.ui.components.IptvTopBar
+import com.iptv.player.ui.components.SearchInput
 
 /**
- * 频道列表页（极简风格）：
- * 只有「毛玻璃标题栏 + 筛选胶囊行 + 频道卡片列表」三段，
- * 不包含任何线路 / 节目源切换类 UI。
+ * 频道列表页：页头（IPTV Player / 直播频道 + 搜索、设置白色图标按钮）
+ * + 节目源胶囊行 + 分组标签行 + 高密度频道卡片列表。
  */
 @Composable
 fun ChannelScreen(
@@ -83,166 +81,104 @@ fun ChannelScreen(
     viewModel: ChannelViewModel = viewModel(factory = AppViewModels.channel)
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    var selectedGroup by remember { mutableStateOf<String?>(null) }
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        GlassHeader(
-            query = state.query,
-            searchActive = state.searchActive,
-            onQueryChange = viewModel::onQueryChange,
-            onToggleSearch = viewModel::toggleSearch,
-            onOpenConfig = onOpenConfig
-        )
-
-        if (state.searchActive) {
-            SearchInput(
-                value = state.query,
-                onValueChange = viewModel::onQueryChange,
-                placeholder = stringResource(R.string.channel_search_hint),
-                modifier = Modifier.padding(
-                    start = IptvSpacing.screenHorizontal,
-                    end = IptvSpacing.screenHorizontal,
-                    bottom = IptvSpacing.sm
-                )
-            )
-        }
-
-        if (!state.hasSources && !state.isLoading) {
-            EmptyState(
-                icon = Icons.Outlined.LiveTv,
-                title = stringResource(R.string.channel_empty_title),
-                description = stringResource(R.string.channel_empty_desc),
-                actionLabel = stringResource(R.string.channel_empty_add),
-                onAction = onAddSource,
-                modifier = Modifier.weight(1f)
-            )
-            return@Column
-        }
-
-        if (state.sources.size > 1) {
-            SourceRow(
-                sources = state.sources,
-                selectedId = state.selectedSource?.id,
-                onSelect = { id ->
-                    // 切换源后回到「全部」，避免停留在新源里不存在的分组
-                    selectedGroup = null
-                    viewModel.onGroupSelect(null)
-                    viewModel.onSourceSelect(id)
-                }
-            )
-        }
-
-        FilterPillRow(
-            groups = state.groups,
-            selected = selectedGroup,
-            onSelect = {
-                selectedGroup = it
-                viewModel.onGroupSelect(it)
-            }
-        )
-
-        val list = state.visibleChannels
-
-        if (list.isEmpty()) {
-            EmptyState(
-                icon = Icons.Outlined.LiveTv,
-                title = stringResource(R.string.channel_no_result),
-                description = stringResource(R.string.channel_search_hint),
-                modifier = Modifier.weight(1f)
-            )
-        } else {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-                contentPadding = PaddingValues(
-                    start = IptvSpacing.screenHorizontal,
-                    end = IptvSpacing.screenHorizontal,
-                    top = IptvSpacing.md,
-                    bottom = IptvSpacing.contentBottomInset
-                ),
-                verticalArrangement = Arrangement.spacedBy(IptvSpacing.md)
-            ) {
-                items(list, key = { it.id }) { channel ->
-                    ChannelRow(
-                        channel = channel,
-                        onClick = { onPlayChannel(channel.id, channel.sourceId) },
-                        onToggleFavorite = { viewModel.toggleFavorite(channel.id) }
+    IptvPageBackground {
+        Column(modifier = Modifier.fillMaxSize()) {
+            IptvTopBar(
+                title = stringResource(R.string.app_brand),
+                subtitle = stringResource(R.string.channel_title),
+                actions = {
+                    IptvIconButton(
+                        icon = if (state.searchActive) Icons.Filled.Close else Icons.Filled.Search,
+                        contentDescription = stringResource(R.string.action_search),
+                        onClick = viewModel::toggleSearch
+                    )
+                    IptvIconButton(
+                        icon = Icons.Outlined.Settings,
+                        contentDescription = stringResource(R.string.profile_appearance),
+                        onClick = onOpenConfig
                     )
                 }
+            )
+
+            if (state.searchActive) {
+                SearchInput(
+                    value = state.query,
+                    onValueChange = viewModel::onQueryChange,
+                    placeholder = stringResource(R.string.channel_search_hint),
+                    modifier = Modifier.padding(
+                        start = IptvSpacing.screenHorizontal,
+                        end = IptvSpacing.screenHorizontal,
+                        bottom = 10.dp
+                    )
+                )
+            }
+
+            if (!state.hasSources && !state.isLoading) {
+                EmptyState(
+                    icon = Icons.Outlined.LiveTv,
+                    title = stringResource(R.string.channel_empty_title),
+                    description = stringResource(R.string.channel_empty_desc),
+                    actionLabel = stringResource(R.string.channel_empty_add),
+                    onAction = onAddSource,
+                    modifier = Modifier.weight(1f)
+                )
+                return@Column
+            }
+
+            if (state.sources.isNotEmpty()) {
+                SourceRow(
+                    sources = state.sources,
+                    selectedId = state.selectedSource?.id,
+                    onSelect = { id ->
+                        viewModel.onGroupSelect(null)
+                        viewModel.onSourceSelect(id)
+                    }
+                )
+            }
+
+            GroupRow(
+                groups = state.groups,
+                selected = state.selectedGroup,
+                onSelect = { viewModel.onGroupSelect(it) }
+            )
+
+            val list = state.visibleChannels
+
+            if (list.isEmpty()) {
+                EmptyState(
+                    icon = Icons.Outlined.LiveTv,
+                    title = stringResource(R.string.channel_no_result),
+                    description = stringResource(R.string.channel_search_hint),
+                    modifier = Modifier.weight(1f)
+                )
+            } else {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    contentPadding = PaddingValues(
+                        start = IptvSpacing.screenHorizontal,
+                        end = IptvSpacing.screenHorizontal,
+                        top = 2.dp,
+                        bottom = IptvSpacing.contentBottomInset
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    items(list, key = { it.id }) { channel ->
+                        ChannelRow(
+                            channel = channel,
+                            onClick = { onPlayChannel(channel.id, channel.sourceId) },
+                            onToggleFavorite = { viewModel.toggleFavorite(channel.id) }
+                        )
+                    }
+                }
             }
         }
     }
 }
 
-@Composable
-private fun GlassHeader(
-    query: String,
-    searchActive: Boolean,
-    onQueryChange: (String) -> Unit,
-    onToggleSearch: () -> Unit,
-    onOpenConfig: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .glass(RoundedCornerShape(bottomStart = IptvRadius.lg, bottomEnd = IptvRadius.lg))
-            .windowInsetsPadding(WindowInsets.statusBars)
-            .padding(
-                start = IptvSpacing.screenHorizontal,
-                end = IptvSpacing.screenHorizontal,
-                top = 14.dp,
-                bottom = 12.dp
-            ),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = stringResource(R.string.app_brand),
-                style = IptvText.brandTitle,
-                color = TextPrimary
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = stringResource(R.string.channel_title),
-                style = IptvText.subtitle,
-                color = TextSecondary
-            )
-        }
-        HeaderIconButton(
-            icon = if (searchActive) Icons.Filled.Close else Icons.Filled.Search,
-            contentDescription = stringResource(R.string.action_search),
-            onClick = onToggleSearch
-        )
-        Spacer(modifier = Modifier.width(IptvSpacing.sm))
-        HeaderIconButton(
-            icon = Icons.Outlined.Settings,
-            contentDescription = stringResource(R.string.profile_appearance),
-            onClick = onOpenConfig
-        )
-    }
-}
-
-@Composable
-private fun HeaderIconButton(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    contentDescription: String,
-    onClick: () -> Unit
-) {
-    Box(
-        modifier = Modifier
-            .size(38.dp)
-            .clip(CircleShape)
-            .background(SurfaceWhite)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(imageVector = icon, contentDescription = contentDescription, tint = TextPrimary, modifier = Modifier.size(19.dp))
-    }
-}
-
-/** 筛选胶囊行：选中浅蓝底蓝字，未选中白底灰字 */
-/** 节目源横滑胶囊：在首页直接切换已添加的节目源，切换后列表随之刷新 */
+/** 节目源胶囊：选中为蓝色渐变白字，未选中为白色卡片 */
 @Composable
 private fun SourceRow(
     sources: List<LiveSource>,
@@ -252,17 +188,26 @@ private fun SourceRow(
     LazyRow(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = IptvSpacing.md),
+            .padding(bottom = 10.dp),
         contentPadding = PaddingValues(horizontal = IptvSpacing.screenHorizontal),
-        horizontalArrangement = Arrangement.spacedBy(IptvSpacing.sm)
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         items(sources, key = { it.id }) { source ->
             val isSelected = source.id == selectedId
+            val chipShape = RoundedCornerShape(IptvRadius.chip)
+            val shadow = if (isSelected) Modifier else Modifier.cardShadow(chipShape)
             Row(
                 modifier = Modifier
-                    .height(36.dp)
-                    .clip(RoundedCornerShape(IptvRadius.pill))
-                    .background(if (isSelected) BrandBlueSoft else SurfaceWhite)
+                    .height(38.dp)
+                    .then(shadow)
+                    .clip(chipShape)
+                    .background(
+                        if (isSelected) {
+                            Brush.linearGradient(listOf(BrandBlueStart, BrandBlueDeep))
+                        } else {
+                            Brush.linearGradient(listOf(SurfaceWhite, SurfaceWhite))
+                        }
+                    )
                     .clickable { onSelect(source.id) }
                     .padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -270,26 +215,26 @@ private fun SourceRow(
                 Icon(
                     imageVector = Icons.Outlined.Dns,
                     contentDescription = null,
-                    tint = if (isSelected) BrandBlue else TextSecondary,
-                    modifier = Modifier.size(15.dp)
+                    tint = if (isSelected) Color.White else TextTertiary,
+                    modifier = Modifier.size(16.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = source.name,
                     style = IptvText.chip,
-                    color = if (isSelected) BrandBlue else TextSecondary,
+                    color = if (isSelected) Color.White else TextPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.widthIn(max = 140.dp)
+                    modifier = Modifier.widthIn(max = 150.dp)
                 )
             }
         }
     }
 }
 
-/** 筛选胶囊行：直接使用频道自身携带的分组（M3U group-title / XMLTV），选中浅蓝底蓝字 */
+/** 分组标签行：无底色胶囊，选中为浅蓝底 + 主色字 */
 @Composable
-private fun FilterPillRow(
+private fun GroupRow(
     groups: List<String>,
     selected: String?,
     onSelect: (String?) -> Unit
@@ -297,19 +242,19 @@ private fun FilterPillRow(
     LazyRow(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = IptvSpacing.md, bottom = 6.dp),
+            .padding(bottom = 14.dp),
         contentPadding = PaddingValues(horizontal = IptvSpacing.screenHorizontal),
-        horizontalArrangement = Arrangement.spacedBy(IptvSpacing.sm)
+        horizontalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         item(key = "__all__") {
-            PillChip(
+            GroupChip(
                 text = stringResource(R.string.channel_group_all),
                 selected = selected == null,
                 onClick = { onSelect(null) }
             )
         }
         items(groups, key = { it }) { group ->
-            PillChip(
+            GroupChip(
                 text = group,
                 selected = selected == group,
                 onClick = { onSelect(group) }
@@ -319,14 +264,14 @@ private fun FilterPillRow(
 }
 
 @Composable
-private fun PillChip(text: String, selected: Boolean, onClick: () -> Unit) {
+private fun GroupChip(text: String, selected: Boolean, onClick: () -> Unit) {
     Box(
         modifier = Modifier
-            .height(36.dp)
-            .clip(RoundedCornerShape(IptvRadius.pill))
-            .background(if (selected) BrandBlueSoft else SurfaceWhite)
+            .height(34.dp)
+            .clip(RoundedCornerShape(IptvRadius.chip))
+            .background(if (selected) BrandBlueSoft else Color.Transparent)
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = 12.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
@@ -338,6 +283,7 @@ private fun PillChip(text: String, selected: Boolean, onClick: () -> Unit) {
     }
 }
 
+/** 频道卡片：44dp logo 方块 + 名称 15sp 加粗 + 分组 12sp 浅灰 + 34dp 收藏按钮 */
 @Composable
 private fun ChannelRow(
     channel: Channel,
@@ -346,11 +292,11 @@ private fun ChannelRow(
 ) {
     IptvCard(onClick = onClick) {
         Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
+            modifier = Modifier.padding(start = 13.dp, end = 13.dp, top = 10.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            ChannelLogo(logoUrl = channel.logoUrl, name = channel.name, size = 56.dp)
-            Spacer(modifier = Modifier.width(IptvSpacing.md))
+            ChannelLogo(logoUrl = channel.logoUrl, name = channel.name, size = 44.dp)
+            Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = channel.name,
@@ -359,22 +305,22 @@ private fun ChannelRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(2.dp))
                 val sub = channel.groupName?.takeIf { it.isNotBlank() } ?: channel.sourceName
                 Text(
                     text = sub,
                     style = IptvText.caption,
-                    color = TextSecondary,
+                    color = TextTertiary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            Spacer(modifier = Modifier.width(IptvSpacing.xs))
+            Spacer(modifier = Modifier.width(8.dp))
             Box(
                 modifier = Modifier
-                    .size(36.dp)
-                    .clip(CircleShape)
-                    .background(if (channel.isFavorite) com.iptv.player.core.designsystem.theme.BrandBlueSoft else androidx.compose.ui.graphics.Color(0xFFF2F3F5))
+                    .size(34.dp)
+                    .clip(RoundedCornerShape(IptvRadius.tile))
+                    .background(SurfaceBlueWhite)
                     .clickable(onClick = onToggleFavorite),
                 contentAlignment = Alignment.Center
             ) {
@@ -384,27 +330,37 @@ private fun ChannelRow(
                         if (channel.isFavorite) R.string.channel_favorite_remove
                         else R.string.channel_favorite_add
                     ),
-                    tint = if (channel.isFavorite) BrandBlue else TextSecondary,
-                    modifier = Modifier.size(18.dp)
+                    tint = if (channel.isFavorite) FavoriteRed else TextTertiary,
+                    modifier = Modifier.size(19.dp)
                 )
             }
         }
     }
 }
 
+/** 频道 logo：44dp 圆角 13dp 渐变色块 + 白色两字缩写，有 logo 图时覆盖 */
+private val LogoGradients = listOf(
+    listOf(Color(0xFF3D8DFF), Color(0xFF1E63E6)),
+    listOf(Color(0xFF6A5BFF), Color(0xFF4B3FE0)),
+    listOf(Color(0xFF16B6E0), Color(0xFF0A8FC0)),
+    listOf(Color(0xFF7B3FE4), Color(0xFF5A22C4)),
+    listOf(Color(0xFFA03BF0), Color(0xFF7018C0))
+)
+
 @Composable
-fun ChannelLogo(logoUrl: String?, name: String, size: androidx.compose.ui.unit.Dp = 56.dp) {
+fun ChannelLogo(logoUrl: String?, name: String, size: androidx.compose.ui.unit.Dp = 44.dp) {
+    val colors = LogoGradients[(name.hashCode().let { if (it < 0) -it else it }) % LogoGradients.size]
     Box(
         modifier = Modifier
             .size(size)
-            .clip(RoundedCornerShape(14.dp))
-            .background(BrandBlueSoft),
+            .clip(RoundedCornerShape(IptvRadius.logo))
+            .background(Brush.linearGradient(colors)),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = name.take(2),
-            style = IptvText.chip.copy(fontWeight = FontWeight.Bold),
-            color = BrandBlue
+            style = IptvText.chip.copy(fontWeight = FontWeight.ExtraBold),
+            color = Color.White
         )
         if (!logoUrl.isNullOrBlank()) {
             AsyncImage(

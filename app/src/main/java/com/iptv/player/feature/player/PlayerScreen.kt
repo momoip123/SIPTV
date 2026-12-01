@@ -35,6 +35,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material.icons.filled.HighQuality
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
@@ -71,6 +72,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -86,6 +88,13 @@ import com.iptv.player.core.designsystem.theme.BrandBlue
 import com.iptv.player.core.designsystem.theme.BrandBlueSoft
 import com.iptv.player.core.designsystem.theme.IptvSpacing
 import com.iptv.player.core.designsystem.theme.IptvText
+import com.iptv.player.core.designsystem.theme.PlayerAccent
+import com.iptv.player.core.designsystem.theme.PlayerBg
+import com.iptv.player.core.designsystem.theme.PlayerCard
+import com.iptv.player.core.designsystem.theme.PlayerStageEnd
+import com.iptv.player.core.designsystem.theme.PlayerStageStart
+import com.iptv.player.core.designsystem.theme.PlayerTextPrimary
+import com.iptv.player.core.designsystem.theme.PlayerTextSecondary
 import com.iptv.player.core.designsystem.theme.TextPrimary
 import com.iptv.player.domain.model.AspectRatioMode
 import com.iptv.player.domain.model.EpgProgram
@@ -150,12 +159,25 @@ fun PlayerScreen(
     } else {
         Modifier
             .fillMaxWidth()
+            .padding(horizontal = 16.dp)
             .aspectRatio(16f / 9f)
     }
 
-    Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    Box(modifier = Modifier.fillMaxSize().background(PlayerBg)) {
         Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
-            Box(modifier = stageModifier.background(Color.Black)) {
+            if (!isLandscape) {
+                PlayerDetailHeader(state = state, onBack = onBack, modifier = Modifier.padding(top = 12.dp))
+            }
+            Box(
+                modifier = stageModifier
+                    .then(
+                        if (isLandscape) Modifier
+                        else Modifier.clip(RoundedCornerShape(22.dp))
+                    )
+                    .background(
+                        Brush.linearGradient(listOf(PlayerStageStart, PlayerStageEnd))
+                    )
+            ) {
                 VideoLayer(
                     exoPlayer = exoPlayer,
                     aspectRatioMode = settings.aspectRatioMode,
@@ -249,6 +271,7 @@ fun PlayerScreen(
             }
 
             if (!isLandscape) {
+                Spacer(modifier = Modifier.height(12.dp))
                 ChannelInfoRow(
                     state = state,
                     onShowChannelList = { showChannelList = true },
@@ -612,49 +635,94 @@ private fun ChannelInfoRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface)
-            .padding(horizontal = IptvSpacing.lg, vertical = IptvSpacing.sm),
+            .padding(horizontal = 12.dp)
+            .clip(RoundedCornerShape(IptvRadius.card))
+            .background(PlayerCard)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        ChannelLogo(logoUrl = state.channel?.logoUrl, name = state.channel?.name ?: "", size = 36.dp)
-        Spacer(modifier = Modifier.width(IptvSpacing.sm))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = state.channel?.name ?: stringResource(R.string.player_no_channel),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface,
+                style = IptvText.cardTitle,
+                color = Color.White,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            val sub = state.channel?.groupName ?: state.channel?.sourceName
-            if (!sub.isNullOrBlank()) {
-                Text(
-                    text = sub,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                val meta = buildList {
+                    val sub = state.channel?.groupName ?: state.channel?.sourceName
+                    if (!sub.isNullOrBlank()) add(sub)
+                    add(stringResource(R.string.player_epg_title))
+                }
+                meta.forEach { text ->
+                    Text(
+                        text = text,
+                        style = IptvText.badge,
+                        color = PlayerTextSecondary,
+                        maxLines = 1
+                    )
+                }
             }
         }
         IconButton(onClick = onShowChannelList) {
             Icon(
                 imageVector = Icons.Outlined.LiveTv,
                 contentDescription = stringResource(R.string.player_channel_list),
-                tint = MaterialTheme.colorScheme.primary
+                tint = PlayerAccent
             )
         }
         IconButton(onClick = onShowEpg) {
             Icon(
                 imageVector = Icons.Outlined.MenuBook,
                 contentDescription = stringResource(R.string.player_epg_title),
-                tint = MaterialTheme.colorScheme.primary
+                tint = PlayerAccent
             )
         }
     }
 }
 
-/** 竖屏下半部分：EPG 节目单列表（当前节目高亮并自动定位） */
+/** 播放页顶部：频道名 + 关闭按钮（对齐参考截图） */
+@Composable
+private fun PlayerDetailHeader(
+    state: PlayerUiState,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = state.channel?.name ?: stringResource(R.string.player_no_channel),
+            style = IptvText.sheetTitle.copy(fontSize = 16.sp),
+            color = Color.White,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .clip(RoundedCornerShape(IptvRadius.chip))
+                .background(Color.White.copy(alpha = 0.15f))
+                .clickable(onClick = onBack),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Close,
+                contentDescription = stringResource(R.string.action_close),
+                tint = Color.White,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+    }
+}
+
+/** 竖屏下半部分：EPG 节目单卡（当前节目高亮并自动定位） */
 @Composable
 private fun EpgListPanel(
     state: PlayerUiState,
@@ -669,78 +737,88 @@ private fun EpgListPanel(
         if (index >= 0) listState.scrollToItem((index - 1).coerceAtLeast(0))
     }
 
-    Column(modifier = modifier.fillMaxWidth()) {
-        Row(
+    Column(modifier = modifier.fillMaxWidth().padding(top = 12.dp, bottom = 16.dp)) {
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = IptvSpacing.lg, vertical = IptvSpacing.sm),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(horizontal = 12.dp)
+                .weight(1f)
+                .clip(RoundedCornerShape(IptvRadius.card))
+                .background(PlayerCard)
+                .padding(horizontal = 14.dp, vertical = 12.dp)
         ) {
-            Text(
-                text = stringResource(R.string.player_epg_title),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.weight(1f)
-            )
-            if (state.epgNow != null) {
-                Text(
-                    text = stringResource(R.string.player_epg_now_hint),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-
-        if (state.epgPrograms.isEmpty()) {
-            Column(
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = IptvSpacing.xl, vertical = IptvSpacing.xl),
-                horizontalAlignment = Alignment.CenterHorizontally
+                    .padding(bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    imageVector = Icons.Outlined.MenuBook,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(36.dp)
-                )
-                Spacer(modifier = Modifier.height(IptvSpacing.sm))
                 Text(
-                    text = stringResource(R.string.player_epg_empty_desc),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    text = stringResource(R.string.player_epg_title),
+                    style = IptvText.cardTitle.copy(fontSize = 14.sp),
+                    color = Color.White,
+                    modifier = Modifier.weight(1f)
                 )
-                Spacer(modifier = Modifier.height(IptvSpacing.md))
-                Surface(
-                    modifier = Modifier
-                        .height(38.dp)
-                        .clip(RoundedCornerShape(IptvRadius.sm))
-                        .clickable(onClick = onOpenConfig),
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    shape = RoundedCornerShape(IptvRadius.sm)
-                ) {
-                    Box(
-                        modifier = Modifier.padding(horizontal = IptvSpacing.lg),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = stringResource(R.string.player_go_config),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                    }
+                if (state.epgPrograms.isNotEmpty()) {
+                    Text(
+                        text = stringResource(R.string.action_more),
+                        style = IptvText.badge,
+                        color = PlayerTextSecondary
+                    )
                 }
             }
-        } else {
-            LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
-                items(state.epgPrograms, key = { it.id }) { program ->
-                    EpgListRow(
-                        program = program,
-                        isCurrent = program.id == state.epgNow?.id,
-                        isPast = program.endTime <= System.currentTimeMillis() &&
-                            program.id != state.epgNow?.id,
-                        onClick = { onProgramClick(program) }
+
+            if (state.epgPrograms.isEmpty()) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.MenuBook,
+                        contentDescription = null,
+                        tint = PlayerTextSecondary,
+                        modifier = Modifier.size(34.dp)
                     )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text(
+                        text = stringResource(R.string.player_epg_empty_desc),
+                        style = IptvText.caption,
+                        color = PlayerTextSecondary
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Box(
+                        modifier = Modifier
+                            .height(38.dp)
+                            .clip(RoundedCornerShape(IptvRadius.chip))
+                            .background(BrandBlueSoft)
+                            .clickable(onClick = onOpenConfig),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Box(
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = stringResource(R.string.player_go_config),
+                                style = IptvText.chip,
+                                color = BrandBlue
+                            )
+                        }
+                    }
+                }
+            } else {
+                LazyColumn(state = listState, modifier = Modifier.fillMaxWidth()) {
+                    items(state.epgPrograms, key = { it.id }) { program ->
+                        EpgListRow(
+                            program = program,
+                            isCurrent = program.id == state.epgNow?.id,
+                            isPast = program.endTime <= System.currentTimeMillis() &&
+                                program.id != state.epgNow?.id,
+                            onClick = { onProgramClick(program) }
+                        )
+                    }
                 }
             }
         }
@@ -758,58 +836,34 @@ private fun EpgListRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 60.dp)
             .clickable(onClick = onClick)
-            .background(if (isCurrent) BrandBlueSoft else Color.Transparent)
-            .padding(horizontal = IptvSpacing.lg, vertical = IptvSpacing.sm),
+            .background(if (isCurrent) Color.White.copy(alpha = 0.06f) else Color.Transparent)
+            .padding(vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(modifier = Modifier.width(52.dp)) {
-            Text(
-                text = TimeFormat.shortDateTime(program.startTime).substringAfter(' '),
-                style = IptvText.caption,
-                color = if (isCurrent) BrandBlue
-                else TextPrimary.copy(alpha = alpha)
-            )
-            Text(
-                text = TimeFormat.shortDateTime(program.endTime).substringAfter(' '),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha)
-            )
-        }
-        Spacer(modifier = Modifier.width(IptvSpacing.sm))
+        Text(
+            text = TimeFormat.shortDateTime(program.startTime).substringAfter(' '),
+            style = IptvText.badge,
+            color = PlayerTextSecondary.copy(alpha = alpha),
+            modifier = Modifier.width(52.dp)
+        )
+        Spacer(modifier = Modifier.width(10.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = program.title,
-                style = IptvText.body16,
-                fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Normal,
-                color = if (isCurrent) BrandBlue else TextPrimary.copy(alpha = alpha),
+                style = IptvText.chip.copy(fontSize = 13.sp),
+                fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
+                color = if (isCurrent) Color.White else PlayerTextPrimary.copy(alpha = alpha),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            program.description?.takeIf { it.isNotBlank() }?.let { desc ->
-                Text(
-                    text = desc,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
         }
         if (isCurrent) {
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(IptvRadius.pill))
-                    .background(BrandBlue)
-                    .padding(horizontal = 8.dp, vertical = 3.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.player_epg_now),
-                    style = IptvText.statLabel,
-                    color = Color.White
-                )
-            }
+            Text(
+                text = stringResource(R.string.player_epg_now),
+                style = IptvText.badge,
+                color = PlayerAccent
+            )
         }
     }
 }
