@@ -112,6 +112,13 @@
     <string name="config_source_refresh_failed">刷新失败：%1$s</string>
     <string name="config_source_refresh_need_url">该源不是网络源，无法刷新，请重新导入</string>
     <string name="config_add_source">添加节目源</string>
+    <string name="config_edit_title">编辑节目源</string>
+    <string name="config_edit_name">名称</string>
+    <string name="config_edit_url">链接</string>
+    <string name="config_edit_content">直播源内容</string>
+    <string name="config_edit_content_hint">留空则保留原有频道内容</string>
+    <string name="config_edit_file_tip">本地上传源的频道内容取自所选文件，更换内容请重新导入</string>
+    <string name="config_source_saved">已保存 %1$s（%2$d 个频道）</string>
     <string name="config_delete_source_title">删除节目源</string>
     <string name="config_delete_source_desc">删除「%1$s」会同时删除其下所有频道、收藏与播放记录，操作不可撤销。</string>
     <string name="config_epg_empty">还没有 EPG 源，点击右上角添加</string>

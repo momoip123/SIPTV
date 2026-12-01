@@ -51,6 +51,20 @@ interface SourceRepository {
         readTimeoutMs: Int = 30_000
     ): ImportResult
 
+    /**
+     * 编辑已导入的节目源：改名称，并按类型可改链接 / 文本内容。
+     * [url] 仅对网络源生效；[content] 为 null 表示沿用原有内容。
+     */
+    suspend fun updateSource(
+        id: Long,
+        name: String,
+        url: String? = null,
+        content: String? = null
+    ): ImportResult
+
+    /** 读取已保存的原始内容（文本导入 / 本地导入 / 网络源下载内容），用于编辑框回显 */
+    suspend fun getSourceContent(id: Long): String?
+
     suspend fun rename(id: Long, name: String)
     suspend fun delete(id: Long)
     suspend fun setDefault(id: Long)

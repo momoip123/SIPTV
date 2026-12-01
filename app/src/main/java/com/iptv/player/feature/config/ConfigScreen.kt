@@ -58,6 +58,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -68,6 +69,7 @@ import com.iptv.player.core.designsystem.theme.BrandBlue
 import com.iptv.player.core.designsystem.theme.BrandBlueDeep
 import com.iptv.player.core.designsystem.theme.BrandBlueSoft
 import com.iptv.player.core.designsystem.theme.BrandBlueStart
+import com.iptv.player.core.designsystem.theme.DividerLight
 import com.iptv.player.core.designsystem.theme.ErrorRed
 import com.iptv.player.core.designsystem.theme.IptvSpacing
 import com.iptv.player.core.designsystem.theme.IptvText
@@ -81,6 +83,7 @@ import com.iptv.player.domain.model.AspectRatioMode
 import com.iptv.player.domain.model.DecoderMode
 import com.iptv.player.domain.model.EpgSource
 import com.iptv.player.domain.model.LiveSource
+import com.iptv.player.domain.model.SourceType
 import com.iptv.player.ui.components.AddSourceTypeDialog
 import com.iptv.player.ui.components.IptvCard
 import com.iptv.player.ui.components.cardShadow
@@ -130,7 +133,7 @@ fun ConfigScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
-    var renameTarget by remember { mutableStateOf<LiveSource?>(null) }
+    var editTarget by remember { mutableStateOf<LiveSource?>(null) }
     var sourceActions by remember { mutableStateOf<LiveSource?>(null) }
     var deleteSourceTarget by remember { mutableStateOf<LiveSource?>(null) }
     var assignEpgTarget by remember { mutableStateOf<LiveSource?>(null) }
@@ -170,6 +173,9 @@ fun ConfigScreen(
                     R.string.config_source_refresh_failed, event.reason
                 )
                 is ConfigEvent.SourceDeleted -> context.getString(R.string.config_delete_source_title)
+                is ConfigEvent.SourceUpdated -> context.getString(
+                    R.string.config_source_saved, event.name, event.channels
+                )
             }
             scope.launch { snackbarHostState.showSnackbar(message) }
         }
@@ -245,7 +251,7 @@ fun ConfigScreen(
                 Column {
                     DialogAction(stringResource(R.string.action_edit)) {
                         sourceActions = null
-                        renameTarget = source
+                        editTarget = source
                     }
                     DialogAction(stringResource(R.string.config_source_set_default)) {
                         viewModel.setDefaultSource(source)
@@ -283,28 +289,76 @@ fun ConfigScreen(
         )
     }
 
-    renameTarget?.let { source ->
-        var text by remember(source.id) { mutableStateOf(source.name) }
+    editTarget?.let { source ->
+        var name by remember(source.id) { mutableStateOf(source.name) }
+        var url by remember(source.id) { mutableStateOf(source.url.orEmpty()) }
+        var content by remember(source.id) { mutableStateOf("") }
+        val isUrl = source.type == SourceType.URL
+        val isText = source.type == SourceType.TEXT
+
+        // 文本源：打开时回显已保存的原始内容
+        if (isText) {
+            LaunchedEffect(source.id) {
+                viewModel.loadSourceContent(source) { raw ->
+                    if (content.isBlank()) content = raw.orEmpty()
+                }
+            }
+        }
+
         AlertDialog(
-            onDismissRequest = { renameTarget = null },
-            title = { Text(stringResource(R.string.action_edit)) },
+            onDismissRequest = { editTarget = null },
+            title = { Text(stringResource(R.string.config_edit_title)) },
             text = {
-                OutlinedTextField(
-                    value = text,
-                    onValueChange = { text = it },
-                    singleLine = true,
-                    label = { Text(stringResource(R.string.add_source_name)) },
-                    shape = RoundedCornerShape(IptvRadius.sm)
-                )
+                Column {
+                    SourceField(
+                        title = stringResource(R.string.config_edit_name),
+                        value = name,
+                        onValueChange = { name = it },
+                        placeholder = stringResource(R.string.add_source_name_hint)
+                    )
+                    if (isUrl) {
+                        Spacer(modifier = Modifier.height(IptvSpacing.md))
+                        SourceField(
+                            title = stringResource(R.string.config_edit_url),
+                            value = url,
+                            onValueChange = { url = it },
+                            placeholder = stringResource(R.string.add_url_input_hint)
+                        )
+                    }
+                    if (isText) {
+                        Spacer(modifier = Modifier.height(IptvSpacing.md))
+                        SourceField(
+                            title = stringResource(R.string.config_edit_content),
+                            value = content,
+                            onValueChange = { content = it },
+                            placeholder = stringResource(R.string.config_edit_content_hint),
+                            singleLine = false,
+                            height = 150.dp
+                        )
+                    }
+                    if (!isUrl && !isText) {
+                        Spacer(modifier = Modifier.height(IptvSpacing.sm))
+                        Text(
+                            text = stringResource(R.string.config_edit_file_tip),
+                            style = IptvText.caption,
+                            color = TextTertiary
+                        )
+                    }
+                }
             },
             confirmButton = {
                 TextButton(onClick = {
-                    viewModel.renameSource(source, text)
-                    renameTarget = null
+                    viewModel.updateSource(
+                        source = source,
+                        name = name,
+                        url = if (isUrl) url else null,
+                        content = if (isText) content.ifBlank { null } else null
+                    )
+                    editTarget = null
                 }) { Text(stringResource(R.string.action_save)) }
             },
             dismissButton = {
-                TextButton(onClick = { renameTarget = null }) {
+                TextButton(onClick = { editTarget = null }) {
                     Text(stringResource(R.string.action_cancel))
                 }
             }
@@ -558,6 +612,42 @@ private fun ConfigSectionItem(
             style = IptvText.body15.copy(fontWeight = FontWeight.SemiBold),
             color = if (selected) Color.White else TextSecondary,
             maxLines = 1
+        )
+    }
+}
+
+/** 配置页编辑字段：小标题在上、输入框在下 */
+@Composable
+private fun SourceField(
+    title: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    singleLine: Boolean = true,
+    height: Dp = 46.dp
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = title,
+            style = IptvText.caption.copy(fontWeight = FontWeight.SemiBold),
+            color = TextSecondary
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(height),
+            placeholder = { Text(placeholder, style = IptvText.body15, color = TextTertiary) },
+            singleLine = singleLine,
+            shape = RoundedCornerShape(IptvRadius.cardTight),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = SurfaceWhite,
+                unfocusedContainerColor = SurfaceWhite,
+                focusedBorderColor = BrandBlue,
+                unfocusedBorderColor = DividerLight
+            )
         )
     }
 }

@@ -40,6 +40,7 @@ sealed interface ConfigEvent {
     data object Duplicate : ConfigEvent
     data class Failure(val reason: String) : ConfigEvent
     data class SourceDeleted(val name: String) : ConfigEvent
+    data class SourceUpdated(val name: String, val channels: Int) : ConfigEvent
 }
 
 class ConfigViewModel(
@@ -97,6 +98,27 @@ class ConfigViewModel(
                 }
             }
             busy.value = busy.value.copy(sourceId = null)
+        }
+    }
+
+    /** 编辑已导入的节目源：名称必填，链接/内容按类型可选（为 null 表示沿用原内容） */
+    fun updateSource(source: LiveSource, name: String, url: String?, content: String?) {
+        viewModelScope.launch {
+            busy.value = busy.value.copy(sourceId = source.id)
+            when (val result = sourceRepository.updateSource(source.id, name, url, content)) {
+                is ImportResult.Success ->
+                    _events.emit(ConfigEvent.SourceUpdated(name.trim(), result.channelCount))
+                is ImportResult.Duplicate -> _events.emit(ConfigEvent.Duplicate)
+                is ImportResult.Failure -> _events.emit(ConfigEvent.Failure(result.message))
+            }
+            busy.value = busy.value.copy(sourceId = null)
+        }
+    }
+
+    /** 编辑框打开前读取原始内容，用于文本源回显 */
+    fun loadSourceContent(source: LiveSource, onLoaded: (String?) -> Unit) {
+        viewModelScope.launch {
+            onLoaded(sourceRepository.getSourceContent(source.id))
         }
     }
 

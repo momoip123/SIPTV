@@ -312,6 +312,95 @@ class SourceRepositoryImpl(
         }.getOrElse { e -> ImportResult.Failure(e.message ?: "刷新失败") }
     }
 
+    override suspend fun getSourceContent(id: Long): String? = sourceDao.getById(id)?.content
+
+    override suspend fun updateSource(
+        id: Long,
+        name: String,
+        url: String?,
+        content: String?
+    ): ImportResult {
+        val source = sourceDao.getById(id) ?: return ImportResult.Failure("节目源不存在")
+        val newName = name.trim().ifEmpty { source.name }
+
+        return when (source.type) {
+            SourceType.LOCAL_FILE.name -> runCatching {
+                // 本地文件源内容来自所选文件，这里只允许改名称
+                sourceDao.update(source.copy(name = newName, updatedAt = System.currentTimeMillis()))
+                ImportResult.Success(id, channelDao.countBySource(id), groupDao.getBySource(id).size)
+            }.getOrElse { ImportResult.Failure(it.message ?: "保存失败") }
+
+            SourceType.TEXT.name -> {
+                val payload = content
+                if (payload != null && payload.isBlank()) return ImportResult.Failure("内容为空")
+                val raw = payload ?: source.content
+                if (raw.isNullOrBlank()) return ImportResult.Failure("本地内容已丢失，请重新导入")
+                val playlist = try {
+                    parser.parse(raw)
+                } catch (e: ParseException) {
+                    return ImportResult.Failure(e.message ?: "解析失败")
+                }
+                runCatching {
+                    persistPlaylist(id, playlist)
+                    sourceDao.update(
+                        source.copy(
+                            name = newName,
+                            content = raw,
+                            updatedAt = System.currentTimeMillis()
+                        )
+                    )
+                    ImportResult.Success(
+                        id,
+                        channelDao.countBySource(id),
+                        playlist.groups.size
+                    )
+                }.getOrElse { ImportResult.Failure(it.message ?: "保存失败") }
+            }
+
+            SourceType.URL.name -> {
+                val targetUrl = (url ?: source.url)?.trim().orEmpty()
+                if (targetUrl.isEmpty()) return ImportResult.Failure("链接不能为空")
+                if (!targetUrl.startsWith("http://", true) && !targetUrl.startsWith("https://", true)) {
+                    return ImportResult.Failure("链接必须以 http:// 或 https:// 开头")
+                }
+                if (targetUrl != source.url && sourceDao.findByUrl(targetUrl) != null) {
+                    return ImportResult.Duplicate
+                }
+                // 链接没变且已有内容时直接复用，不重复下载
+                val raw = if (targetUrl == source.url) source.content else null
+                val downloaded = raw ?: try {
+                    downloader.downloadText(targetUrl)
+                } catch (e: SourceDownloader.DownloadException) {
+                    val message = if (e.message == "timeout") "请求超时，请检查网络或链接" else (e.message ?: "下载失败")
+                    return ImportResult.Failure(message)
+                }
+                val playlist = try {
+                    parser.parse(downloaded)
+                } catch (e: ParseException) {
+                    return ImportResult.Failure(e.message ?: "解析失败")
+                }
+                runCatching {
+                    persistPlaylist(id, playlist)
+                    sourceDao.update(
+                        source.copy(
+                            name = newName,
+                            url = targetUrl,
+                            content = downloaded,
+                            updatedAt = System.currentTimeMillis()
+                        )
+                    )
+                    ImportResult.Success(
+                        id,
+                        channelDao.countBySource(id),
+                        playlist.groups.size
+                    )
+                }.getOrElse { ImportResult.Failure(it.message ?: "保存失败") }
+            }
+
+            else -> ImportResult.Failure("不支持的节目源类型")
+        }
+    }
+
     override suspend fun rename(id: Long, name: String) {
         if (name.isBlank()) return
         sourceDao.rename(id, name.trim())
