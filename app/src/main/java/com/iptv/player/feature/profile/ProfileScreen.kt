@@ -78,6 +78,8 @@ import com.iptv.player.core.designsystem.theme.TextPrimary
 import com.iptv.player.core.designsystem.theme.TextTertiary
 import com.iptv.player.core.designsystem.theme.TextSecondary
 import com.iptv.player.core.util.AppLanguage
+import com.iptv.player.core.util.LocaleStore
+import com.iptv.player.core.util.findActivity
 import com.iptv.player.di.AppViewModels
 import com.iptv.player.domain.model.ThemeModeOption
 import com.iptv.player.ui.components.IptvCard
@@ -210,10 +212,10 @@ fun ProfileScreen(
                             text = label,
                             selected = state.preferences.appLanguage == tag,
                             onClick = {
-                                // 只在用户主动选择时应用一次系统级 per-app 语言，
-                                // 避免在 Compose 里反复 apply 触发 Activity 反复重建（界面闪烁）
-                                AppLanguage.apply(context, tag)
+                                // 写入本地语言并重建界面，让整站文案立刻切换
+                                LocaleStore.write(context, tag)
                                 viewModel.setLanguage(tag)
+                                context.findActivity()?.recreate()
                                 showLanguagePicker = false
                             }
                         )

@@ -11,6 +11,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.iptv.player.core.designsystem.theme.IptvTheme
 import com.iptv.player.core.designsystem.theme.ThemeMode
+import com.iptv.player.core.util.LocaleStore
+import com.iptv.player.core.util.wrapLocale
 import com.iptv.player.domain.model.AppPreferences
 import com.iptv.player.domain.model.ThemeModeOption
 import com.iptv.player.ui.navigation.MainScreen
@@ -23,6 +25,11 @@ class MainActivity : ComponentActivity() {
     }
 
     private val requestedTab = mutableStateOf<String?>(null)
+
+    override fun attachBaseContext(newBase: android.content.Context) {
+        val tag = LocaleStore.read(newBase)
+        super.attachBaseContext(newBase.wrapLocale(tag))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         requestedTab.value = intent?.getStringExtra(EXTRA_OPEN_TAB)
