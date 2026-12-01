@@ -2,6 +2,7 @@ package com.iptv.player.feature.epg
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.iptv.player.data.matcher.EpgChannelMatcher
 import com.iptv.player.domain.model.Channel
 import com.iptv.player.domain.model.EpgChannel
 import com.iptv.player.domain.model.EpgSource
@@ -109,18 +110,14 @@ class EpgMappingViewModel(
     fun autoMap() {
         val state = uiState.value
         if (state.epgChannels.isEmpty()) return
-        val byId = state.epgChannels.associateBy { it.channelId }
-        val byName = state.epgChannels.associateBy { it.displayName.trim().lowercase() }
+        val candidates = state.epgChannels.map { EpgChannelMatcher.EpgChannelKey(it.channelId, it.displayName) }
         viewModelScope.launch {
             val newOverrides = mutableMapOf<Long, String?>()
             state.channels.forEach { channel ->
-                val tvgId = channel.tvgId
-                val match = (tvgId?.let { byId[it] })
-                    ?: byId[channel.name]
-                    ?: byName[channel.name.trim().lowercase()]
+                val match = EpgChannelMatcher.bestMatch(candidates, channel.name, channel.tvgId, channel.tvgName)
                 if (match != null) {
-                    channelRepository.setEpgChannelId(channel.id, match.channelId)
-                    newOverrides[channel.id] = match.channelId
+                    channelRepository.setEpgChannelId(channel.id, match)
+                    newOverrides[channel.id] = match
                 }
             }
             overrides.value = overrides.value + newOverrides

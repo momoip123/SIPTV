@@ -887,9 +887,23 @@ class PlayerViewModel(
         epgJob?.cancel()
         lastEpgPrograms = emptyList()
         _uiState.value = _uiState.value.copy(epgNow = null, epgUpcoming = emptyList(), epgPrograms = emptyList())
-        val epgChannelId = channel.resolvedEpgChannelId ?: return
         epgJob = viewModelScope.launch {
             val epgSourceId = epgRepository.resolveEpgSourceId(channel.sourceId) ?: return@launch
+            // 兜底匹配：M3U 的 tvg-id 往往为空或与 XMLTV 命名体系不一致，
+            // 这里在播放时按名称再做一次匹配并把结果写回数据库，下次进页面就是直接命中
+            val epgChannelId = epgRepository.ensureMapped(
+                sourceId = channel.sourceId,
+                channelId = channel.id,
+                name = channel.name,
+                tvgId = channel.tvgId,
+                tvgName = channel.tvgName,
+                epgChannelId = channel.epgChannelId
+            ) ?: return@launch
+            channelListCache = channelListCache.map { existing ->
+                if (existing.id == channel.id && existing.epgChannelId == null) {
+                    existing.copy(epgChannelId = epgChannelId)
+                } else existing
+            }
             epgRepository.observePrograms(
                 epgSourceId = epgSourceId,
                 channelId = epgChannelId,

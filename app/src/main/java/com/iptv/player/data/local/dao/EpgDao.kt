@@ -121,4 +121,10 @@ interface EpgProgramDao {
 
     @Query("SELECT DISTINCT channel_id FROM epg_program WHERE epg_source_id = :epgSourceId")
     suspend fun distinctChannelIds(epgSourceId: Long): List<String>
+
+    @Query(
+        "SELECT COUNT(*) FROM epg_program WHERE epg_source_id = :epgSourceId " +
+            "AND channel_id = :channelId AND end_time >= :fromTime"
+    )
+    suspend fun countForChannel(epgSourceId: Long, channelId: String, fromTime: Long): Int
 }

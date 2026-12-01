@@ -5,6 +5,7 @@ import com.iptv.player.data.local.IptvDatabase
 import com.iptv.player.data.local.entity.EpgChannelEntity
 import com.iptv.player.data.local.entity.EpgProgramEntity
 import com.iptv.player.data.local.entity.EpgSourceEntity
+import com.iptv.player.data.matcher.EpgChannelMatcher
 import com.iptv.player.data.network.SourceDownloader
 import com.iptv.player.data.parser.ParsedEpg
 import com.iptv.player.data.parser.XmltvParser
@@ -80,7 +81,7 @@ class EpgRepositoryImpl(
             return@withContext ImportResult.Failure("没有解析到任何频道或节目，请确认是 XMLTV 格式")
         }
 
-        runCatching {
+        val outcome = runCatching {
             db.withTransaction {
                 val isFirst = epgSourceDao.findDefault() == null
                 val id = epgSourceDao.insert(
@@ -93,9 +94,12 @@ class EpgRepositoryImpl(
                 storeParsed(id, parsed)
                 ImportResult.Success(id, parsed.channels.size, parsed.programs.size)
             }
-        }.getOrElse { e ->
+        }
+        val result = outcome.getOrElse { e ->
             ImportResult.Failure(e.message ?: "保存 EPG 失败")
         }
+        if (result is ImportResult.Success) autoMapAllChannels()
+        result
     }
 
     override suspend fun updateSource(id: Long, name: String, url: String) {
@@ -141,12 +145,15 @@ class EpgRepositoryImpl(
             return@withContext ImportResult.Failure("EPG 解析失败：${e.message ?: "格式不受支持"}")
         }
 
-        runCatching {
+        val outcome = runCatching {
             db.withTransaction {
                 storeParsed(id, parsed)
                 ImportResult.Success(id, parsed.channels.size, parsed.programs.size)
             }
-        }.getOrElse { e -> ImportResult.Failure(e.message ?: "更新失败") }
+        }
+        val result = outcome.getOrElse { e -> ImportResult.Failure(e.message ?: "更新失败") }
+        if (result is ImportResult.Success) autoMapAllChannels()
+        result
     }
 
     private fun parseStream(input: InputStream): ParsedEpg = parser.parse(input)
@@ -201,6 +208,66 @@ class EpgRepositoryImpl(
             programs = storedPrograms,
             time = now
         )
+    }
+
+    /** 对全部直播源做一次自动映射（导入/刷新 EPG 后调用，避免用户还要手动去映射页点一遍） */
+    private suspend fun autoMapAllChannels() {
+        liveSourceDao.getAllOnce().forEach { source ->
+            runCatching { autoMapChannels(source.id) }
+        }
+    }
+
+    override suspend fun autoMapChannels(sourceId: Long): Int = withContext(Dispatchers.IO) {
+        val epgSourceId = resolveEpgSourceId(sourceId) ?: return@withContext 0
+        val candidates = epgCandidates(epgSourceId)
+        if (candidates.isEmpty()) return@withContext 0
+        val channels = db.channelDao().getBySource(sourceId)
+        var mapped = 0
+        channels.forEach { channel ->
+            if (!channel.epgChannelId.isNullOrBlank()) return@forEach
+            val match = EpgChannelMatcher.bestMatch(candidates, channel.name, channel.tvgId, channel.tvgName)
+                ?: return@forEach
+            db.channelDao().setEpgChannelId(channel.id, match)
+            mapped++
+        }
+        mapped
+    }
+
+    override suspend fun ensureMapped(
+        sourceId: Long,
+        channelId: Long,
+        name: String,
+        tvgId: String?,
+        tvgName: String?,
+        epgChannelId: String?
+    ): String? = withContext(Dispatchers.IO) {
+        val epgSourceId = resolveEpgSourceId(sourceId) ?: return@withContext null
+        val from = System.currentTimeMillis() - KEEP_PAST_MS
+        val current = epgChannelId?.takeIf { it.isNotBlank() }
+        // 已映射且确实有节目 -> 直接用
+        if (current != null && epgProgramDao.countForChannel(epgSourceId, current, from) > 0) {
+            return@withContext current
+        }
+        val candidates = epgCandidates(epgSourceId)
+        val match = EpgChannelMatcher.bestMatch(candidates, name, tvgId, tvgName)
+        if (match != null) {
+            if (match != current) db.channelDao().setEpgChannelId(channelId, match)
+            return@withContext match
+        }
+        // 匹配不到时保留用户原有映射，交给 UI 去做提示
+        current
+    }
+
+    /**
+     * 候选池：优先只保留真的有节目的 EPG 频道，避免映射到一个空壳频道；
+     * 若整个节目单一条节目都没有（比如只导入了频道列表），则退回全部频道。
+     */
+    private suspend fun epgCandidates(epgSourceId: Long): List<EpgChannelMatcher.EpgChannelKey> {
+        val all = epgChannelDao.getBySource(epgSourceId)
+        if (all.isEmpty()) return emptyList()
+        val withPrograms = epgProgramDao.distinctChannelIds(epgSourceId).toSet()
+        val pool = if (withPrograms.isEmpty()) all else all.filter { it.channelId in withPrograms }
+        return pool.map { EpgChannelMatcher.EpgChannelKey(it.channelId, it.displayName) }
     }
 
     override suspend fun programsForChannel(

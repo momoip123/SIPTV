@@ -20,6 +20,9 @@ interface LiveSourceDao {
     @Query("SELECT * FROM live_source WHERE id = :id")
     suspend fun getById(id: Long): LiveSourceEntity?
 
+    @Query("SELECT * FROM live_source ORDER BY is_default DESC, created_at ASC")
+    suspend fun getAllOnce(): List<LiveSourceEntity>
+
     @Query("SELECT * FROM live_source WHERE id = :id")
     fun observeById(id: Long): Flow<LiveSourceEntity?>
 

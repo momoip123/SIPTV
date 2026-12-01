@@ -110,4 +110,25 @@ interface EpgRepository {
 
     /** 找到频道当前使用的 EPG 源：节目源配置的 EPG 源优先，否则使用默认 EPG 源 */
     suspend fun resolveEpgSourceId(sourceId: Long): Long?
+
+    /**
+     * 为某个直播源下所有尚未映射的频道自动匹配 EPG 频道。
+     * 只填充 `epg_channel_id` 为空的频道，不会覆盖用户手动指定的映射。
+     * @return 本次新增映射的频道数量
+     */
+    suspend fun autoMapChannels(sourceId: Long): Int
+
+    /**
+     * 播放前兜底：确保该频道能拿到一个确实有节目数据的 EPG 频道 ID。
+     * 已有映射但对应频道没有任何节目时，会重新按名称匹配；匹配成功则写回数据库。
+     * 都失败时返回原映射（可能仍无节目）或 null。
+     */
+    suspend fun ensureMapped(
+        sourceId: Long,
+        channelId: Long,
+        name: String,
+        tvgId: String?,
+        tvgName: String?,
+        epgChannelId: String?
+    ): String?
 }
