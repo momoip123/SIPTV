@@ -80,6 +80,7 @@ import com.iptv.player.ui.components.IptvCard
 import com.iptv.player.ui.components.cardShadow
 import com.iptv.player.ui.components.IptvTopBar
 import com.iptv.player.ui.components.iptvPageGradient
+import com.iptv.player.ui.components.NetworkTestRow
 import com.iptv.player.ui.components.InfoPill
 import com.iptv.player.ui.components.PrimaryButton
 import kotlinx.coroutines.delay
@@ -127,9 +128,9 @@ fun AddSourceScreen(
                     R.string.add_error_read_file, event.reason
                 )
             }
-            snackbarHostState.showSnackbar(message)
+            // 提示不阻塞流程：保存成功后立刻返回，避免页面卡在"已保存"状态
+            scope.launch { snackbarHostState.showSnackbar(message) }
             if (event is AddSourceEvent.Saved) {
-                delay(700)
                 viewModel.reset()
                 onSaved()
             }
@@ -470,13 +471,15 @@ private fun UrlTab(
                 imeAction = ImeAction.Go
             ),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = MaterialTheme.colorScheme.surface,
-                unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                focusedBorderColor = MaterialTheme.colorScheme.primary,
-                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
+                focusedContainerColor = SurfaceWhite,
+                unfocusedContainerColor = SurfaceWhite,
+                focusedBorderColor = BrandBlue,
+                unfocusedBorderColor = DividerLight
             )
         )
-        Spacer(modifier = Modifier.height(IptvSpacing.sm))
+        Spacer(modifier = Modifier.height(10.dp))
+        NetworkTestRow(url = state.url)
+        Spacer(modifier = Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(IptvSpacing.xs)) {
             InfoPill(text = "M3U / M3U8")
             InfoPill(text = "TXT")

@@ -36,6 +36,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -116,6 +123,7 @@ fun PlayerInfoSheet(
             )
         }
     ) {
+        ImmersiveSheetEffect()
         val info = state.videoInfo
         Column(
             modifier = Modifier
@@ -238,6 +246,27 @@ fun PlayerInfoSheet(
     }
 }
 
+/**
+ * 全屏（横屏）播放时打开底部弹窗：弹窗是独立窗口，会把系统状态栏带出来。
+ * 这里对弹窗自身窗口再隐藏一次系统栏，避免点音轨/字幕时状态栏弹出。
+ */
+@Composable
+private fun ImmersiveSheetEffect() {
+    val view = LocalView.current
+    val landscape = LocalConfiguration.current.orientation ==
+        android.content.res.Configuration.ORIENTATION_LANDSCAPE
+    LaunchedEffect(view) {
+        val window = (view.parent as? DialogWindowProvider)?.window ?: return@LaunchedEffect
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        val controller = WindowInsetsControllerCompat(window, window.decorView)
+        if (landscape) {
+            controller.hide(WindowInsetsCompat.Type.systemBars())
+            controller.systemBarsBehavior =
+                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        }
+    }
+}
+
 @Composable
 private fun SectionLabel(text: String) {
     Text(
@@ -312,6 +341,7 @@ fun SubtitleOptionsSheet(
             )
         }
     ) {
+        ImmersiveSheetEffect()
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -424,6 +454,7 @@ fun VideoQualitySheet(
             )
         }
     ) {
+        ImmersiveSheetEffect()
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -503,6 +534,7 @@ fun AudioTrackSheet(
             )
         }
     ) {
+        ImmersiveSheetEffect()
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -761,6 +793,7 @@ fun PlayerEpgSheet(
             )
         }
     ) {
+        ImmersiveSheetEffect()
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -863,6 +896,7 @@ fun ChannelListSheet(
             )
         }
     ) {
+        ImmersiveSheetEffect()
         Column(
             modifier = Modifier
                 .fillMaxWidth()

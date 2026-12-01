@@ -46,6 +46,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,6 +60,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.launch
 import com.iptv.player.R
 import com.iptv.player.core.designsystem.theme.IptvRadius
 import com.iptv.player.core.designsystem.theme.BrandBlue
@@ -78,6 +80,7 @@ import com.iptv.player.ui.components.IptvCard
 import com.iptv.player.ui.components.IptvDivider
 import com.iptv.player.ui.components.IptvTopBar
 import com.iptv.player.ui.components.InfoPill
+import com.iptv.player.ui.components.NetworkTestRow
 import com.iptv.player.ui.components.SectionHeader
 import com.iptv.player.ui.components.iptvPageGradient
 import com.iptv.player.ui.components.SettingSwitchRow
@@ -112,6 +115,7 @@ fun ConfigScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
 
     var renameTarget by remember { mutableStateOf<LiveSource?>(null) }
     var sourceActions by remember { mutableStateOf<LiveSource?>(null) }
@@ -145,7 +149,7 @@ fun ConfigScreen(
                 )
                 is ConfigEvent.SourceDeleted -> context.getString(R.string.config_delete_source_title)
             }
-            snackbarHostState.showSnackbar(message)
+            scope.launch { snackbarHostState.showSnackbar(message) }
         }
     }
 
@@ -774,12 +778,22 @@ private fun EpgEditDialog(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                     colors = OutlinedTextFieldDefaults.colors()
                 )
+                Spacer(modifier = Modifier.height(10.dp))
+                NetworkTestRow(url = url)
             }
         },
         confirmButton = {
+            // 只要链接填了就能保存：名称为空时用链接域名兜底，避免按钮失效、窗口关不掉
             TextButton(
-                onClick = { onConfirm(name.trim(), url.trim()) },
-                enabled = name.isNotBlank() && url.isNotBlank()
+                onClick = {
+                    val fallbackName = url.trim()
+                        .removePrefix("https://")
+                        .removePrefix("http://")
+                        .substringBefore('/')
+                        .ifBlank { "EPG" }
+                    onConfirm(name.trim().ifBlank { fallbackName }, url.trim())
+                },
+                enabled = url.isNotBlank()
             ) { Text(stringResource(R.string.action_save)) }
         },
         dismissButton = {

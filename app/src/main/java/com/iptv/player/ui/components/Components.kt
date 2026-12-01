@@ -33,6 +33,11 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,6 +49,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import com.iptv.player.core.designsystem.theme.AppBackground
 import com.iptv.player.core.designsystem.theme.BgGradientEnd
 import com.iptv.player.core.designsystem.theme.BgGradientMid
@@ -494,5 +500,58 @@ fun InfoPill(
             .padding(horizontal = 9.dp, vertical = 3.dp)
     ) {
         Text(text = text, style = IptvText.badge, color = tint, maxLines = 1)
+    }
+}
+/** 网络源测试：点「测试」发一次请求，正常时显示延迟毫秒数，失败给出原因 */
+@Composable
+fun NetworkTestRow(
+    url: String,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = rememberCoroutineScope()
+    var testing by remember { mutableStateOf(false) }
+    var result by remember { mutableStateOf<ProbeResult?>(null) }
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .height(34.dp)
+                .clip(RoundedCornerShape(IptvRadius.chip))
+                .background(BrandBlueSoft)
+                .clickable(enabled = enabled && !testing && url.isNotBlank()) {
+                    testing = true
+                    result = null
+                    scope.launch {
+                        result = probeUrlLatency(url)
+                        testing = false
+                    }
+                }
+                .padding(horizontal = 14.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = if (testing) context.getString(com.iptv.player.R.string.test_testing)
+                else context.getString(com.iptv.player.R.string.test_action),
+                style = IptvText.chip,
+                color = if (enabled && url.isNotBlank()) BrandBlue else BrandBlue.copy(alpha = 0.4f)
+            )
+        }
+        Spacer(modifier = Modifier.width(10.dp))
+        result?.let { r ->
+            Text(
+                text = if (r.ok) context.getString(com.iptv.player.R.string.test_ok, r.millis.toInt())
+                else context.getString(
+                    com.iptv.player.R.string.test_failed,
+                    r.message ?: context.getString(com.iptv.player.R.string.test_action)
+                ),
+                style = IptvText.caption,
+                color = if (r.ok) BrandBlue else com.iptv.player.core.designsystem.theme.ErrorRed,
+                maxLines = 2
+            )
+        }
     }
 }
