@@ -2,6 +2,8 @@ package com.iptv.player.ui.navigation
 
 import android.content.Context
 import android.content.Intent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -63,7 +65,12 @@ fun MainScreen(
             NavHost(
                 navController = navController,
                 startDestination = requestedTab?.takeIf { it in Routes.topLevel } ?: Routes.CHANNEL,
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.fillMaxSize(),
+                // 页面切换不做任何淡入淡出 / 位移过渡，直接瞬时切换
+                enterTransition = { EnterTransition.None },
+                exitTransition = { ExitTransition.None },
+                popEnterTransition = { EnterTransition.None },
+                popExitTransition = { ExitTransition.None }
             ) {
                 composable(Routes.CHANNEL) {
                     ChannelScreen(

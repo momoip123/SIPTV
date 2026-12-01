@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -24,6 +25,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.LiveTv
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
@@ -58,6 +60,7 @@ import com.iptv.player.core.designsystem.theme.TextPrimary
 import com.iptv.player.core.designsystem.theme.TextSecondary
 import com.iptv.player.di.AppViewModels
 import com.iptv.player.domain.model.Channel
+import com.iptv.player.domain.model.LiveSource
 import com.iptv.player.ui.components.EmptyState
 import com.iptv.player.ui.components.IptvCard
 import com.iptv.player.ui.components.SearchInput
@@ -111,6 +114,14 @@ fun ChannelScreen(
                 modifier = Modifier.weight(1f)
             )
             return@Column
+        }
+
+        if (state.sources.size > 1) {
+            SourceRow(
+                sources = state.sources,
+                selectedId = state.selectedSource?.id,
+                onSelect = viewModel::onSourceSelect
+            )
         }
 
         FilterPillRow(
@@ -269,6 +280,51 @@ private fun FilterPillRow(
                     style = IptvText.chip,
                     color = if (isSelected) BrandBlue else TextSecondary,
                     maxLines = 1
+                )
+            }
+        }
+    }
+}
+
+/** 节目源横滑胶囊：在首页直接切换已添加的节目源，切换后列表随之刷新 */
+@Composable
+private fun SourceRow(
+    sources: List<LiveSource>,
+    selectedId: Long?,
+    onSelect: (Long) -> Unit
+) {
+    LazyRow(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = IptvSpacing.md),
+        contentPadding = PaddingValues(horizontal = IptvSpacing.screenHorizontal),
+        horizontalArrangement = Arrangement.spacedBy(IptvSpacing.sm)
+    ) {
+        items(sources, key = { it.id }) { source ->
+            val isSelected = source.id == selectedId
+            Row(
+                modifier = Modifier
+                    .height(36.dp)
+                    .clip(RoundedCornerShape(IptvRadius.pill))
+                    .background(if (isSelected) BrandBlueSoft else SurfaceWhite)
+                    .clickable { onSelect(source.id) }
+                    .padding(horizontal = 14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Dns,
+                    contentDescription = null,
+                    tint = if (isSelected) BrandBlue else TextSecondary,
+                    modifier = Modifier.size(15.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = source.name,
+                    style = IptvText.chip,
+                    color = if (isSelected) BrandBlue else TextSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.widthIn(max = 140.dp)
                 )
             }
         }

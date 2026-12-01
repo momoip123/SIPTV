@@ -105,8 +105,6 @@ fun ConfigScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
-    val decoderTitle = stringResource(R.string.config_player_hardware_decode)
-    val aspectTitle = stringResource(R.string.config_player_aspect_ratio)
 
     var renameTarget by remember { mutableStateOf<LiveSource?>(null) }
     var sourceActions by remember { mutableStateOf<LiveSource?>(null) }
@@ -174,105 +172,6 @@ fun ConfigScreen(
                 onSetDefault = viewModel::setDefaultEpg,
                 onDelete = { deleteEpgTarget = it },
                 onEdit = { editEpgTarget = it }
-            )
-
-            Spacer(modifier = Modifier.height(IptvSpacing.xl))
-
-            PlayerSettingsSection(
-                state = state,
-                onDecoder = {
-                    picker = PickerRequest(
-                        title = decoderTitle,
-                        options = buildList {
-                            add(PickerOption(DecoderMode.HARDWARE.name, context.getString(R.string.config_player_hardware_decode)))
-                            if (DecoderCapabilities.hasSoftwareVideoDecoder()) {
-                                add(PickerOption(DecoderMode.SOFTWARE.name, context.getString(R.string.config_player_software_decode)))
-                            }
-                        },
-                        current = state.playerSettings.decoderMode.name,
-                        onPick = { value ->
-                            viewModel.setDecoderMode(
-                                runCatching { DecoderMode.valueOf(value) }.getOrDefault(DecoderMode.HARDWARE)
-                            )
-                        }
-                    )
-                },
-                onAspect = {
-                    picker = PickerRequest(
-                        title = aspectTitle,
-                        options = AspectRatioMode.entries.map {
-                            PickerOption(it.name, context.getString(it.labelRes()))
-                        },
-                        current = state.playerSettings.aspectRatioMode.name,
-                        onPick = { value ->
-                            viewModel.setAspectRatio(
-                                runCatching { AspectRatioMode.valueOf(value) }.getOrDefault(AspectRatioMode.FIT)
-                            )
-                        }
-                    )
-                },
-                onAudioLanguage = {
-                    picker = languagePicker(
-                        context = context,
-                        title = context.getString(R.string.config_player_audio_lang),
-                        current = state.playerSettings.audioLanguage,
-                        includeOff = false
-                    ) { viewModel.setAudioLanguage(it) }
-                },
-                onSubtitleLanguage = {
-                    picker = languagePicker(
-                        context = context,
-                        title = context.getString(R.string.config_player_subtitle_lang),
-                        current = state.playerSettings.subtitleLanguage,
-                        includeOff = true
-                    ) { viewModel.setSubtitleLanguage(it) }
-                },
-                onAutoNext = viewModel::setAutoNextChannel,
-                onAutoResume = viewModel::setAutoResumeLast,
-                onBufferLive = {
-                    slider = SliderRequest(
-                        title = context.getString(R.string.config_player_buffer_for_live),
-                        value = state.playerSettings.bufferForLiveMs,
-                        min = 500,
-                        max = 5000,
-                        step = 500,
-                        unit = context.getString(R.string.unit_ms),
-                        onConfirm = viewModel::setBufferForLive
-                    )
-                },
-                onBufferPlayback = {
-                    slider = SliderRequest(
-                        title = context.getString(R.string.config_player_buffer_for_playback),
-                        value = state.playerSettings.bufferForPlaybackMs,
-                        min = 1000,
-                        max = 8000,
-                        step = 500,
-                        unit = context.getString(R.string.unit_ms),
-                        onConfirm = viewModel::setBufferForPlayback
-                    )
-                },
-                onConnectTimeout = {
-                    slider = SliderRequest(
-                        title = context.getString(R.string.config_player_timeout_connect),
-                        value = state.playerSettings.connectTimeoutMs / 1000,
-                        min = 3,
-                        max = 30,
-                        step = 1,
-                        unit = context.getString(R.string.player_sec),
-                        onConfirm = { seconds -> viewModel.setConnectTimeout(seconds * 1000) }
-                    )
-                },
-                onReadTimeout = {
-                    slider = SliderRequest(
-                        title = context.getString(R.string.config_player_timeout_read),
-                        value = state.playerSettings.readTimeoutMs / 1000,
-                        min = 3,
-                        max = 30,
-                        step = 1,
-                        unit = context.getString(R.string.player_sec),
-                        onConfirm = { seconds -> viewModel.setReadTimeout(seconds * 1000) }
-                    )
-                }
             )
 
             Spacer(modifier = Modifier.height(IptvSpacing.contentBottomInset))
@@ -787,93 +686,6 @@ private fun EpgSection(
 }
 
 @Composable
-private fun PlayerSettingsSection(
-    state: ConfigUiState,
-    onDecoder: () -> Unit,
-    onAspect: () -> Unit,
-    onAudioLanguage: () -> Unit,
-    onSubtitleLanguage: () -> Unit,
-    onAutoNext: (Boolean) -> Unit,
-    onAutoResume: (Boolean) -> Unit,
-    onBufferLive: () -> Unit,
-    onBufferPlayback: () -> Unit,
-    onConnectTimeout: () -> Unit,
-    onReadTimeout: () -> Unit
-) {
-    val settings = state.playerSettings
-    Column(modifier = Modifier.padding(horizontal = IptvSpacing.screenHorizontal)) {
-        SectionHeader(title = stringResource(R.string.config_section_player))
-        IptvCard {
-            Column {
-                SettingValueRow(
-                    title = stringResource(R.string.config_player_hardware_decode),
-                    description = stringResource(R.string.config_player_hardware_decode_desc),
-                    value = stringResource(
-                        if (settings.decoderMode == DecoderMode.HARDWARE) R.string.config_player_hardware_decode
-                        else R.string.config_player_software_decode
-                    ),
-                    onClick = onDecoder
-                )
-                IptvDivider()
-                SettingValueRow(
-                    title = stringResource(R.string.config_player_aspect_ratio),
-                    value = stringResource(settings.aspectRatioMode.labelRes()),
-                    onClick = onAspect
-                )
-                IptvDivider()
-                SettingSwitchRow(
-                    title = stringResource(R.string.config_player_auto_next),
-                    checked = settings.autoNextChannel,
-                    onCheckedChange = onAutoNext
-                )
-                IptvDivider()
-                SettingSwitchRow(
-                    title = stringResource(R.string.config_player_auto_resume),
-                    checked = settings.autoResumeLastChannel,
-                    onCheckedChange = onAutoResume
-                )
-                IptvDivider()
-                SettingValueRow(
-                    title = stringResource(R.string.config_player_audio_lang),
-                    value = languageLabel(settings.audioLanguage),
-                    onClick = onAudioLanguage
-                )
-                IptvDivider()
-                SettingValueRow(
-                    title = stringResource(R.string.config_player_subtitle_lang),
-                    value = languageLabel(settings.subtitleLanguage),
-                    onClick = onSubtitleLanguage
-                )
-                IptvDivider()
-                SettingValueRow(
-                    title = stringResource(R.string.config_player_buffer_for_live),
-                    value = "${settings.bufferForLiveMs} ${stringResource(R.string.unit_ms)}",
-                    onClick = onBufferLive
-                )
-                IptvDivider()
-                SettingValueRow(
-                    title = stringResource(R.string.config_player_buffer_for_playback),
-                    value = "${settings.bufferForPlaybackMs} ${stringResource(R.string.unit_ms)}",
-                    onClick = onBufferPlayback
-                )
-                IptvDivider()
-                SettingValueRow(
-                    title = stringResource(R.string.config_player_timeout_connect),
-                    value = "${settings.connectTimeoutMs / 1000} ${stringResource(R.string.player_sec)}",
-                    onClick = onConnectTimeout
-                )
-                IptvDivider()
-                SettingValueRow(
-                    title = stringResource(R.string.config_player_timeout_read),
-                    value = "${settings.readTimeoutMs / 1000} ${stringResource(R.string.player_sec)}",
-                    onClick = onReadTimeout
-                )
-            }
-        }
-    }
-}
-
-@Composable
 private fun EpgEditDialog(
     title: String,
     initialName: String,
@@ -917,12 +729,6 @@ private fun EpgEditDialog(
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
         }
     )
-}
-
-private fun AspectRatioMode.labelRes(): Int = when (this) {
-    AspectRatioMode.FIT -> R.string.config_player_aspect_fit
-    AspectRatioMode.FILL -> R.string.config_player_aspect_fill
-    AspectRatioMode.ZOOM -> R.string.config_player_aspect_zoom
 }
 
 private fun languagePicker(

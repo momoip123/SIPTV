@@ -70,8 +70,9 @@ fun IptvBottomBar(
         // 胶囊本体
         Box(
             modifier = Modifier
-                .align(Alignment.BottomCenter)
+                .align(Alignment.BottomStart)
                 .fillMaxWidth()
+                .padding(end = 72.dp)
                 .height(64.dp)
                 .shadow(
                     elevation = 18.dp,
@@ -112,8 +113,6 @@ fun IptvBottomBar(
                     modifier = Modifier.weight(1f),
                     onClick = { onSelect(Routes.CONFIG) }
                 )
-                // 给中间加号留位
-                Spacer(modifier = Modifier.weight(1.1f))
                 NavItem(
                     label = stringResource(R.string.nav_profile),
                     icon = Icons.Outlined.Person,
@@ -141,8 +140,7 @@ fun IptvBottomBar(
         )
         Box(
             modifier = Modifier
-                .align(Alignment.TopCenter)
-                .offset(y = (-2).dp)
+                .align(Alignment.BottomEnd)
                 .scale(scale)
                 .size(56.dp)
                 .shadow(
