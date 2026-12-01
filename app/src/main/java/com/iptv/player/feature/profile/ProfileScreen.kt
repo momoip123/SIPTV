@@ -72,6 +72,7 @@ import com.iptv.player.core.designsystem.theme.IptvRadius
 import com.iptv.player.core.designsystem.theme.IptvSpacing
 import com.iptv.player.core.designsystem.theme.IptvText
 import com.iptv.player.core.designsystem.theme.SurfaceBlueWhiteAlt
+import com.iptv.player.core.designsystem.theme.SurfaceMist
 import com.iptv.player.core.designsystem.theme.SurfaceWhite
 import com.iptv.player.core.designsystem.theme.TextPrimary
 import com.iptv.player.core.designsystem.theme.TextTertiary
@@ -144,87 +145,47 @@ fun ProfileScreen(
 
             Spacer(modifier = Modifier.height(13.dp))
 
-            IptvCard(modifier = Modifier.padding(horizontal = IptvSpacing.screenHorizontal)) {
-                Column(modifier = Modifier.padding(horizontal = 15.dp, vertical = 2.dp)) {
-                    MenuRow(
-                        icon = Icons.Filled.Favorite,
-                        title = stringResource(R.string.profile_favorites),
-                        value = state.favoriteCount.toString(),
-                        onClick = onOpenFavorites
-                    )
-                    IptvDivider()
-                    MenuRow(
-                        icon = Icons.Filled.History,
-                        title = stringResource(R.string.profile_history),
-                        value = state.historyCount.toString(),
-                        onClick = onOpenHistory
-                    )
-                    IptvDivider()
-                    MenuRow(
-                        icon = Icons.Filled.PlayCircle,
-                        title = stringResource(R.string.profile_records),
-                        onClick = onOpenHistory
-                    )
-                    IptvDivider()
-                    MenuRow(
-                        icon = Icons.Outlined.CloudOff,
-                        title = stringResource(R.string.profile_offline),
-                        value = stringResource(R.string.profile_offline_desc),
-                        enabled = false,
-                        onClick = {}
-                    )
-                }
-            }
-
             Spacer(modifier = Modifier.height(13.dp))
 
-            IptvCard(modifier = Modifier.padding(horizontal = IptvSpacing.screenHorizontal)) {
-                Column(modifier = Modifier.padding(horizontal = 15.dp, vertical = 2.dp)) {
+            Column(modifier = Modifier.padding(horizontal = IptvSpacing.screenHorizontal)) {
                     MenuRow(
                         icon = Icons.Filled.Language,
                         title = stringResource(R.string.profile_language),
                         value = AppLanguage.displayName(state.preferences.appLanguage),
                         onClick = { showLanguagePicker = true }
                     )
-                    IptvDivider()
                     MenuRow(
                         icon = Icons.Filled.Palette,
                         title = stringResource(R.string.profile_appearance),
                         value = stringResource(state.preferences.themeMode.labelRes()),
                         onClick = { showThemePicker = true }
                     )
-                }
             }
 
             Spacer(modifier = Modifier.height(13.dp))
 
-            IptvCard(modifier = Modifier.padding(horizontal = IptvSpacing.screenHorizontal)) {
-                Column(modifier = Modifier.padding(horizontal = 15.dp, vertical = 2.dp)) {
+            Column(modifier = Modifier.padding(horizontal = IptvSpacing.screenHorizontal)) {
                     MenuRow(
                         icon = Icons.Filled.Info,
                         title = stringResource(R.string.profile_about),
                         onClick = onOpenAbout
                     )
-                    IptvDivider()
                     MenuRow(
                         icon = Icons.Filled.Send,
                         title = stringResource(R.string.profile_feedback),
                         onClick = { showFeedback = true }
                     )
-                    IptvDivider()
                     MenuRow(
                         icon = Icons.Filled.SystemUpdate,
                         title = stringResource(R.string.profile_check_update),
                         onClick = viewModel::checkUpdate
                     )
-                    IptvDivider()
                     MenuRow(
                         icon = Icons.Filled.Info,
                         title = stringResource(R.string.profile_version),
                         value = state.versionName,
                         onClick = onOpenAbout
                     )
-                }
             }
 
             Spacer(modifier = Modifier.height(IptvSpacing.contentBottomInset))
@@ -487,8 +448,11 @@ private fun MenuRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .padding(bottom = 9.dp)
+            .clip(RoundedCornerShape(percent = 50))
+            .background(if (enabled) SurfaceMist else SurfaceBlueWhiteAlt)
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(vertical = 13.dp),
+            .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
