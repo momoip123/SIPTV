@@ -1,7 +1,11 @@
 package com.iptv.player.feature.config
 
 import android.content.Context
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,8 +15,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -50,6 +56,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -62,6 +71,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import com.iptv.player.R
 import com.iptv.player.core.designsystem.theme.IptvRadius
@@ -74,6 +84,7 @@ import com.iptv.player.core.designsystem.theme.ErrorRed
 import com.iptv.player.core.designsystem.theme.IptvSpacing
 import com.iptv.player.core.designsystem.theme.IptvText
 import com.iptv.player.core.designsystem.theme.TextPrimary
+import com.iptv.player.core.designsystem.theme.SurfaceBlueWhite
 import com.iptv.player.core.designsystem.theme.SurfaceWhite
 import com.iptv.player.core.designsystem.theme.TextSecondary
 import com.iptv.player.core.designsystem.theme.TextTertiary
@@ -134,7 +145,6 @@ fun ConfigScreen(
     val scope = rememberCoroutineScope()
 
     var editTarget by remember { mutableStateOf<LiveSource?>(null) }
-    var sourceActions by remember { mutableStateOf<LiveSource?>(null) }
     var deleteSourceTarget by remember { mutableStateOf<LiveSource?>(null) }
     var assignEpgTarget by remember { mutableStateOf<LiveSource?>(null) }
     var showAddEpg by remember { mutableStateOf(false) }
@@ -216,8 +226,10 @@ fun ConfigScreen(
                     busySourceId = state.busySourceId,
                     onAdd = { showAddMenu = true },
                     onRefresh = viewModel::refreshSource,
-                    onMore = { if (it != null) sourceActions = it },
-                    onSetDefault = viewModel::setDefaultSource
+                    onSetDefault = viewModel::setDefaultSource,
+                    onEdit = { editTarget = it },
+                    onDelete = { deleteSourceTarget = it },
+                    onAssignEpg = { assignEpgTarget = it }
                 )
 
                 ConfigSection.EPG -> EpgSection(
@@ -242,53 +254,7 @@ fun ConfigScreen(
         )
     }
 
-    // ===== 源操作对话框 =====
-    sourceActions?.let { source ->
-        AlertDialog(
-            onDismissRequest = { sourceActions = null },
-            title = { Text(source.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-            text = {
-                Column {
-                    DialogAction(stringResource(R.string.action_edit)) {
-                        sourceActions = null
-                        editTarget = source
-                    }
-                    DialogAction(stringResource(R.string.config_source_set_default)) {
-                        viewModel.setDefaultSource(source)
-                        sourceActions = null
-                    }
-                    DialogAction(
-                        if (source.enabled) stringResource(R.string.config_source_disable)
-                        else stringResource(R.string.config_source_enable)
-                    ) {
-                        viewModel.setSourceEnabled(source, !source.enabled)
-                        sourceActions = null
-                    }
-                    DialogAction(stringResource(R.string.config_source_refresh)) {
-                        viewModel.refreshSource(source)
-                        sourceActions = null
-                    }
-                    DialogAction(stringResource(R.string.config_source_assign_epg)) {
-                        sourceActions = null
-                        assignEpgTarget = source
-                    }
-                    DialogAction(
-                        stringResource(R.string.config_delete_source_title),
-                        destructive = true
-                    ) {
-                        sourceActions = null
-                        deleteSourceTarget = source
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { sourceActions = null }) {
-                    Text(stringResource(R.string.action_close))
-                }
-            }
-        )
-    }
-
+    // ===== 源编辑 / 删除对话框 =====
     editTarget?.let { source ->
         var name by remember(source.id) { mutableStateOf(source.name) }
         var url by remember(source.id) { mutableStateOf(source.url.orEmpty()) }
@@ -342,6 +308,32 @@ fun ConfigScreen(
                             text = stringResource(R.string.config_edit_file_tip),
                             style = IptvText.caption,
                             color = TextTertiary
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(IptvSpacing.sm))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                editTarget = null
+                                assignEpgTarget = source
+                            }
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = stringResource(R.string.config_source_assign_epg),
+                            style = IptvText.caption,
+                            color = TextSecondary
+                        )
+                        Spacer(modifier = Modifier.weight(1f))
+                        Text(
+                            text = state.epgSources.firstOrNull { it.id == source.epgSourceId }?.name
+                                ?: stringResource(R.string.config_epg_not_selected),
+                            style = IptvText.caption,
+                            color = BrandBlue,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -674,14 +666,17 @@ private fun DialogAction(
     }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun SourceSection(
     sources: List<LiveSource>,
     busySourceId: Long?,
     onAdd: () -> Unit,
     onRefresh: (LiveSource) -> Unit,
-    onMore: (LiveSource?) -> Unit,
-    onSetDefault: (LiveSource) -> Unit
+    onSetDefault: (LiveSource) -> Unit,
+    onEdit: (LiveSource) -> Unit,
+    onDelete: (LiveSource) -> Unit,
+    onAssignEpg: (LiveSource) -> Unit
 ) {
     Column(modifier = Modifier.padding(horizontal = IptvSpacing.screenHorizontal)) {
         SectionHeader(
@@ -701,10 +696,84 @@ private fun SourceSection(
             }
         } else {
             sources.forEach { source ->
-                IptvCard(
-                    modifier = Modifier.padding(bottom = 9.dp),
-                    shape = RoundedCornerShape(IptvRadius.cardTight)
+                val shape = RoundedCornerShape(IptvRadius.cardTight)
+                val deleteWidthPx = with(LocalDensity.current) { 76.dp.toPx() }
+                val offsetX = remember(source.id) { Animatable(0f) }
+                var revealed by remember(source.id) { mutableStateOf(false) }
+                val scope = rememberCoroutineScope()
+
+                // 左滑露出右侧删除按钮；点击卡片进入编辑
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 9.dp)
+                        .clip(shape)
                 ) {
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .background(SurfaceBlueWhite)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.CenterEnd)
+                                .fillMaxHeight()
+                                .width(76.dp)
+                                .background(ErrorRed)
+                                .clickable { onDelete(source) },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = stringResource(R.string.action_delete),
+                                style = IptvText.badge.copy(fontWeight = FontWeight.SemiBold),
+                                color = Color.White
+                            )
+                        }
+                    }
+
+                    IptvCard(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .offset { IntOffset(offsetX.value.roundToInt(), 0) }
+                            .pointerInput(source.id) {
+                                detectHorizontalDragGestures(
+                                    onDragEnd = {
+                                        scope.launch {
+                                            val target = if (offsetX.value < -deleteWidthPx / 2f) {
+                                                -deleteWidthPx
+                                            } else {
+                                                0f
+                                            }
+                                            revealed = target != 0f
+                                            offsetX.animateTo(target, tween(durationMillis = 160))
+                                        }
+                                    },
+                                    onHorizontalDrag = { change, drag ->
+                                        change.consume()
+                                        scope.launch {
+                                            offsetX.snapTo(
+                                                (offsetX.value + drag).coerceIn(-deleteWidthPx, 0f)
+                                            )
+                                        }
+                                    }
+                                )
+                            }
+                            .combinedClickable(
+                                onClick = {
+                                    if (revealed) {
+                                        scope.launch {
+                                            offsetX.animateTo(0f, tween(durationMillis = 160))
+                                        }
+                                        revealed = false
+                                    } else {
+                                        onEdit(source)
+                                    }
+                                },
+                                onLongClick = { onAssignEpg(source) }
+                            ),
+                        onClick = null,
+                        shape = shape
+                    ) {
                     Column(modifier = Modifier.padding(start = 13.dp, end = 13.dp, top = 10.dp, bottom = 10.dp)) {
                         Row(verticalAlignment = Alignment.Top) {
                             Text(
@@ -779,15 +848,10 @@ private fun SourceSection(
                                         modifier = Modifier.size(19.dp)
                                     )
                                 }
-                                CompactIconAction(
-                                    icon = Icons.Filled.MoreVert,
-                                    contentDescription = stringResource(R.string.action_edit),
-                                    tint = TextTertiary,
-                                    onClick = { onMore(source) }
-                                )
                             }
                         }
                     }
+                }
                 }
             }
         }
