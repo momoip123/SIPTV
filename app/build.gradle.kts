@@ -1,3 +1,23 @@
+import java.io.File
+import java.util.Properties
+
+// 固定签名：本地与 CI 共用同一套 keystore，保证新版本可直接覆盖安装旧版本。
+// 优先读环境变量（CI 走 Secrets 注入）；否则回退到仓库内 .signing/siptv.jks。
+val signingProperties = Properties().apply {
+    val file = rootProject.file(".signing/siptv.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+val resolvedKeystore: File? = run {
+    val fromEnv = System.getenv("SIPTV_KEYSTORE_PATH")?.takeIf { it.isNotBlank() }
+    (fromEnv?.let { File(it) } ?: rootProject.file(".signing/siptv.jks")).takeIf { it.exists() }
+}
+val resolvedStorePassword: String? =
+    System.getenv("SIPTV_KEYSTORE_PASSWORD") ?: signingProperties.getProperty("storePassword")
+val resolvedKeyAlias: String =
+    System.getenv("SIPTV_KEY_ALIAS") ?: signingProperties.getProperty("keyAlias") ?: "siptv"
+val resolvedKeyPassword: String? =
+    System.getenv("SIPTV_KEY_PASSWORD") ?: signingProperties.getProperty("keyPassword") ?: resolvedStorePassword
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -25,12 +45,29 @@ android {
         resourceConfigurations += listOf("zh-rCN", "en", "zh-rTW", "ja", "ko", "fr", "de", "es")
     }
 
+    signingConfigs {
+        if (resolvedKeystore != null) {
+            create("siptv") {
+                storeFile = resolvedKeystore
+                storePassword = resolvedStorePassword
+                keyAlias = resolvedKeyAlias
+                keyPassword = resolvedKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         debug {
             isMinifyEnabled = false
             applicationIdSuffix = ""
+            if (resolvedKeystore != null) {
+                signingConfig = signingConfigs.getByName("siptv")
+            }
         }
         release {
+            if (resolvedKeystore != null) {
+                signingConfig = signingConfigs.getByName("siptv")
+            }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
