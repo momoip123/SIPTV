@@ -143,17 +143,6 @@ fun ChannelScreen(
                 return@Column
             }
 
-            if (state.sources.isNotEmpty()) {
-                SourceRow(
-                    sources = state.sources,
-                    selectedId = state.selectedSource?.id,
-                    onSelect = { id ->
-                        viewModel.onGroupSelect(null)
-                        viewModel.onSourceSelect(id)
-                    }
-                )
-            }
-
             GroupRow(
                 groups = state.groups,
                 selected = state.selectedGroup,
@@ -186,68 +175,11 @@ fun ChannelScreen(
                     items(list, key = { it.id }) { channel ->
                         ChannelRow(
                             channel = channel,
-                            epgNow = state.epgNow[channel.id],
                             onClick = { onPlayChannel(channel.id, channel.sourceId) },
                             onToggleFavorite = { viewModel.toggleFavorite(channel.id) }
                         )
                     }
                 }
-            }
-        }
-    }
-}
-
-/** 节目源胶囊：选中为蓝色渐变白字，未选中为白色卡片 */
-@Composable
-private fun SourceRow(
-    sources: List<LiveSource>,
-    selectedId: Long?,
-    onSelect: (Long) -> Unit
-) {
-    LazyRow(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(bottom = 10.dp),
-        contentPadding = PaddingValues(horizontal = IptvSpacing.screenHorizontal),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        items(sources, key = { it.id }) { source ->
-            val isSelected = source.id == selectedId
-            val chipShape = RoundedCornerShape(IptvRadius.chip)
-            val shadow = if (isSelected) Modifier else Modifier.glassPill(chipShape)
-            Row(
-                modifier = Modifier
-                    .height(38.dp)
-                    .then(shadow)
-                    .clip(chipShape)
-                    .background(
-                        if (isSelected) {
-                            Brush.linearGradient(listOf(BrandBlueStart, BrandBlueDeep))
-                        } else {
-                            Brush.linearGradient(
-                                listOf(Color.Transparent, Color.Transparent)
-                            )
-                        }
-                    )
-                    .clickable { onSelect(source.id) }
-                    .padding(horizontal = 14.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Dns,
-                    contentDescription = null,
-                    tint = if (isSelected) Color.White else TextTertiary,
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = source.name,
-                    style = IptvText.chip,
-                    color = if (isSelected) Color.White else TextPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.widthIn(max = 150.dp)
-                )
             }
         }
     }
@@ -321,7 +253,6 @@ private fun GroupChip(text: String, selected: Boolean, onClick: () -> Unit) {
 @Composable
 private fun ChannelRow(
     channel: Channel,
-    epgNow: EpgProgram?,
     onClick: () -> Unit,
     onToggleFavorite: () -> Unit
 ) {
@@ -340,26 +271,6 @@ private fun ChannelRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Spacer(modifier = Modifier.height(2.dp))
-                if (epgNow != null) {
-                    val formatter = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = "${formatter.format(Date(epgNow.startTime))}-${formatter.format(Date(epgNow.endTime))}",
-                            style = IptvText.caption,
-                            color = BrandBlue,
-                            maxLines = 1
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = epgNow.title,
-                            style = IptvText.caption,
-                            color = TextSecondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
             }
             Spacer(modifier = Modifier.width(8.dp))
             Box(

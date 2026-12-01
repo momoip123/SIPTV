@@ -680,9 +680,7 @@ private fun SourceSection(
 ) {
     Column(modifier = Modifier.padding(horizontal = IptvSpacing.screenHorizontal)) {
         SectionHeader(
-            title = stringResource(R.string.config_section_sources),
-            actionLabel = stringResource(R.string.config_add_source),
-            onAction = onAdd
+            title = stringResource(R.string.config_section_sources)
         )
 
         if (sources.isEmpty()) {
@@ -894,9 +892,7 @@ private fun EpgSection(
 ) {
     Column(modifier = Modifier.padding(horizontal = IptvSpacing.screenHorizontal)) {
         SectionHeader(
-            title = stringResource(R.string.config_section_epg),
-            actionLabel = stringResource(R.string.config_epg_add),
-            onAction = onAdd
+            title = stringResource(R.string.config_section_epg)
         )
         if (sources.isEmpty()) {
             IptvCard(shape = RoundedCornerShape(IptvRadius.cardTight)) {
