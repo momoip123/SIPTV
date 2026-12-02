@@ -934,7 +934,7 @@ private fun ActiveCheckButton(
 ) {
     Box(
         modifier = Modifier
-            .size(34.dp)
+            .size(26.dp)
             .clip(CircleShape)
             .background(
                 if (active) MaterialTheme.colorScheme.primary
@@ -954,7 +954,7 @@ private fun ActiveCheckButton(
             imageVector = Icons.Filled.Check,
             contentDescription = null,
             tint = if (active) Color.White else MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(16.dp)
+            modifier = Modifier.size(13.dp)
         )
     }
 }

@@ -360,20 +360,17 @@ private fun ChannelRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Spacer(modifier = Modifier.height(4.dp))
-                val subtitle = when {
-                    now != null -> TimeFormat.time(context, now.startTime) + "–" +
-                        TimeFormat.time(context, now.endTime) + "  " + now.title
-                    !channel.groupName.isNullOrBlank() -> channel.groupName
-                    else -> channel.sourceName
+                if (now != null) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = TimeFormat.time(context, now.startTime) + "–" +
+                            TimeFormat.time(context, now.endTime) + "  " + now.title,
+                        style = IptvText.caption,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
-                Text(
-                    text = subtitle.orEmpty(),
-                    style = IptvText.caption,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
             }
             Spacer(modifier = Modifier.width(10.dp))
             Box(
