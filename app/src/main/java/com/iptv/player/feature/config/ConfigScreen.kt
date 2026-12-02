@@ -806,7 +806,7 @@ private fun SourceSection(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(76.dp)
+                            .height(68.dp)
                             .padding(horizontal = 16.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -1090,7 +1090,7 @@ private fun EpgSection(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(76.dp)
+                            .height(68.dp)
                             .padding(horizontal = 16.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {

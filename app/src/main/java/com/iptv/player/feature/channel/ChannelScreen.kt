@@ -339,13 +339,13 @@ private fun ChannelRow(
     val context = androidx.compose.ui.platform.LocalContext.current
     IptvCard(onClick = onClick) {
         Row(
-            modifier = Modifier.height(76.dp).padding(horizontal = 16.dp),
+            modifier = Modifier.height(68.dp).padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             ChannelLogo(
                 logoUrl = localLogoUrl ?: channel.logoUrl,
                 name = channel.name,
-                size = 52.dp,
+                size = 48.dp,
                 withPlate = true
             )
             Spacer(modifier = Modifier.width(14.dp))
@@ -360,7 +360,7 @@ private fun ChannelRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(4.dp))
                 val subtitle = when {
                     now != null -> TimeFormat.time(context, now.startTime) + "–" +
                         TimeFormat.time(context, now.endTime) + "  " + now.title
@@ -378,7 +378,7 @@ private fun ChannelRow(
             Spacer(modifier = Modifier.width(10.dp))
             Box(
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(38.dp)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
                     .clickable(onClick = onToggleFavorite),
@@ -423,7 +423,7 @@ private fun ChannelSkeletonList(modifier: Modifier = Modifier) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(76.dp)
+                    .height(68.dp)
                     .alpha(alpha)
                     .clip(RoundedCornerShape(IptvRadius.card))
                     .background(MaterialTheme.colorScheme.surfaceVariant)

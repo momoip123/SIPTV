@@ -111,13 +111,13 @@ private fun FavoriteRow(item: FavoriteItem, onClick: () -> Unit, onRemove: () ->
     val channel = item.channel ?: return
     IptvCard(onClick = onClick) {
         Row(
-            modifier = Modifier.height(76.dp).padding(horizontal = 16.dp),
+            modifier = Modifier.height(68.dp).padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             ChannelLogo(
                 logoUrl = channel.logoUrl,
                 name = channel.name,
-                size = 52.dp,
+                size = 48.dp,
                 withPlate = true
             )
             Spacer(modifier = Modifier.width(14.dp))
@@ -129,7 +129,7 @@ private fun FavoriteRow(item: FavoriteItem, onClick: () -> Unit, onRemove: () ->
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = channel.groupName ?: channel.sourceName,
                     style = IptvText.caption,
@@ -141,7 +141,7 @@ private fun FavoriteRow(item: FavoriteItem, onClick: () -> Unit, onRemove: () ->
             Spacer(modifier = Modifier.width(10.dp))
             Box(
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(38.dp)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
                     .clickable(onClick = onRemove),
@@ -220,13 +220,13 @@ fun HistoryScreen(
 private fun HistoryRow(record: PlaybackRecord, lastWatchedLabel: String, onClick: () -> Unit) {
     IptvCard(onClick = onClick) {
         Row(
-            modifier = Modifier.height(76.dp).padding(horizontal = 16.dp),
+            modifier = Modifier.height(68.dp).padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             ChannelLogo(
                 logoUrl = record.channelLogo,
                 name = record.channelName,
-                size = 52.dp,
+                size = 48.dp,
                 withPlate = true
             )
             Spacer(modifier = Modifier.width(14.dp))
@@ -238,7 +238,7 @@ private fun HistoryRow(record: PlaybackRecord, lastWatchedLabel: String, onClick
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = lastWatchedLabel,
                     style = IptvText.caption,
@@ -250,7 +250,7 @@ private fun HistoryRow(record: PlaybackRecord, lastWatchedLabel: String, onClick
             Spacer(modifier = Modifier.width(10.dp))
             Box(
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(38.dp)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
                 contentAlignment = Alignment.Center

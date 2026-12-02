@@ -564,7 +564,7 @@ private fun MenuRow(
     ) {
         Row(
             modifier = Modifier
-                .height(76.dp)
+                .height(68.dp)
                 .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
