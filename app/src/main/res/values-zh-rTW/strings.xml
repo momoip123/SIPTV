@@ -322,7 +322,7 @@
     <string name="profile_proxy">代理設定</string>
     <string name="proxy_add">新增代理</string>
     <string name="proxy_edit">編輯代理</string>
-    <string name="proxy_desc">為頻道源或整個播放請求設定 HTTP / SOCKS5 代理，只有啟用並綁定來源後才會生效。</string>
+    <string name="proxy_desc">為頻道源或整個播放請求設定 HTTP / SOCKS5 代理，只有啟用並綁定來源後才會生效。；僅對 HTTP/HTTPS 頻道生效，udp://、rtp:// 群播源無法透過此代理播放。</string>
     <string name="proxy_empty">還沒有代理，點右上角 + 新增</string>
     <string name="proxy_name">名稱</string>
     <string name="proxy_host">代理位址</string>

@@ -331,7 +331,7 @@
     <string name="profile_proxy">代理设置</string>
     <string name="proxy_add">添加代理</string>
     <string name="proxy_edit">编辑代理</string>
-    <string name="proxy_desc">为频道源或整个播放请求配置 HTTP / SOCKS5 代理，只有启用并绑定源后才会生效。</string>
+    <string name="proxy_desc">为频道源或整个播放请求配置 HTTP / SOCKS5 代理，只有启用并绑定源后才会生效。；仅对 HTTP/HTTPS 频道生效，udp://、rtp:// 组播源无法通过该代理播放。</string>
     <string name="proxy_empty">还没有代理，点右上角 + 添加</string>
     <string name="proxy_name">名称</string>
     <string name="proxy_host">代理地址</string>

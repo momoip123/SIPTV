@@ -389,17 +389,19 @@ private fun ProxyEditorDialog(
             PillDialogButton(
                 text = stringResource(R.string.action_save),
                 onClick = {
+                    val cleanHost = com.iptv.player.data.proxy.ProxyStore.normalizeHost(host)
                     val parsedPort = port.toIntOrNull()
-                    if (host.isBlank() || parsedPort == null || parsedPort !in 1..65535) {
+                        ?: com.iptv.player.data.proxy.ProxyStore.portFromHost(host)
+                    if (cleanHost.isBlank() || parsedPort == null || parsedPort !in 1..65535) {
                         error = invalidMessage
                         return@PillDialogButton
                     }
                     onSave(
                         ProxyProfile(
                             id = initial?.id ?: 0,
-                            name = name.trim().ifBlank { "$host:$parsedPort" },
+                            name = name.trim().ifBlank { "$cleanHost:$parsedPort" },
                             type = type,
-                            host = host.trim(),
+                            host = cleanHost,
                             port = parsedPort,
                             username = username.trim().takeIf { it.isNotBlank() },
                             password = password.takeIf { it.isNotBlank() },

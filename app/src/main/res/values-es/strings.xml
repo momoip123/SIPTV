@@ -322,7 +322,7 @@
     <string name="profile_proxy">Proxy</string>
     <string name="proxy_add">Añadir proxy</string>
     <string name="proxy_edit">Editar proxy</string>
-    <string name="proxy_desc">Configura proxies HTTP / SOCKS5 para las fuentes. Solo se aplica si está activo y vinculado a una fuente.</string>
+    <string name="proxy_desc">Configura proxies HTTP / SOCKS5 para las fuentes. Solo se aplica si está activo y vinculado a una fuente.; solo para canales HTTP/HTTPS. Los flujos udp:// y rtp:// no pueden pasar por este proxy.</string>
     <string name="proxy_empty">Aún no hay proxies. Pulsa + para añadir.</string>
     <string name="proxy_name">Nombre</string>
     <string name="proxy_host">Host</string>

@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import okhttp3.Credentials
 import okhttp3.OkHttpClient
@@ -52,9 +53,16 @@ class ProxyStore(private val settings: SettingsDataStore) {
         }
     }
 
-    /** 当前真正生效的代理：启用且绑定了该源，多条命中时取列表里靠前的一条 */
-    fun proxyForSource(sourceId: Long): ProxyProfile? =
-        _profiles.value.firstOrNull { it.enabled && sourceId in it.sourceIds }
+    /**
+     * 当前真正生效的代理：启用且绑定了该源，多条命中时取列表里靠前的一条。
+     * 冷启动时 StateFlow 可能还没读完 DataStore，这里直接读一次磁盘，避免刚打开 App 播放时漏掉代理。
+     */
+    suspend fun proxyForSource(sourceId: Long): ProxyProfile? {
+        val current = _profiles.value.ifEmpty {
+            runCatching { decode(settings.proxyProfilesJson.first()) }.getOrDefault(emptyList())
+        }
+        return current.firstOrNull { it.enabled && sourceId in it.sourceIds }
+    }
 
     suspend fun addOrUpdate(profile: ProxyProfile) {
         val current = _profiles.value
@@ -81,7 +89,7 @@ class ProxyStore(private val settings: SettingsDataStore) {
     fun applyProxy(base: OkHttpClient, profile: ProxyProfile, connectMs: Int, readMs: Int): OkHttpClient {
         val proxy = Proxy(
             if (profile.type == ProxyType.SOCKS5) Proxy.Type.SOCKS else Proxy.Type.HTTP,
-            InetSocketAddress(profile.host, profile.port)
+            InetSocketAddress(normalizeHost(profile.host), profile.port)
         )
         val builder = base.newBuilder()
             .proxy(proxy)
@@ -127,8 +135,10 @@ class ProxyStore(private val settings: SettingsDataStore) {
             val array = JSONArray(json)
             (0 until array.length()).mapNotNull { i ->
                 val obj = array.optJSONObject(i) ?: return@mapNotNull null
-                val host = obj.optString("host").trim()
-                val port = obj.optInt("port")
+                val rawHost = obj.optString("host").trim()
+                val host = normalizeHost(rawHost)
+                val port = obj.optInt("port").takeIf { it in 1..65535 }
+                    ?: portFromHost(rawHost).orZero()
                 if (host.isBlank() || port !in 1..65535) return@mapNotNull null
                 val sourceArray = obj.optJSONArray("sourceIds")
                 val ids = buildSet {
@@ -150,5 +160,36 @@ class ProxyStore(private val settings: SettingsDataStore) {
                 )
             }
         }.getOrDefault(emptyList())
+    }
+
+    companion object {
+        /** 把用户误填的 http://host:port/ 之类整理成纯 host，兼容 IPv6 方括号 */
+        fun normalizeHost(raw: String): String {
+            var value = raw.trim()
+            value = value.replace(Regex("^[a-zA-Z][a-zA-Z0-9+.-]*://"), "")
+            value = value.substringBefore('/').substringBefore('?').substringBefore('#')
+            value = value.substringAfterLast('@')
+            if (value.startsWith("[")) {
+                val close = value.indexOf(']')
+                if (close > 0) return value.substring(1, close)
+            }
+            // host:port 连在一起时只保留主机部分
+            val lastColon = value.lastIndexOf(':')
+            if (lastColon > 0 && value.count { it == ':' } == 1) {
+                value = value.substring(0, lastColon)
+            }
+            return value.trim()
+        }
+
+        /** 从 host 字符串尾部提取端口，供端口留空时兜底 */
+        fun portFromHost(raw: String): Int? {
+            val cleaned = raw.trim().replace(Regex("^[a-zA-Z][a-zA-Z0-9+.-]*://"), "")
+                .substringBefore('/').substringBefore('?')
+            val lastColon = cleaned.lastIndexOf(':')
+            if (lastColon <= 0) return null
+            return cleaned.substring(lastColon + 1).toIntOrNull()?.takeIf { it in 1..65535 }
+        }
+
+        private fun Int?.orZero(): Int = this ?: 0
     }
 }

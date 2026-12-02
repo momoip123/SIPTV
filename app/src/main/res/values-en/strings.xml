@@ -322,7 +322,7 @@
     <string name="profile_proxy">Proxy</string>
     <string name="proxy_add">Add proxy</string>
     <string name="proxy_edit">Edit proxy</string>
-    <string name="proxy_desc">Configure HTTP / SOCKS5 proxies for channel sources. A proxy only applies when enabled and bound to a source.</string>
+    <string name="proxy_desc">Configure HTTP / SOCKS5 proxies for channel sources. A proxy only applies when enabled and bound to a source.; applies to HTTP/HTTPS channels only. Raw udp:// and rtp:// sources cannot be proxied this way.</string>
     <string name="proxy_empty">No proxies yet. Tap + to add one.</string>
     <string name="proxy_name">Name</string>
     <string name="proxy_host">Host</string>
