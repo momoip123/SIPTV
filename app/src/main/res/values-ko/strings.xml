@@ -319,4 +319,21 @@
     <string name="profile_logo_selected">로고 폴더가 업데이트되었습니다</string>
     <string name="profile_logo_select">폴더 선택</string>
     <string name="profile_logo_rescan">다시 검색</string>
+    <string name="profile_proxy">프록시 설정</string>
+    <string name="proxy_add">프록시 추가</string>
+    <string name="proxy_edit">프록시 편집</string>
+    <string name="proxy_desc">채널 소스용 HTTP / SOCKS5 프록시를 설정합니다. 활성화하고 소스에 연결해야 적용됩니다.</string>
+    <string name="proxy_empty">프록시가 없습니다. 오른쪽 위 + 를 눌러 추가하세요.</string>
+    <string name="proxy_name">이름</string>
+    <string name="proxy_host">호스트</string>
+    <string name="proxy_port">포트</string>
+    <string name="proxy_username">사용자 이름(선택)</string>
+    <string name="proxy_password">비밀번호(선택)</string>
+    <string name="proxy_select_sources">적용할 채널 소스</string>
+    <string name="proxy_no_sources_available">사용 가능한 채널 소스가 없습니다</string>
+    <string name="proxy_no_source">연결된 소스 없음</string>
+    <string name="proxy_sources_value">프록시 적용: %1$s</string>
+    <string name="proxy_delete_title">프록시 삭제</string>
+    <string name="proxy_delete_desc">"%1$s"을(를) 삭제할까요?</string>
+    <string name="proxy_error">올바른 호스트와 포트를 입력하세요</string>
 </resources>

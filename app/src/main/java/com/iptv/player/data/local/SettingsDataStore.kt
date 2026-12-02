@@ -56,6 +56,9 @@ class SettingsDataStore(private val context: Context) {
 
         /** 本地台标文件夹（SAF 树 URI），空表示未选择 */
         val logoFolderUri = stringPreferencesKey("logo_folder_uri")
+
+        /** 代理配置列表 JSON */
+        val proxyProfiles = stringPreferencesKey("proxy_profiles")
     }
 
     val appPreferences: Flow<AppPreferences> = context.dataStore.data.map { prefs ->
@@ -104,6 +107,15 @@ class SettingsDataStore(private val context: Context) {
     /** 上次选中的分组；空串代表「全部」 */
     val selectedChannelGroup: Flow<String?> = context.dataStore.data.map {
         it[Keys.selectedChannelGroup]?.takeIf { group -> group.isNotBlank() }
+    }
+
+    /** 代理配置 JSON，空表示未配置 */
+    val proxyProfilesJson: Flow<String?> = context.dataStore.data.map { it[Keys.proxyProfiles] }
+
+    suspend fun setProxyProfilesJson(json: String?) {
+        edit { prefs ->
+            if (json.isNullOrBlank()) prefs.remove(Keys.proxyProfiles) else prefs[Keys.proxyProfiles] = json
+        }
     }
 
     /** 台标文件夹树 URI */

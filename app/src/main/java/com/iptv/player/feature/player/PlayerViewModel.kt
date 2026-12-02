@@ -212,7 +212,8 @@ class PlayerViewModel(
             detectIpFamily(channel)
             observeChannelList(channel.sourceId)
             loadEpg(channel)
-            startPlayback(channel)
+            val proxy = container.proxies.proxyForSource(channel.sourceId)
+            startPlayback(channel, proxy)
             channelRepository.recordPlayback(channel, 0)
         }
     }
@@ -257,13 +258,13 @@ class PlayerViewModel(
         }
     }
 
-    private fun startPlayback(channel: Channel) {
+    private fun startPlayback(channel: Channel, proxy: com.iptv.player.data.proxy.ProxyProfile?) {
         sessionStartMs = System.currentTimeMillis()
         // 播放初始化失败（而非网络失败）不应该让整个 App 崩溃，转成页面内的错误提示
         runCatching {
             val exo = ensurePlayer()
             val item = buildMediaItem(channel)
-            exo.setMediaSource(createMediaSource(item, channel.streamUrl))
+            exo.setMediaSource(createMediaSource(item, channel.streamUrl, proxy))
             exo.prepare()
             exo.playWhenReady = true
             startStatsTracking(channel.streamUrl)
@@ -282,11 +283,30 @@ class PlayerViewModel(
         )
     }
 
-    private fun createMediaSource(item: MediaItem, url: String): MediaSource {
+    private fun createMediaSource(
+        item: MediaItem,
+        url: String,
+        proxy: com.iptv.player.data.proxy.ProxyProfile?
+    ): MediaSource {
         val lower = url.lowercase()
+        val settings = playerSettingsValue
         val factory = when {
             lower.startsWith("rtsp://") -> rtspSourceFactory
             lower.startsWith("udp://") || lower.startsWith("rtp://") -> udpSourceFactory
+            // HTTP(S)/HLS：若该频道源绑定了启用中的代理，按代理重建数据源
+            (lower.startsWith("http://") || lower.startsWith("https://")) && proxy != null -> {
+                val client = container.proxies.applyProxy(
+                    okHttpClient,
+                    proxy,
+                    settings.connectTimeoutMs,
+                    settings.readTimeoutMs
+                )
+                DefaultMediaSourceFactory(
+                    CountingDataSourceFactory(
+                        DefaultDataSource.Factory(context, OkHttpDataSource.Factory(client))
+                    )
+                )
+            }
             else -> defaultSourceFactory
         } ?: throw IllegalStateException("播放源未初始化")
         return factory.createMediaSource(item)
@@ -926,7 +946,10 @@ class PlayerViewModel(
         val player = _exoPlayer.value ?: return
         _uiState.value = _uiState.value.copy(errorMessage = null, isBuffering = true)
         player.stop()
-        startPlayback(channel)
+        viewModelScope.launch {
+            val proxy = container.proxies.proxyForSource(channel.sourceId)
+            startPlayback(channel, proxy)
+        }
     }
 
     fun seekToLive() {

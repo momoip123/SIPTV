@@ -4,6 +4,7 @@ import android.content.Context
 import com.iptv.player.data.local.IptvDatabase
 import com.iptv.player.data.local.SettingsDataStore
 import com.iptv.player.data.logo.LocalLogoStore
+import com.iptv.player.data.proxy.ProxyStore
 import com.iptv.player.data.network.SourceDownloader
 import com.iptv.player.data.repository.ChannelRepositoryImpl
 import com.iptv.player.data.repository.EpgRepositoryImpl
@@ -31,6 +32,8 @@ class AppContainer(context: Context) {
     val settings: SettingsDataStore by lazy { SettingsDataStore(appContext) }
 
     val localLogos: LocalLogoStore by lazy { LocalLogoStore(appContext, settings) }
+
+    val proxies: ProxyStore by lazy { ProxyStore(settings) }
 
     val sourceRepository: SourceRepository by lazy {
         SourceRepositoryImpl(database, downloader)

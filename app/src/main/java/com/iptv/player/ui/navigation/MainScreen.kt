@@ -44,6 +44,7 @@ import com.iptv.player.feature.profile.AboutScreen
 import com.iptv.player.feature.profile.FavoritesScreen
 import com.iptv.player.feature.profile.HistoryScreen
 import com.iptv.player.feature.profile.ProfileScreen
+import com.iptv.player.feature.profile.ProxySettingsScreen
 import com.iptv.player.feature.source.AddSourceScreen
 
 @Composable
@@ -120,6 +121,7 @@ fun MainScreen(
                         onOpenFavorites = { navController.navigate(Routes.FAVORITES) },
                         onOpenHistory = { navController.navigate(Routes.HISTORY) },
                         onOpenAbout = { navController.navigate(Routes.ABOUT) },
+                        onOpenProxy = { navController.navigate(Routes.PROXY) },
                         onPlayChannel = { channelId, sourceId ->
                             context.startPlayer(channelId, sourceId)
                         }
@@ -146,6 +148,10 @@ fun MainScreen(
 
                 composable(Routes.ABOUT) {
                     AboutScreen(onBack = { navController.popBackStack() })
+                }
+
+                composable(Routes.PROXY) {
+                    ProxySettingsScreen(onBack = { navController.popBackStack() })
                 }
             }
         }

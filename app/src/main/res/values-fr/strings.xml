@@ -319,4 +319,21 @@
     <string name="profile_logo_selected">Dossier de logos mis à jour</string>
     <string name="profile_logo_select">Choisir un dossier</string>
     <string name="profile_logo_rescan">Rescanner</string>
+    <string name="profile_proxy">Proxy</string>
+    <string name="proxy_add">Ajouter un proxy</string>
+    <string name="proxy_edit">Modifier le proxy</string>
+    <string name="proxy_desc">Configurez des proxies HTTP / SOCKS5 pour les sources. Un proxy ne s’applique que s’il est activé et associé à une source.</string>
+    <string name="proxy_empty">Aucun proxy. Touchez + pour en ajouter.</string>
+    <string name="proxy_name">Nom</string>
+    <string name="proxy_host">Hôte</string>
+    <string name="proxy_port">Port</string>
+    <string name="proxy_username">Utilisateur (facultatif)</string>
+    <string name="proxy_password">Mot de passe (facultatif)</string>
+    <string name="proxy_select_sources">Sources concernées</string>
+    <string name="proxy_no_sources_available">Aucune source disponible</string>
+    <string name="proxy_no_source">Aucune source associée</string>
+    <string name="proxy_sources_value">Proxy : %1$s</string>
+    <string name="proxy_delete_title">Supprimer le proxy</string>
+    <string name="proxy_delete_desc">Supprimer « %1$s » ?</string>
+    <string name="proxy_error">Saisissez un hôte et un port valides</string>
 </resources>

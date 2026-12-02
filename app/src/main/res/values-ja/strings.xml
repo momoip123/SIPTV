@@ -319,4 +319,21 @@
     <string name="profile_logo_selected">ロゴフォルダを更新しました</string>
     <string name="profile_logo_select">フォルダを選択</string>
     <string name="profile_logo_rescan">再スキャン</string>
+    <string name="profile_proxy">プロキシ設定</string>
+    <string name="proxy_add">プロキシを追加</string>
+    <string name="proxy_edit">プロキシを編集</string>
+    <string name="proxy_desc">チャンネルソース用の HTTP / SOCKS5 プロキシ。有効化してソースに紐付けた場合のみ適用されます。</string>
+    <string name="proxy_empty">プロキシがありません。右上の + から追加してください。</string>
+    <string name="proxy_name">名前</string>
+    <string name="proxy_host">ホスト</string>
+    <string name="proxy_port">ポート</string>
+    <string name="proxy_username">ユーザー名（任意）</string>
+    <string name="proxy_password">パスワード（任意）</string>
+    <string name="proxy_select_sources">適用するチャンネルソース</string>
+    <string name="proxy_no_sources_available">利用できるチャンネルソースがありません</string>
+    <string name="proxy_no_source">ソース未選択</string>
+    <string name="proxy_sources_value">プロキシ対象：%1$s</string>
+    <string name="proxy_delete_title">プロキシを削除</string>
+    <string name="proxy_delete_desc">「%1$s」を削除しますか？</string>
+    <string name="proxy_error">正しいホストとポートを入力してください</string>
 </resources>

@@ -319,4 +319,21 @@
     <string name="profile_logo_selected">Logo-Ordner aktualisiert</string>
     <string name="profile_logo_select">Ordner wählen</string>
     <string name="profile_logo_rescan">Neu scannen</string>
+    <string name="profile_proxy">Proxy</string>
+    <string name="proxy_add">Proxy hinzufügen</string>
+    <string name="proxy_edit">Proxy bearbeiten</string>
+    <string name="proxy_desc">HTTP-/SOCKS5-Proxys für Kanalquellen. Ein Proxy gilt nur, wenn er aktiviert und einer Quelle zugeordnet ist.</string>
+    <string name="proxy_empty">Noch keine Proxys. Oben rechts + tippen.</string>
+    <string name="proxy_name">Name</string>
+    <string name="proxy_host">Host</string>
+    <string name="proxy_port">Port</string>
+    <string name="proxy_username">Benutzername (optional)</string>
+    <string name="proxy_password">Passwort (optional)</string>
+    <string name="proxy_select_sources">Für welche Kanalquellen</string>
+    <string name="proxy_no_sources_available">Keine Kanalquellen verfügbar</string>
+    <string name="proxy_no_source">Keiner Quelle zugeordnet</string>
+    <string name="proxy_sources_value">Proxy für: %1$s</string>
+    <string name="proxy_delete_title">Proxy löschen</string>
+    <string name="proxy_delete_desc">„%1$s“ löschen?</string>
+    <string name="proxy_error">Gültigen Host und Port eingeben</string>
 </resources>

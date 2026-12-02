@@ -319,4 +319,21 @@
     <string name="profile_logo_selected">Logo folder updated</string>
     <string name="profile_logo_select">Choose folder</string>
     <string name="profile_logo_rescan">Rescan</string>
+    <string name="profile_proxy">Proxy</string>
+    <string name="proxy_add">Add proxy</string>
+    <string name="proxy_edit">Edit proxy</string>
+    <string name="proxy_desc">Configure HTTP / SOCKS5 proxies for channel sources. A proxy only applies when enabled and bound to a source.</string>
+    <string name="proxy_empty">No proxies yet. Tap + to add one.</string>
+    <string name="proxy_name">Name</string>
+    <string name="proxy_host">Host</string>
+    <string name="proxy_port">Port</string>
+    <string name="proxy_username">Username (optional)</string>
+    <string name="proxy_password">Password (optional)</string>
+    <string name="proxy_select_sources">Apply to channel sources</string>
+    <string name="proxy_no_sources_available">No channel sources available</string>
+    <string name="proxy_no_source">No sources bound</string>
+    <string name="proxy_sources_value">Proxying: %1$s</string>
+    <string name="proxy_delete_title">Delete proxy</string>
+    <string name="proxy_delete_desc">Delete "%1$s"?</string>
+    <string name="proxy_error">Enter a valid host and port</string>
 </resources>

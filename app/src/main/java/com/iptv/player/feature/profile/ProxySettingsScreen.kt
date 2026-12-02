@@ -1,0 +1,420 @@
+package com.iptv.player.feature.profile
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.iptv.player.IptvApplication
+import com.iptv.player.R
+import com.iptv.player.core.designsystem.theme.BrandBlue
+import com.iptv.player.core.designsystem.theme.ErrorRed
+import com.iptv.player.core.designsystem.theme.IptvRadius
+import com.iptv.player.core.designsystem.theme.IptvSpacing
+import com.iptv.player.core.designsystem.theme.IptvText
+import com.iptv.player.core.designsystem.theme.SurfaceWhite
+import com.iptv.player.core.designsystem.theme.TextPrimary
+import com.iptv.player.core.designsystem.theme.TextSecondary
+import com.iptv.player.core.designsystem.theme.TextTertiary
+import com.iptv.player.data.proxy.ProxyProfile
+import com.iptv.player.data.proxy.ProxyType
+import com.iptv.player.ui.components.IptvCard
+import com.iptv.player.ui.components.IptvTopBar
+import com.iptv.player.ui.components.InfoPill
+import com.iptv.player.ui.components.PillDialogButton
+import com.iptv.player.ui.components.PillOptionButton
+import com.iptv.player.ui.components.iptvPageGradient
+import kotlinx.coroutines.launch
+
+@Composable
+fun ProxySettingsScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
+    val container = remember { (context.applicationContext as IptvApplication).container }
+    val profiles by container.proxies.profiles.collectAsStateWithLifecycle()
+    val sources by container.sourceRepository.observeSources()
+        .collectAsStateWithLifecycle(initialValue = emptyList())
+    val scope = rememberCoroutineScope()
+
+    var editing by remember { mutableStateOf<ProxyProfile?>(null) }
+    var showEditor by remember { mutableStateOf(false) }
+    var deleteTarget by remember { mutableStateOf<ProxyProfile?>(null) }
+
+    Box(modifier = Modifier.fillMaxSize().iptvPageGradient()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+        ) {
+            IptvTopBar(
+                title = stringResource(R.string.profile_proxy),
+                onBack = onBack,
+                actions = {
+                    com.iptv.player.ui.components.IptvIconButton(
+                        icon = Icons.Filled.Add,
+                        contentDescription = stringResource(R.string.proxy_add),
+                        onClick = { editing = null; showEditor = true }
+                    )
+                }
+            )
+
+            Column(
+                modifier = Modifier.padding(horizontal = IptvSpacing.screenHorizontal),
+                verticalArrangement = Arrangement.spacedBy(9.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.proxy_desc),
+                    style = IptvText.badge,
+                    color = TextTertiary,
+                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
+                )
+                if (profiles.isEmpty()) {
+                    IptvCard(shape = RoundedCornerShape(IptvRadius.cardTight)) {
+                        Text(
+                            text = stringResource(R.string.proxy_empty),
+                            style = IptvText.body15,
+                            color = TextTertiary,
+                            modifier = Modifier.padding(14.dp)
+                        )
+                    }
+                }
+                profiles.forEach { profile ->
+                    ProxyCard(
+                        profile = profile,
+                        sourceNames = profile.sourceIds.mapNotNull { id ->
+                            sources.firstOrNull { it.id == id }?.name
+                        },
+                        onToggle = { enabled ->
+                            scope.launch { container.proxies.setEnabled(profile.id, enabled) }
+                        },
+                        onEdit = { editing = profile; showEditor = true },
+                        onDelete = { deleteTarget = profile }
+                    )
+                }
+                Spacer(modifier = Modifier.height(IptvSpacing.contentBottomInset))
+            }
+        }
+    }
+
+    if (showEditor) {
+        ProxyEditorDialog(
+            initial = editing,
+            sources = sources.map { it.id to it.name },
+            onDismiss = { showEditor = false },
+            onSave = { profile ->
+                scope.launch {
+                    container.proxies.addOrUpdate(profile)
+                    showEditor = false
+                }
+            }
+        )
+    }
+
+    deleteTarget?.let { target ->
+        AlertDialog(
+            onDismissRequest = { deleteTarget = null },
+            title = { Text(stringResource(R.string.proxy_delete_title)) },
+            text = { Text(stringResource(R.string.proxy_delete_desc, target.name)) },
+            confirmButton = {
+                PillDialogButton(
+                    text = stringResource(R.string.action_delete),
+                    onClick = {
+                        scope.launch { container.proxies.delete(target.id) }
+                        deleteTarget = null
+                    },
+                    tone = com.iptv.player.ui.components.PillTone.DANGER
+                )
+            },
+            dismissButton = {
+                PillDialogButton(
+                    text = stringResource(R.string.action_cancel),
+                    onClick = { deleteTarget = null }
+                )
+            }
+        )
+    }
+}
+
+@Composable
+private fun ProxyCard(
+    profile: ProxyProfile,
+    sourceNames: List<String>,
+    onToggle: (Boolean) -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit
+) {
+    IptvCard(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onEdit),
+        shape = RoundedCornerShape(IptvRadius.cardTight)
+    ) {
+        Column(modifier = Modifier.padding(start = 13.dp, end = 13.dp, top = 10.dp, bottom = 10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = profile.name,
+                    style = IptvText.cardTitle.copy(fontWeight = FontWeight.ExtraBold),
+                    color = TextPrimary,
+                    maxLines = 1,
+                    modifier = Modifier.weight(1f)
+                )
+                InfoPill(
+                    text = if (profile.type == ProxyType.SOCKS5) "SOCKS5" else "HTTP",
+                    highlighted = profile.enabled
+                )
+                Spacer(modifier = Modifier.size(8.dp))
+                Switch(checked = profile.enabled, onCheckedChange = onToggle)
+            }
+            Text(
+                text = profile.displayAddress,
+                style = IptvText.badge,
+                color = TextSecondary,
+                maxLines = 1
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = if (sourceNames.isEmpty()) {
+                    stringResource(R.string.proxy_no_source)
+                } else {
+                    stringResource(R.string.proxy_sources_value, sourceNames.joinToString("、"))
+                },
+                style = IptvText.badge,
+                color = TextTertiary,
+                maxLines = 2
+            )
+            Spacer(modifier = Modifier.height(5.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Spacer(modifier = Modifier.weight(1f))
+                Icon(
+                    imageVector = Icons.Filled.Delete,
+                    contentDescription = stringResource(R.string.action_delete),
+                    tint = ErrorRed,
+                    modifier = Modifier
+                        .size(26.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable(onClick = onDelete)
+                        .padding(3.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProxyEditorDialog(
+    initial: ProxyProfile?,
+    sources: List<Pair<Long, String>>,
+    onDismiss: () -> Unit,
+    onSave: (ProxyProfile) -> Unit
+) {
+    var name by remember(initial) { mutableStateOf(initial?.name.orEmpty()) }
+    var host by remember(initial) { mutableStateOf(initial?.host.orEmpty()) }
+    var port by remember(initial) { mutableStateOf(initial?.port?.takeIf { it > 0 }?.toString().orEmpty()) }
+    var username by remember(initial) { mutableStateOf(initial?.username.orEmpty()) }
+    var password by remember(initial) { mutableStateOf(initial?.password.orEmpty()) }
+    var type by remember(initial) { mutableStateOf(initial?.type ?: ProxyType.HTTP) }
+    var selectedSources by remember(initial) {
+        mutableStateOf(initial?.sourceIds ?: emptySet<Long>())
+    }
+    var error by remember { mutableStateOf<String?>(null) }
+    val invalidMessage = stringResource(R.string.proxy_error)
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                stringResource(
+                    if (initial == null) R.string.proxy_add else R.string.proxy_edit
+                )
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier
+                    .heightIn(max = 470.dp)
+                    .verticalScroll(rememberScrollState())
+            ) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text(stringResource(R.string.proxy_name)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PillOptionButton(
+                        text = "HTTP",
+                        selected = type == ProxyType.HTTP,
+                        onClick = { type = ProxyType.HTTP },
+                        modifier = Modifier.weight(1f)
+                    )
+                    PillOptionButton(
+                        text = "SOCKS5",
+                        selected = type == ProxyType.SOCKS5,
+                        onClick = { type = ProxyType.SOCKS5 },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = host,
+                    onValueChange = { host = it },
+                    label = { Text(stringResource(R.string.proxy_host)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = port,
+                    onValueChange = { port = it.filter(Char::isDigit) },
+                    label = { Text(stringResource(R.string.proxy_port)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (type == ProxyType.HTTP) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = username,
+                        onValueChange = { username = it },
+                        label = { Text(stringResource(R.string.proxy_username)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = password,
+                        onValueChange = { password = it },
+                        label = { Text(stringResource(R.string.proxy_password)) },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = stringResource(R.string.proxy_select_sources),
+                    style = IptvText.caption.copy(fontWeight = FontWeight.SemiBold),
+                    color = TextSecondary
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                if (sources.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.proxy_no_sources_available),
+                        style = IptvText.badge,
+                        color = TextTertiary
+                    )
+                }
+                sources.forEach { (id, sourceName) ->
+                    val checked = id in selectedSources
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable {
+                                selectedSources = if (checked) selectedSources - id else selectedSources + id
+                            }
+                            .padding(vertical = 7.dp, horizontal = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(20.dp)
+                                .clip(CircleShape)
+                                .background(if (checked) BrandBlue else Color.Transparent),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (checked) {
+                                Icon(
+                                    imageVector = androidx.compose.material.icons.Icons.Filled.Check,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(13.dp)
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.size(9.dp))
+                        Text(
+                            text = sourceName,
+                            style = IptvText.body15,
+                            color = TextPrimary,
+                            maxLines = 1
+                        )
+                    }
+                }
+                error?.let {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(text = it, color = ErrorRed, style = IptvText.badge)
+                }
+            }
+        },
+        confirmButton = {
+            PillDialogButton(
+                text = stringResource(R.string.action_save),
+                onClick = {
+                    val parsedPort = port.toIntOrNull()
+                    if (host.isBlank() || parsedPort == null || parsedPort !in 1..65535) {
+                        error = invalidMessage
+                        return@PillDialogButton
+                    }
+                    onSave(
+                        ProxyProfile(
+                            id = initial?.id ?: 0,
+                            name = name.trim().ifBlank { "$host:$parsedPort" },
+                            type = type,
+                            host = host.trim(),
+                            port = parsedPort,
+                            username = username.trim().takeIf { it.isNotBlank() },
+                            password = password.takeIf { it.isNotBlank() },
+                            enabled = initial?.enabled ?: true,
+                            sourceIds = selectedSources
+                        )
+                    )
+                }
+            )
+        },
+        dismissButton = {
+            PillDialogButton(
+                text = stringResource(R.string.action_cancel),
+                onClick = onDismiss
+            )
+        }
+    )
+}

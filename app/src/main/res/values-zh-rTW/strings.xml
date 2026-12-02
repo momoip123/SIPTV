@@ -319,4 +319,21 @@
     <string name="profile_logo_selected">已更新台標資料夾</string>
     <string name="profile_logo_select">選擇資料夾</string>
     <string name="profile_logo_rescan">重新掃描</string>
+    <string name="profile_proxy">代理設定</string>
+    <string name="proxy_add">新增代理</string>
+    <string name="proxy_edit">編輯代理</string>
+    <string name="proxy_desc">為頻道源或整個播放請求設定 HTTP / SOCKS5 代理，只有啟用並綁定來源後才會生效。</string>
+    <string name="proxy_empty">還沒有代理，點右上角 + 新增</string>
+    <string name="proxy_name">名稱</string>
+    <string name="proxy_host">代理位址</string>
+    <string name="proxy_port">連接埠</string>
+    <string name="proxy_username">使用者名稱（選填）</string>
+    <string name="proxy_password">密碼（選填）</string>
+    <string name="proxy_select_sources">給哪些頻道源使用</string>
+    <string name="proxy_no_sources_available">目前沒有可用的頻道源</string>
+    <string name="proxy_no_source">未綁定頻道源</string>
+    <string name="proxy_sources_value">已代理：%1$s</string>
+    <string name="proxy_delete_title">刪除代理</string>
+    <string name="proxy_delete_desc">確定刪除「%1$s」？</string>
+    <string name="proxy_error">請輸入正確的位址和連接埠</string>
 </resources>

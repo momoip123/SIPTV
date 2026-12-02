@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.VpnLock
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Person
@@ -98,6 +99,7 @@ import com.iptv.player.ui.components.cardShadow
 @Composable
 fun ProfileScreen(
     onOpenFavorites: () -> Unit,
+    onOpenProxy: () -> Unit,
     onOpenHistory: () -> Unit,
     onOpenAbout: () -> Unit,
     onPlayChannel: (channelId: Long, sourceId: Long?) -> Unit,
@@ -190,6 +192,11 @@ fun ProfileScreen(
             Spacer(modifier = Modifier.height(13.dp))
 
             Column(modifier = Modifier.padding(horizontal = IptvSpacing.screenHorizontal)) {
+                    MenuRow(
+                        icon = Icons.Filled.VpnLock,
+                        title = stringResource(R.string.profile_proxy),
+                        onClick = onOpenProxy
+                    )
                     MenuRow(
                         icon = Icons.Filled.Image,
                         title = stringResource(R.string.profile_logo_manager),
