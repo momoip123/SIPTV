@@ -44,7 +44,6 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Divider
@@ -987,13 +986,6 @@ private fun EpgSection(
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f, fill = false)
                             )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            if (source.isDefault) {
-                                InfoPill(
-                                    text = stringResource(R.string.config_source_default),
-                                    highlighted = true
-                                )
-                            }
                         }
                         Spacer(modifier = Modifier.height(3.dp))
                         Text(
@@ -1028,14 +1020,11 @@ private fun EpgSection(
                                         onClick = { onRefresh(source) }
                                     )
                                 }
-                                if (!source.isDefault) {
-                                    CompactIconAction(
-                                        icon = Icons.Outlined.StarBorder,
-                                        contentDescription = stringResource(R.string.config_epg_set_default),
-                                        tint = TextTertiary,
-                                        onClick = { onSetDefault(source) }
-                                    )
-                                }
+                                ActiveCheckButton(
+                                    active = source.isDefault,
+                                    contentDescription = stringResource(R.string.config_epg_set_default),
+                                    onClick = { onSetDefault(source) }
+                                )
                                 CompactIconAction(
                                     icon = Icons.Filled.Delete,
                                     contentDescription = stringResource(R.string.action_delete),
