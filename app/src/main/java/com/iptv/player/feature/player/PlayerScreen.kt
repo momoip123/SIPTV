@@ -960,7 +960,7 @@ private fun ChannelInfoRow(
             }
             // 下方展示播放器解析出的真实流信息
             val info = state.videoInfo
-            val infoLines = videoInfoLines(info, state.isBuffering)
+            val infoLines = videoInfoLines(info, state.isBuffering, state.ipFamily)
             if (infoLines.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(6.dp))
                 infoLines.forEach { line ->
@@ -987,7 +987,7 @@ private fun audioChannelLabel(channels: Int): String = when (channels) {
 }
 
 /** 播放页信息卡里的真实流信息：分辨率/帧率/码率 一行，声道/编码 一行 */
-private fun videoInfoLines(info: VideoInfo?, buffering: Boolean): List<String> {
+private fun videoInfoLines(info: VideoInfo?, buffering: Boolean, ipFamily: String?): List<String> {
     if (info == null) return if (buffering) listOf("正在检测流信息…") else emptyList()
     // 只显示结果，不带「分辨率/帧率/码率」这类标签
     val first = buildList {
@@ -1009,6 +1009,8 @@ private fun videoInfoLines(info: VideoInfo?, buffering: Boolean): List<String> {
     val second = buildList {
         info.audioChannels?.takeIf { it > 0 }?.let { add(audioChannelLabel(it)) }
         if (codecs.isNotBlank()) add(codecs)
+        // 最右侧显示直播点的地址类型
+        ipFamily?.let { add(it) }
     }
     // 分辨率/帧率/码率/声道/编码 全部并到同一行
     return listOfNotNull(

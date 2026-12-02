@@ -47,6 +47,9 @@ import com.iptv.player.domain.repository.EpgRepository
 import java.io.File
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
+import java.net.Inet4Address
+import java.net.Inet6Address
+import java.net.InetAddress
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -122,7 +125,9 @@ data class PlayerUiState(
     /** 正在切换轨道：直播切码率会短暂重缓冲，用轻量指示代替全屏遮挡 */
     val isSwitchingTrack: Boolean = false,
     val externalSubtitleName: String? = null,
-    val subtitleEnabled: Boolean = true
+    val subtitleEnabled: Boolean = true,
+    /** 直播点解析出的地址类型：IPv4 / IPv6；解析中或失败时为 null */
+    val ipFamily: String? = null
 ) {
     val nextProgram: EpgProgram? get() = epgUpcoming.firstOrNull()
 }
@@ -199,11 +204,42 @@ class PlayerViewModel(
         viewModelScope.launch {
             val channel = channelRepository.getChannel(channelId) ?: return@launch
             currentChannel = channel
-            _uiState.value = _uiState.value.copy(channel = channel, errorMessage = null)
+            _uiState.value = _uiState.value.copy(channel = channel, errorMessage = null, ipFamily = null)
+            detectIpFamily(channel)
             observeChannelList(channel.sourceId)
             loadEpg(channel)
             startPlayback(channel)
             channelRepository.recordPlayback(channel, 0)
+        }
+    }
+
+    private var ipJob: Job? = null
+
+    /**
+     * 分析直播点用的是 IPv4 还是 IPv6：
+     * 字面量地址直接判断，域名则做一次 DNS 解析——有 A 记录即算 IPv4，
+     * 只有 AAAA 记录才算 IPv6（与常见网络栈的优先级顺序一致）。
+     */
+    private fun detectIpFamily(channel: Channel) {
+        ipJob?.cancel()
+        ipJob = viewModelScope.launch(Dispatchers.IO) {
+            val family = runCatching {
+                val host = android.net.Uri.parse(channel.streamUrl).host ?: return@runCatching null
+                val bare = host.trim('[', ']')
+                when {
+                    bare.contains(':') -> "IPv6"
+                    bare.matches(Regex("^[0-9]{1,3}(\\.[0-9]{1,3}){3}$")) -> "IPv4"
+                    else -> {
+                        val addresses = InetAddress.getAllByName(bare)
+                        if (addresses.any { it is Inet4Address }) "IPv4"
+                        else if (addresses.any { it is Inet6Address }) "IPv6"
+                        else null
+                    }
+                }
+            }.getOrNull()
+            if (family != null && currentChannel?.id == channel.id) {
+                _uiState.value = _uiState.value.copy(ipFamily = family)
+            }
         }
     }
 
