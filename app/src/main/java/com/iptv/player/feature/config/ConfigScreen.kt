@@ -1194,19 +1194,29 @@ private fun EpgEditDialog(
         title = { Text(title) },
         text = {
             Column {
+                Text(
+                    text = stringResource(R.string.add_source_name),
+                    style = IptvText.caption.copy(fontWeight = FontWeight.Medium),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(6.dp))
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
                     singleLine = true,
-                    label = { Text(stringResource(R.string.add_source_name)) },
                     shape = RoundedCornerShape(IptvRadius.sm)
                 )
-                Spacer(modifier = Modifier.height(IptvSpacing.sm))
+                Spacer(modifier = Modifier.height(IptvSpacing.md))
+                Text(
+                    text = stringResource(R.string.config_epg_url),
+                    style = IptvText.caption.copy(fontWeight = FontWeight.Medium),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(6.dp))
                 OutlinedTextField(
                     value = url,
                     onValueChange = { url = it },
                     singleLine = true,
-                    label = { Text(stringResource(R.string.config_epg_url)) },
                     shape = RoundedCornerShape(IptvRadius.sm),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                     colors = OutlinedTextFieldDefaults.colors()
