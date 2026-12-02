@@ -1166,11 +1166,11 @@ private fun TrackButton(
     available: Boolean,
     onClick: () -> Unit
 ) {
-    // 轨道不存在时入口置灰但仍可点开，弹窗里会说明“当前流只有单音轨/没有字幕”
+    // 没有可切换轨道时置灰且不响应点击（和竖屏口径一致）
     Column(
         modifier = Modifier
             .clip(RoundedCornerShape(IptvRadius.sm))
-            .clickable(onClick = onClick)
+            .clickable(enabled = available, onClick = onClick)
             .padding(horizontal = 6.dp, vertical = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
