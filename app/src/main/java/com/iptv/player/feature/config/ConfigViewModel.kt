@@ -8,6 +8,7 @@ import com.iptv.player.domain.model.DecoderMode
 import com.iptv.player.domain.model.EpgSource
 import com.iptv.player.domain.model.LiveSource
 import com.iptv.player.domain.model.PlayerSettings
+import com.iptv.player.domain.model.SourceType
 import com.iptv.player.domain.model.SubtitleStyle
 import com.iptv.player.domain.repository.ChannelRepository
 import com.iptv.player.domain.repository.EpgRepository
@@ -21,7 +22,11 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -31,6 +36,7 @@ import java.util.concurrent.TimeUnit
 sealed interface LatencyState {
     data class Success(val millis: Long) : LatencyState
     data object Timeout : LatencyState
+    data object Testing : LatencyState
 }
 
 data class ConfigUiState(
@@ -43,9 +49,7 @@ data class ConfigUiState(
     /** 频道源测速结果，key 为源 id */
     val channelLatency: Map<Long, LatencyState> = emptyMap(),
     /** 节目单源测速结果，key 为源 id */
-    val epgLatency: Map<Long, LatencyState> = emptyMap(),
-    val testingChannelId: Long? = null,
-    val testingEpgId: Long? = null
+    val epgLatency: Map<Long, LatencyState> = emptyMap()
 )
 
 sealed interface ConfigEvent {
@@ -75,7 +79,6 @@ class ConfigViewModel(
     private data class BusyState(
         val sourceId: Long? = null,
         val epgId: Long? = null,
-        val testKey: String? = null,
         val latency: Map<String, LatencyState> = emptyMap()
     )
 
@@ -98,11 +101,7 @@ class ConfigViewModel(
                 .mapKeys { it.key.removePrefix("channel:").toLong() },
             epgLatency = busyState.latency
                 .filterKeys { it.startsWith("epg:") }
-                .mapKeys { it.key.removePrefix("epg:").toLong() },
-            testingChannelId = busyState.testKey?.takeIf { it.startsWith("channel:") }
-                ?.removePrefix("channel:")?.toLongOrNull(),
-            testingEpgId = busyState.testKey?.takeIf { it.startsWith("epg:") }
-                ?.removePrefix("epg:")?.toLongOrNull()
+                .mapKeys { it.key.removePrefix("epg:").toLong() }
         )
     }.stateIn(
         scope = viewModelScope,
@@ -119,20 +118,32 @@ class ConfigViewModel(
         .retryOnConnectionFailure(false)
         .build()
 
-    /**
-     * 测链接延迟：先 HEAD，服务器不支持 HEAD 时退回带 Range 的 GET，
-     * 只统计到「收到响应头」为止的耗时，不下载正文。失败/超时统一记为 [LatencyState.Timeout]。
-     */
-    fun testLatency(key: String, url: String?) {
+    /** 全部网络源的自动测速：频道源与节目单源并行，互不阻塞。由配置页按可见生命周期反复调用 */
+    suspend fun measureAll() {
+        val channels = sourceRepository.observeSources().first()
+            .filter { it.type == SourceType.URL && it.url?.startsWith("http") == true }
+        val epgs = epgRepository.observeSources().first()
+            .filter { it.url.startsWith("http", ignoreCase = true) }
+        coroutineScope {
+            channels.forEach { source ->
+                launch { measureAndStore("channel:${source.id}", source.url) }
+            }
+            epgs.forEach { source ->
+                launch { measureAndStore("epg:${source.id}", source.url) }
+            }
+        }
+    }
+
+    private suspend fun measureAndStore(key: String, url: String?) {
         if (url.isNullOrBlank() || !url.startsWith("http", ignoreCase = true)) return
-        if (busy.value.testKey == key) return
-        viewModelScope.launch {
-            busy.value = busy.value.copy(testKey = key)
-            val state = withContext(Dispatchers.IO) { measure(url) }
-            busy.value = busy.value.copy(
-                testKey = null,
-                latency = busy.value.latency + (key to state)
-            )
+        // 首次测才显示进度；已有结果时后台静默刷新，避免数字周期性闪成转圈
+        busy.update { current ->
+            if (current.latency.containsKey(key)) current
+            else current.copy(latency = current.latency + (key to LatencyState.Testing))
+        }
+        val state = withContext(Dispatchers.IO) { measure(url) }
+        busy.update { current ->
+            current.copy(latency = current.latency + (key to state))
         }
     }
 
@@ -157,17 +168,17 @@ class ConfigViewModel(
         }
     }
 
-    fun testSourceLatency(source: LiveSource) =
-        testLatency("channel:${source.id}", source.url)
-
-    fun testEpgLatency(source: EpgSource) =
-        testLatency("epg:${source.id}", source.url)
+    /** 手动刷新时顺带重新测一次延迟 */
+    private fun refreshLatency(key: String, url: String?) {
+        viewModelScope.launch { measureAndStore(key, url) }
+    }
 
     // ===== 节目源 =====
 
     fun refreshSource(source: LiveSource) {
         viewModelScope.launch {
             busy.value = busy.value.copy(sourceId = source.id)
+            refreshLatency("channel:${source.id}", source.url)
             when (val result = sourceRepository.refreshSource(source.id)) {
                 is ImportResult.Success -> _events.emit(ConfigEvent.SourceRefreshed(result.channelCount))
                 is ImportResult.Duplicate -> _events.emit(ConfigEvent.Duplicate)
@@ -266,6 +277,7 @@ class ConfigViewModel(
     fun refreshEpg(source: EpgSource) {
         viewModelScope.launch {
             busy.value = busy.value.copy(epgId = source.id)
+            refreshLatency("epg:${source.id}", source.url)
             when (val result = epgRepository.refreshSource(source.id)) {
                 is ImportResult.Success -> _events.emit(
                     ConfigEvent.EpgUpdated(result.channelCount, result.groupCount)

@@ -157,6 +157,14 @@ fun ConfigScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
+    // 只要配置页在前台，就每 30 秒自动刷新一次延迟；离开页面协程随之取消
+    LaunchedEffect(Unit) {
+        while (true) {
+            runCatching { viewModel.measureAll() }
+            kotlinx.coroutines.delay(30_000L)
+        }
+    }
+
     var editTarget by remember { mutableStateOf<LiveSource?>(null) }
     var deleteSourceTarget by remember { mutableStateOf<LiveSource?>(null) }
     var showAddEpg by remember { mutableStateOf(false) }
@@ -237,8 +245,6 @@ fun ConfigScreen(
                     sources = state.sources,
                     busySourceId = state.busySourceId,
                     latency = state.channelLatency,
-                    testingId = state.testingChannelId,
-                    onTestLatency = viewModel::testSourceLatency,
                     onAdd = { showAddMenu = true },
                     onRefresh = viewModel::refreshSource,
                     onSetDefault = viewModel::setDefaultSource,
@@ -250,8 +256,6 @@ fun ConfigScreen(
                     sources = state.epgSources,
                     busyEpgId = state.busyEpgId,
                     latency = state.epgLatency,
-                    testingId = state.testingEpgId,
-                    onTestLatency = viewModel::testEpgLatency,
                     onAdd = { showAddMenu = true },
                     onRefresh = viewModel::refreshEpg,
                     onSetDefault = viewModel::setDefaultEpg,
@@ -608,8 +612,6 @@ private fun SourceSection(
     sources: List<LiveSource>,
     busySourceId: Long?,
     latency: Map<Long, LatencyState>,
-    testingId: Long?,
-    onTestLatency: (LiveSource) -> Unit,
     onAdd: () -> Unit,
     onRefresh: (LiveSource) -> Unit,
     onSetDefault: (LiveSource) -> Unit,
@@ -723,11 +725,7 @@ private fun SourceSection(
                             Spacer(modifier = Modifier.width(10.dp))
                             // 右上角：网络源可直接测延迟，旁边跟类型标签
                             if (source.type == com.iptv.player.domain.model.SourceType.URL) {
-                                LatencyChip(
-                                    latency = latency[source.id],
-                                    testing = testingId == source.id,
-                                    onClick = { onTestLatency(source) }
-                                )
+                                LatencyTag(latency = latency[source.id])
                                 Spacer(modifier = Modifier.width(6.dp))
                             }
                             InfoPill(
@@ -787,46 +785,28 @@ private fun SourceSection(
     }
 }
 
-/** 延迟测试胶囊：未测为「测速」，测中显示进度，成功显示毫秒，失败显示「超时」 */
+/** 延迟实时显示：自动测速结果，只读不点击；测中显示进度，失败显示「超时」 */
 @Composable
-private fun LatencyChip(
-    latency: LatencyState?,
-    testing: Boolean,
-    onClick: () -> Unit
-) {
-    val text = when {
-        testing -> null
-        latency is LatencyState.Success -> "${latency.millis}ms"
-        latency is LatencyState.Timeout -> stringResource(R.string.config_latency_timeout)
-        else -> stringResource(R.string.config_test_latency)
-    }
-    val color = when (latency) {
-        is LatencyState.Timeout -> ErrorRed
-        is LatencyState.Success -> BrandBlue
-        else -> TextSecondary
-    }
-    Row(
-        modifier = Modifier
-            .clip(RoundedCornerShape(percent = 50))
-            .background(Color(0xFFF3F6FB))
-            .clickable(enabled = !testing, onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 3.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        if (testing) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(11.dp),
-                strokeWidth = 1.5.dp,
-                color = BrandBlue
-            )
-        } else {
-            Text(
-                text = text ?: "",
-                style = IptvText.badge.copy(fontSize = 11.sp),
-                color = color,
-                maxLines = 1
-            )
-        }
+private fun LatencyTag(latency: LatencyState?) {
+    when (latency) {
+        null -> Unit
+        LatencyState.Testing -> CircularProgressIndicator(
+            modifier = Modifier.size(11.dp),
+            strokeWidth = 1.5.dp,
+            color = BrandBlue
+        )
+        is LatencyState.Success -> Text(
+            text = "${latency.millis}ms",
+            style = IptvText.badge.copy(fontSize = 11.sp),
+            color = BrandBlue,
+            maxLines = 1
+        )
+        LatencyState.Timeout -> Text(
+            text = stringResource(R.string.config_latency_timeout),
+            style = IptvText.badge.copy(fontSize = 11.sp),
+            color = ErrorRed,
+            maxLines = 1
+        )
     }
 }
 
@@ -889,8 +869,6 @@ private fun EpgSection(
     sources: List<EpgSource>,
     busyEpgId: Long?,
     latency: Map<Long, LatencyState>,
-    testingId: Long?,
-    onTestLatency: (EpgSource) -> Unit,
     onAdd: () -> Unit,
     onRefresh: (EpgSource) -> Unit,
     onSetDefault: (EpgSource) -> Unit,
@@ -950,11 +928,7 @@ private fun EpgSection(
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            LatencyChip(
-                                latency = latency[source.id],
-                                testing = testingId == source.id,
-                                onClick = { onTestLatency(source) }
-                            )
+                            LatencyTag(latency = latency[source.id])
                             Spacer(modifier = Modifier.weight(1f))
                             Row(
                                 horizontalArrangement = Arrangement.spacedBy(13.dp),
