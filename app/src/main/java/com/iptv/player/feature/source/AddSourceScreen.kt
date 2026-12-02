@@ -3,6 +3,7 @@ package com.iptv.player.feature.source
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -75,13 +76,8 @@ import com.iptv.player.core.designsystem.theme.BrandBlue
 import com.iptv.player.core.designsystem.theme.BrandBlueDeep
 import com.iptv.player.core.designsystem.theme.BrandBlueSoft
 import com.iptv.player.core.designsystem.theme.BrandBlueStart
-import com.iptv.player.core.designsystem.theme.DividerLight
-import com.iptv.player.core.designsystem.theme.TextTertiary
 import com.iptv.player.core.designsystem.theme.IptvSpacing
 import com.iptv.player.core.designsystem.theme.IptvText
-import com.iptv.player.core.designsystem.theme.SurfaceWhite
-import com.iptv.player.core.designsystem.theme.TextPrimary
-import com.iptv.player.core.designsystem.theme.TextSecondary
 import com.iptv.player.di.AppViewModels
 import com.iptv.player.ui.components.IptvCard
 import com.iptv.player.ui.components.cardShadow
@@ -317,7 +313,7 @@ private fun TextEditorOverlay(
             decorFitsSystemWindows = true
         )
     ) {
-        Surface(modifier = Modifier.fillMaxSize(), color = SurfaceWhite) {
+        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -332,14 +328,14 @@ private fun TextEditorOverlay(
                     Text(
                         text = stringResource(R.string.add_text_editor_title),
                         style = IptvText.body15.copy(fontWeight = FontWeight.SemiBold),
-                        color = TextPrimary,
+                        color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.weight(1f)
                     )
                     IconButton(onClick = onCollapse) {
                         Icon(
                             imageVector = Icons.Filled.FullscreenExit,
                             contentDescription = stringResource(R.string.add_text_collapse),
-                            tint = TextSecondary,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -359,10 +355,10 @@ private fun TextEditorOverlay(
                     },
                     shape = RoundedCornerShape(IptvRadius.cardTight),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = SurfaceWhite,
-                        unfocusedContainerColor = SurfaceWhite,
+                        focusedContainerColor = MaterialTheme.colorScheme.surface,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
                         focusedBorderColor = BrandBlue,
-                        unfocusedBorderColor = DividerLight
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
                     )
                 )
                 Row(
@@ -399,10 +395,9 @@ private fun ImportTabRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .cardShadow(RoundedCornerShape(IptvRadius.card))
-            .clip(RoundedCornerShape(IptvRadius.card))
-            .background(SurfaceWhite)
-            .padding(5.dp),
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         ImportTabItem(
@@ -436,10 +431,14 @@ private fun ImportTabItem(
     Box(
         modifier = modifier
             .height(36.dp)
-            .clip(RoundedCornerShape(IptvRadius.chip))
+            .clip(RoundedCornerShape(9.dp))
             .background(
-                if (selected) Brush.linearGradient(listOf(BrandBlueStart, BrandBlueDeep))
-                else Brush.linearGradient(listOf(Color.Transparent, Color.Transparent))
+                if (selected) MaterialTheme.colorScheme.surface else Color.Transparent
+            )
+            .border(
+                width = if (selected) 1.dp else 0.dp,
+                color = if (selected) MaterialTheme.colorScheme.outlineVariant else Color.Transparent,
+                shape = RoundedCornerShape(9.dp)
             )
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
@@ -447,7 +446,8 @@ private fun ImportTabItem(
         Text(
             text = label,
             style = IptvText.body15.copy(fontWeight = FontWeight.SemiBold),
-            color = if (selected) Color.White else TextSecondary,
+            color = if (selected) MaterialTheme.colorScheme.onSurface
+            else MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1
         )
     }
@@ -464,7 +464,7 @@ private fun FieldBlock(
         Text(
             text = title,
             style = IptvText.caption.copy(fontWeight = FontWeight.SemiBold),
-            color = TextSecondary
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(modifier = Modifier.height(6.dp))
         content()
@@ -484,16 +484,16 @@ private fun NameField(value: String, onNameChange: (String) -> Unit) {
                 Text(
                     text = stringResource(R.string.add_source_name_hint),
                     style = IptvText.body15,
-                    color = TextTertiary
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
                 )
             },
             singleLine = true,
             shape = RoundedCornerShape(IptvRadius.cardTight),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = SurfaceWhite,
-                unfocusedContainerColor = SurfaceWhite,
-                focusedBorderColor = BrandBlue,
-                unfocusedBorderColor = DividerLight
+                focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                unfocusedBorderColor = Color.Transparent
             )
         )
     }
@@ -516,16 +516,16 @@ private fun UserAgentField(
                 Text(
                     text = stringResource(R.string.add_user_agent_hint),
                     style = IptvText.body15,
-                    color = TextTertiary
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
                 )
             },
             singleLine = true,
             shape = RoundedCornerShape(IptvRadius.cardTight),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = SurfaceWhite,
-                unfocusedContainerColor = SurfaceWhite,
-                focusedBorderColor = BrandBlue,
-                unfocusedBorderColor = DividerLight
+                focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                unfocusedBorderColor = Color.Transparent
             )
         )
     }
@@ -542,8 +542,8 @@ private fun FileTab(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(IptvRadius.lg))
-                .background(Color(0xFFFBFDFF))
-                .dashedBorder(Color(0xFFC9DCFB), 2.dp, IptvRadius.lg)
+                .background(MaterialTheme.colorScheme.surface)
+                .dashedBorder(MaterialTheme.colorScheme.outlineVariant, 1.5.dp, IptvRadius.lg)
                 .clickable(onClick = onPick)
         ) {
             Column(
@@ -556,13 +556,13 @@ private fun FileTab(
                     modifier = Modifier
                         .size(50.dp)
                         .clip(RoundedCornerShape(16.dp))
-                        .background(BrandBlueSoft),
+                        .background(MaterialTheme.colorScheme.primaryContainer),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Filled.UploadFile,
                         contentDescription = null,
-                        tint = BrandBlue,
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(28.dp)
                     )
                 }
@@ -570,13 +570,13 @@ private fun FileTab(
                 Text(
                     text = stringResource(R.string.add_pick_file),
                     style = IptvText.emptyTitle.copy(fontSize = 16.sp),
-                    color = TextPrimary
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
                     text = stringResource(R.string.add_pick_file_desc),
                     style = IptvText.caption,
-                    color = TextTertiary,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
                     textAlign = TextAlign.Center
                 )
                 if (state.fileName != null) {
@@ -629,10 +629,10 @@ private fun TextTab(
             },
             shape = RoundedCornerShape(IptvRadius.cardTight),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = SurfaceWhite,
-                unfocusedContainerColor = SurfaceWhite,
-                focusedBorderColor = BrandBlue,
-                unfocusedBorderColor = DividerLight
+                focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                unfocusedBorderColor = Color.Transparent
             )
         )
         }
@@ -661,10 +661,10 @@ private fun UrlTab(
                 imeAction = ImeAction.Go
             ),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = SurfaceWhite,
-                unfocusedContainerColor = SurfaceWhite,
-                focusedBorderColor = BrandBlue,
-                unfocusedBorderColor = DividerLight
+                focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                unfocusedBorderColor = Color.Transparent
             )
         )
         }
@@ -689,15 +689,16 @@ private fun SecondaryAction(
     Box(
         modifier = modifier
             .height(46.dp)
-            .clip(RoundedCornerShape(percent = 50))
-            .background(BrandBlueSoft)
+            .clip(RoundedCornerShape(IptvRadius.button))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = text,
             style = IptvText.chip,
-            color = if (enabled) BrandBlue else BrandBlue.copy(alpha = 0.45f)
+            color = if (enabled) MaterialTheme.colorScheme.primary
+            else MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
         )
     }
 }
@@ -740,7 +741,7 @@ private fun HintBar(text: String, modifier: Modifier = Modifier) {
         Text(
             text = text,
             style = IptvText.chip.copy(fontWeight = FontWeight.Normal),
-            color = TextSecondary
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
