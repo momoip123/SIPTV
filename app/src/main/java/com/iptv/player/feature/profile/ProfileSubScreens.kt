@@ -1,5 +1,7 @@
 package com.iptv.player.feature.profile
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,7 +11,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -17,6 +21,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -26,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -42,6 +48,7 @@ import com.iptv.player.domain.model.PlaybackRecord
 import com.iptv.player.feature.channel.ChannelLogo
 import com.iptv.player.ui.components.EmptyState
 import com.iptv.player.ui.components.IptvCard
+import com.iptv.player.ui.components.InfoPill
 import com.iptv.player.ui.components.IptvTopBar
 import com.iptv.player.ui.components.iptvPageGradient
 import com.iptv.player.ui.components.TimeFormat
@@ -81,12 +88,16 @@ fun FavoritesScreen(
                     top = IptvSpacing.md,
                     bottom = IptvSpacing.contentBottomInset
                 ),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(9.dp)
             ) {
                 items(favorites, key = { it.channelId }) { item ->
-                    FavoriteRow(item = item, onClick = {
-                        item.channel?.let { channel -> onPlayChannel(channel.id, channel.sourceId) }
-                    })
+                    FavoriteRow(
+                        item = item,
+                        onClick = {
+                            item.channel?.let { channel -> onPlayChannel(channel.id, channel.sourceId) }
+                        },
+                        onRemove = { viewModel.toggleFavorite(item.channelId) }
+                    )
                 }
             }
         }
@@ -94,29 +105,64 @@ fun FavoritesScreen(
 }
 
 @Composable
-private fun FavoriteRow(item: FavoriteItem, onClick: () -> Unit) {
+private fun FavoriteRow(item: FavoriteItem, onClick: () -> Unit, onRemove: () -> Unit) {
     val channel = item.channel ?: return
     IptvCard(onClick = onClick) {
         Row(
-            modifier = Modifier.padding(start = 13.dp, end = 13.dp, top = 10.dp, bottom = 10.dp),
+            modifier = Modifier.padding(start = 12.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            ChannelLogo(logoUrl = channel.logoUrl, name = channel.name, size = 44.dp)
-            Spacer(modifier = Modifier.width(IptvSpacing.md))
+            ChannelLogo(
+                logoUrl = channel.logoUrl,
+                name = channel.name,
+                size = 50.dp,
+                withPlate = true
+            )
+            Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = channel.name,
                     style = IptvText.cardTitle,
-                    color = TextPrimary,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+                Spacer(modifier = Modifier.height(3.dp))
                 Text(
                     text = channel.groupName ?: channel.sourceName,
                     style = IptvText.caption,
-                    color = TextTertiary,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
+                    .clickable(onClick = onRemove),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Favorite,
+                    contentDescription = stringResource(R.string.channel_favorite_remove),
+                    tint = com.iptv.player.core.designsystem.theme.FavoriteRed,
+                    modifier = Modifier.size(19.dp)
+                )
+            }
+            Spacer(modifier = Modifier.width(2.dp))
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.PlayArrow,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(18.dp)
                 )
             }
         }
@@ -143,13 +189,11 @@ fun HistoryScreen(
             onBack = onBack,
             actions = {
                 if (history.isNotEmpty()) {
-                    IconButton(onClick = viewModel::clearHistory) {
-                        Icon(
-                            imageVector = Icons.Filled.DeleteSweep,
-                            contentDescription = stringResource(R.string.profile_clear_history),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                    com.iptv.player.ui.components.IptvIconButton(
+                        icon = Icons.Filled.DeleteSweep,
+                        contentDescription = stringResource(R.string.profile_clear_history),
+                        onClick = viewModel::clearHistory
+                    )
                 }
             }
         )
@@ -169,7 +213,7 @@ fun HistoryScreen(
                     top = IptvSpacing.md,
                     bottom = IptvSpacing.contentBottomInset
                 ),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(9.dp)
             ) {
                 items(history, key = { it.id }) { record ->
                     HistoryRow(
@@ -187,30 +231,47 @@ fun HistoryScreen(
 private fun HistoryRow(record: PlaybackRecord, lastWatchedLabel: String, onClick: () -> Unit) {
     IptvCard(onClick = onClick) {
         Row(
-            modifier = Modifier.padding(start = 13.dp, end = 13.dp, top = 10.dp, bottom = 10.dp),
+            modifier = Modifier.padding(start = 12.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            ChannelLogo(logoUrl = record.channelLogo, name = record.channelName, size = 44.dp)
-            Spacer(modifier = Modifier.width(IptvSpacing.md))
+            ChannelLogo(
+                logoUrl = record.channelLogo,
+                name = record.channelName,
+                size = 50.dp,
+                withPlate = true
+            )
+            Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = record.channelName,
                     style = IptvText.cardTitle,
-                    color = TextPrimary,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+                Spacer(modifier = Modifier.height(3.dp))
                 Text(
                     text = lastWatchedLabel,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = IptvText.caption,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            Text(
-                text = "×${record.playCount}",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            InfoPill(text = "×${record.playCount}")
+            Spacer(modifier = Modifier.width(8.dp))
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.PlayArrow,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
         }
     }
 }
@@ -220,6 +281,7 @@ fun AboutScreen(onBack: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .iptvPageGradient()
     ) {
         IptvTopBar(
             title = stringResource(R.string.profile_about),

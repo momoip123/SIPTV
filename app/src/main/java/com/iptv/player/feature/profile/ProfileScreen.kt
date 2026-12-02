@@ -92,6 +92,9 @@ import com.iptv.player.domain.model.ThemeModeOption
 import com.iptv.player.ui.components.IptvCard
 import com.iptv.player.ui.components.IptvDivider
 import com.iptv.player.ui.components.IptvTopBar
+import com.iptv.player.ui.components.InfoPill
+import com.iptv.player.ui.components.SecondaryButton
+import com.iptv.player.ui.components.SectionHeader
 import com.iptv.player.ui.components.iptvPageGradient
 import com.iptv.player.ui.components.PrimaryButton
 import com.iptv.player.ui.components.cardShadow
@@ -154,7 +157,10 @@ fun ProfileScreen(
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
         ) {
-            IptvTopBar(title = stringResource(R.string.profile_title))
+            IptvTopBar(
+                title = stringResource(R.string.profile_title),
+                subtitle = "SIPTV · v${state.versionName}"
+            )
 
             ProfileHeader(
                 versionName = state.versionName,
@@ -170,60 +176,82 @@ fun ProfileScreen(
                 history = state.historyCount
             )
 
-            Spacer(modifier = Modifier.height(13.dp))
+            Spacer(modifier = Modifier.height(20.dp))
 
-            Spacer(modifier = Modifier.height(13.dp))
-
-            Column(modifier = Modifier.padding(horizontal = IptvSpacing.screenHorizontal)) {
-                    MenuRow(
-                        icon = Icons.Filled.Language,
-                        title = stringResource(R.string.profile_language),
-                        value = AppLanguage.displayName(state.preferences.appLanguage),
-                        onClick = { showLanguagePicker = true }
-                    )
-                    MenuRow(
-                        icon = Icons.Filled.Palette,
-                        title = stringResource(R.string.profile_appearance),
-                        value = stringResource(state.preferences.themeMode.labelRes()),
-                        onClick = { showThemePicker = true }
-                    )
+            ProfileSection(title = stringResource(R.string.profile_section_general)) {
+                MenuRow(
+                    icon = Icons.Filled.Language,
+                    title = stringResource(R.string.profile_language),
+                    value = AppLanguage.displayName(state.preferences.appLanguage),
+                    onClick = { showLanguagePicker = true }
+                )
+                IptvDivider()
+                MenuRow(
+                    icon = Icons.Filled.Palette,
+                    title = stringResource(R.string.profile_appearance),
+                    value = stringResource(state.preferences.themeMode.labelRes()),
+                    onClick = { showThemePicker = true }
+                )
             }
 
-            Spacer(modifier = Modifier.height(13.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
-            Column(modifier = Modifier.padding(horizontal = IptvSpacing.screenHorizontal)) {
-                    MenuRow(
-                        icon = Icons.Filled.VpnLock,
-                        title = stringResource(R.string.profile_proxy),
-                        onClick = onOpenProxy
-                    )
-                    MenuRow(
-                        icon = Icons.Filled.Image,
-                        title = stringResource(R.string.profile_logo_manager),
-                        value = logoFolderName ?: stringResource(R.string.profile_logo_none),
-                        onClick = { showLogoManager = true }
-                    )
-                    MenuRow(
-                        icon = Icons.Filled.Info,
-                        title = stringResource(R.string.profile_about),
-                        onClick = onOpenAbout
-                    )
-                    MenuRow(
-                        icon = Icons.Filled.Send,
-                        title = stringResource(R.string.profile_feedback),
-                        onClick = { showFeedback = true }
-                    )
-                    MenuRow(
-                        icon = Icons.Filled.SystemUpdate,
-                        title = stringResource(R.string.profile_check_update),
-                        onClick = viewModel::checkUpdate
-                    )
-                    MenuRow(
-                        icon = Icons.Filled.Info,
-                        title = stringResource(R.string.profile_version),
-                        value = state.versionName,
-                        onClick = onOpenAbout
-                    )
+            ProfileSection(title = stringResource(R.string.profile_section_playback)) {
+                MenuRow(
+                    icon = Icons.Filled.Favorite,
+                    title = stringResource(R.string.profile_favorites),
+                    value = state.favoriteCount.toString(),
+                    onClick = onOpenFavorites
+                )
+                IptvDivider()
+                MenuRow(
+                    icon = Icons.Filled.History,
+                    title = stringResource(R.string.profile_history),
+                    value = state.historyCount.toString(),
+                    onClick = onOpenHistory
+                )
+                IptvDivider()
+                MenuRow(
+                    icon = Icons.Filled.VpnLock,
+                    title = stringResource(R.string.profile_proxy),
+                    onClick = onOpenProxy
+                )
+                IptvDivider()
+                MenuRow(
+                    icon = Icons.Filled.Image,
+                    title = stringResource(R.string.profile_logo_manager),
+                    value = logoFolderName ?: stringResource(R.string.profile_logo_none),
+                    onClick = { showLogoManager = true }
+                )
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            ProfileSection(title = stringResource(R.string.profile_section_about)) {
+                MenuRow(
+                    icon = Icons.Filled.Info,
+                    title = stringResource(R.string.profile_about),
+                    onClick = onOpenAbout
+                )
+                IptvDivider()
+                MenuRow(
+                    icon = Icons.Filled.Send,
+                    title = stringResource(R.string.profile_feedback),
+                    onClick = { showFeedback = true }
+                )
+                IptvDivider()
+                MenuRow(
+                    icon = Icons.Filled.SystemUpdate,
+                    title = stringResource(R.string.profile_check_update),
+                    onClick = viewModel::checkUpdate
+                )
+                IptvDivider()
+                MenuRow(
+                    icon = Icons.Filled.Info,
+                    title = stringResource(R.string.profile_version),
+                    value = state.versionName,
+                    onClick = onOpenAbout
+                )
             }
 
             Spacer(modifier = Modifier.height(IptvSpacing.contentBottomInset))
@@ -283,12 +311,7 @@ fun ProfileScreen(
                 Column {
                     ThemeModeOption.entries.forEach { mode ->
                         PillOptionButton(
-                            text = stringResource(mode.labelRes()) +
-                                if (mode == ThemeModeOption.DARK) {
-                                    " · " + stringResource(R.string.profile_dark_beta)
-                                } else {
-                                    ""
-                                },
+                            text = stringResource(mode.labelRes()),
                             selected = state.preferences.themeMode == mode,
                             onClick = {
                                 viewModel.setThemeMode(mode)
@@ -340,7 +363,7 @@ fun ProfileScreen(
                             localLogos.size
                         ),
                         style = MaterialTheme.typography.bodySmall,
-                        color = TextSecondary
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             },
@@ -405,40 +428,23 @@ fun ProfileScreen(
 
 @Composable
 private fun ProfileHeader(versionName: String, onLogin: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .padding(horizontal = IptvSpacing.screenHorizontal)
-            .fillMaxWidth()
-            .shadow(
-                elevation = 16.dp,
-                shape = RoundedCornerShape(IptvRadius.hero),
-                ambientColor = Color(0x521E63E6),
-                spotColor = Color(0x521E63E6)
-            )
-            .clip(RoundedCornerShape(IptvRadius.hero))
-            .background(Brush.linearGradient(listOf(BrandBlueStart, BrandBlueDeep)))
+    IptvCard(
+        modifier = Modifier.padding(horizontal = IptvSpacing.screenHorizontal),
+        shape = RoundedCornerShape(IptvRadius.hero)
     ) {
-        // 右上角装饰圆（截图里的浮光）
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .offset(x = 50.dp, y = (-50).dp)
-                .size(180.dp)
-                .background(Color.White.copy(alpha = 0.12f), CircleShape)
-        )
         Column(modifier = Modifier.padding(18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
-                        .size(50.dp)
-                        .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.22f)),
+                        .size(52.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(MaterialTheme.colorScheme.primaryContainer),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Person,
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(26.dp)
                     )
                 }
@@ -446,39 +452,50 @@ private fun ProfileHeader(versionName: String, onLogin: () -> Unit) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(R.string.profile_guest),
-                        style = IptvText.statValue.copy(fontSize = 19.sp, fontWeight = FontWeight.ExtraBold),
-                        color = Color.White
+                        style = IptvText.statValue.copy(fontSize = 20.sp, fontWeight = FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.onSurface
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(3.dp))
                     Text(
                         text = stringResource(R.string.profile_guest_desc),
                         style = IptvText.caption,
-                        color = Color.White.copy(alpha = 0.85f)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+                InfoPill(text = "v$versionName")
             }
-            Spacer(modifier = Modifier.height(14.dp))
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(44.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(Color.White)
-                    .clickable(onClick = onLogin),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
+            Spacer(modifier = Modifier.height(16.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "本机播放器 · 无需账号",
+                        style = IptvText.caption,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = "所有数据仅保存在这台设备",
+                        style = IptvText.badge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
+                    )
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                SecondaryButton(
                     text = stringResource(R.string.profile_login),
-                    style = IptvText.statValue.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold),
-                    color = BrandBlue
+                    onClick = onLogin,
+                    modifier = Modifier.width(112.dp)
                 )
             }
-            Spacer(modifier = Modifier.height(10.dp))
-            Text(
-                text = "IPTV Player v$versionName",
-                style = IptvText.badge,
-                color = Color.White.copy(alpha = 0.80f)
-            )
+        }
+    }
+}
+
+@Composable
+private fun ProfileSection(title: String, content: @Composable () -> Unit) {
+    Column(modifier = Modifier.padding(horizontal = IptvSpacing.screenHorizontal)) {
+        SectionHeader(title = title)
+        IptvCard {
+            Column { content() }
         }
     }
 }
@@ -489,18 +506,32 @@ private fun StatsRow(sources: Int, channels: Int, favorites: Int, history: Int) 
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 13.dp)
+                .padding(vertical = 16.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            StatItem(stringResource(R.string.profile_stat_sources), sources, Modifier.weight(1f))
-            StatItem(stringResource(R.string.profile_stat_channels), channels, Modifier.weight(1f))
-            StatItem(stringResource(R.string.profile_stat_favorites), favorites, Modifier.weight(1f))
-            StatItem(stringResource(R.string.profile_stat_history), history, Modifier.weight(1f))
+            StatItem(stringResource(R.string.profile_stat_sources), sources, Modifier.weight(1f), true)
+            StatDivider()
+            StatItem(stringResource(R.string.profile_stat_channels), channels, Modifier.weight(1f), false)
+            StatDivider()
+            StatItem(stringResource(R.string.profile_stat_favorites), favorites, Modifier.weight(1f), false)
+            StatDivider()
+            StatItem(stringResource(R.string.profile_stat_history), history, Modifier.weight(1f), false)
         }
     }
 }
 
 @Composable
-private fun StatItem(label: String, value: Int, modifier: Modifier = Modifier) {
+private fun StatDivider() {
+    Box(
+        modifier = Modifier
+            .width(1.dp)
+            .height(30.dp)
+            .background(MaterialTheme.colorScheme.outlineVariant)
+    )
+}
+
+@Composable
+private fun StatItem(label: String, value: Int, modifier: Modifier = Modifier, highlight: Boolean = false) {
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally
@@ -508,13 +539,14 @@ private fun StatItem(label: String, value: Int, modifier: Modifier = Modifier) {
         Text(
             text = value.toString(),
             style = IptvText.statValue,
-            color = BrandBlue
+            color = if (highlight) MaterialTheme.colorScheme.primary
+            else MaterialTheme.colorScheme.onSurface
         )
         Spacer(modifier = Modifier.height(3.dp))
         Text(
             text = label,
             style = IptvText.statLabel,
-            color = TextTertiary
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
@@ -531,47 +563,50 @@ private fun MenuRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(bottom = 9.dp)
-            .clip(RoundedCornerShape(percent = 50))
-            .background(if (enabled) SurfaceMist else SurfaceBlueWhiteAlt)
             .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             modifier = Modifier
-                .size(33.dp)
-                .clip(RoundedCornerShape(IptvRadius.tile))
-                .background(if (enabled) BrandBlueSoft else SurfaceBlueWhiteAlt),
+                .size(34.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(
+                    if (enabled) MaterialTheme.colorScheme.primaryContainer
+                    else MaterialTheme.colorScheme.surfaceVariant
+                ),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = if (enabled) BrandBlue else TextTertiary,
+                tint = if (enabled) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(18.dp)
             )
         }
         Spacer(modifier = Modifier.width(12.dp))
         Text(
             text = title,
-            style = IptvText.cardTitle.copy(fontWeight = FontWeight.SemiBold),
-            color = if (enabled) TextPrimary else TextTertiary,
+            style = IptvText.body16,
+            color = if (enabled) MaterialTheme.colorScheme.onSurface
+            else MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f)
         )
         if (value != null) {
             Text(
                 text = value,
                 style = IptvText.caption,
-                color = TextTertiary
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1
             )
-            Spacer(modifier = Modifier.width(6.dp))
+            Spacer(modifier = Modifier.width(4.dp))
         }
         if (enabled) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = null,
-                tint = TextTertiary,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(18.dp)
             )
         }

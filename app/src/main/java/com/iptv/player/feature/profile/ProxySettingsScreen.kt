@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -50,10 +51,6 @@ import com.iptv.player.core.designsystem.theme.ErrorRed
 import com.iptv.player.core.designsystem.theme.IptvRadius
 import com.iptv.player.core.designsystem.theme.IptvSpacing
 import com.iptv.player.core.designsystem.theme.IptvText
-import com.iptv.player.core.designsystem.theme.SurfaceWhite
-import com.iptv.player.core.designsystem.theme.TextPrimary
-import com.iptv.player.core.designsystem.theme.TextSecondary
-import com.iptv.player.core.designsystem.theme.TextTertiary
 import com.iptv.player.data.proxy.ProxyProfile
 import com.iptv.player.data.proxy.ProxyTestResult
 import com.iptv.player.data.proxy.ProxyType
@@ -109,7 +106,7 @@ fun ProxySettingsScreen(onBack: () -> Unit) {
                 Text(
                     text = stringResource(R.string.proxy_desc),
                     style = IptvText.badge,
-                    color = TextTertiary,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
                     modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
                 )
                 IptvCard(shape = RoundedCornerShape(IptvRadius.cardTight)) {
@@ -117,25 +114,25 @@ fun ProxySettingsScreen(onBack: () -> Unit) {
                         Text(
                             text = stringResource(R.string.proxy_protocol_title),
                             style = IptvText.caption.copy(fontWeight = FontWeight.SemiBold),
-                            color = TextPrimary,
+                            color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.padding(horizontal = 14.dp)
                         )
                         Text(
                             text = stringResource(R.string.proxy_protocol_desc),
                             style = IptvText.badge,
-                            color = TextSecondary,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 3.dp)
                         )
                         Text(
                             text = stringResource(R.string.proxy_protocol_desc_socks),
                             style = IptvText.badge,
-                            color = TextSecondary,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 3.dp)
                         )
                         Text(
                             text = stringResource(R.string.proxy_protocol_desc_udpxy),
                             style = IptvText.badge,
-                            color = TextSecondary,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 3.dp)
                         )
                         SettingSwitchRow(
@@ -153,7 +150,7 @@ fun ProxySettingsScreen(onBack: () -> Unit) {
                         Text(
                             text = stringResource(R.string.proxy_empty),
                             style = IptvText.body15,
-                            color = TextTertiary,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
                             modifier = Modifier.padding(14.dp)
                         )
                     }
@@ -247,7 +244,7 @@ private fun ProxyCard(
                 Text(
                     text = profile.name,
                     style = IptvText.cardTitle.copy(fontWeight = FontWeight.ExtraBold),
-                    color = TextPrimary,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     modifier = Modifier.weight(1f)
                 )
@@ -262,7 +259,7 @@ private fun ProxyCard(
                 Text(
                     text = profile.displayAddress,
                     style = IptvText.badge,
-                    color = TextSecondary,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     modifier = Modifier.weight(1f)
                 )
@@ -272,7 +269,7 @@ private fun ProxyCard(
                             if (testing) R.string.proxy_testing else R.string.proxy_test
                         ),
                         style = IptvText.badge.copy(fontWeight = FontWeight.SemiBold),
-                        color = if (testing) TextTertiary else BrandBlue,
+                        color = if (testing) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f) else BrandBlue,
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
                             .clickable(enabled = !testing, onClick = onTest)
@@ -300,7 +297,7 @@ private fun ProxyCard(
                     stringResource(R.string.proxy_sources_value, sourceNames.joinToString("、"))
                 },
                 style = IptvText.badge,
-                color = TextTertiary,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
                 maxLines = 2
             )
             Spacer(modifier = Modifier.height(5.dp))
@@ -458,14 +455,14 @@ private fun ProxyEditorDialog(
                 Text(
                     text = stringResource(R.string.proxy_select_sources),
                     style = IptvText.caption.copy(fontWeight = FontWeight.SemiBold),
-                    color = TextSecondary
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 if (sources.isEmpty()) {
                     Text(
                         text = stringResource(R.string.proxy_no_sources_available),
                         style = IptvText.badge,
-                        color = TextTertiary
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
                     )
                 }
                 sources.forEach { (id, sourceName) ->
@@ -500,7 +497,7 @@ private fun ProxyEditorDialog(
                         Text(
                             text = sourceName,
                             style = IptvText.body15,
-                            color = TextPrimary,
+                            color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1
                         )
                     }
