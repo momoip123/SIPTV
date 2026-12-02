@@ -33,7 +33,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.LiveTv
@@ -72,7 +71,6 @@ import com.iptv.player.domain.model.ChannelTab
 import com.iptv.player.domain.model.EpgProgram
 import com.iptv.player.ui.components.EmptyState
 import com.iptv.player.ui.components.IptvCard
-import com.iptv.player.ui.components.IptvIconButton
 import com.iptv.player.ui.components.IptvPageBackground
 import com.iptv.player.ui.components.glassBorderColor
 import com.iptv.player.ui.components.glassSurfaceColor
@@ -104,8 +102,7 @@ fun ChannelScreen(
         ) {
             ChannelHero(
                 sourceName = state.selectedSource?.name,
-                channelCount = state.channels.size,
-                onAddSource = onAddSource
+                channelCount = state.channels.size
             )
 
             if (!state.hasSources && !state.isLoading) {
@@ -194,8 +191,7 @@ fun ChannelScreen(
 @Composable
 private fun ChannelHero(
     sourceName: String?,
-    channelCount: Int,
-    onAddSource: () -> Unit
+    channelCount: Int
 ) {
     Row(
         modifier = Modifier
@@ -248,11 +244,6 @@ private fun ChannelHero(
                 overflow = TextOverflow.Ellipsis
             )
         }
-        IptvIconButton(
-            icon = Icons.Filled.Add,
-            contentDescription = stringResource(R.string.channel_empty_add),
-            onClick = onAddSource
-        )
     }
 }
 

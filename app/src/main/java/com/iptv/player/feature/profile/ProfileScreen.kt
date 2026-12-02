@@ -25,8 +25,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.VpnLock
@@ -104,9 +102,7 @@ import com.iptv.player.ui.components.cardShadow
 
 @Composable
 fun ProfileScreen(
-    onOpenFavorites: () -> Unit,
     onOpenProxy: () -> Unit,
-    onOpenHistory: () -> Unit,
     onOpenAbout: () -> Unit,
     onPlayChannel: (channelId: Long, sourceId: Long?) -> Unit,
     viewModel: ProfileViewModel = viewModel(factory = AppViewModels.profile)
@@ -201,18 +197,6 @@ fun ProfileScreen(
             Spacer(modifier = Modifier.height(16.dp))
 
             ProfileSection {
-                MenuRow(
-                    icon = Icons.Filled.Favorite,
-                    title = stringResource(R.string.profile_favorites),
-                    value = state.favoriteCount.toString(),
-                    onClick = onOpenFavorites
-                )
-                MenuRow(
-                    icon = Icons.Filled.History,
-                    title = stringResource(R.string.profile_history),
-                    value = state.historyCount.toString(),
-                    onClick = onOpenHistory
-                )
                 MenuRow(
                     icon = Icons.Filled.VpnLock,
                     title = stringResource(R.string.profile_proxy),

@@ -115,7 +115,6 @@ import com.iptv.player.ui.components.glassBorderColor
 import com.iptv.player.ui.components.glassSurfaceColor
 import com.iptv.player.ui.components.elevatedCardColor
 import com.iptv.player.ui.components.PrimaryButton
-import com.iptv.player.ui.components.IptvIconButton
 import com.iptv.player.ui.components.NetworkTestRow
 import com.iptv.player.ui.components.SectionHeader
 import com.iptv.player.ui.components.iptvPageGradient
@@ -226,14 +225,7 @@ fun ConfigScreen(
         ) {
             IptvTopBar(
                 title = stringResource(R.string.config_title),
-                subtitle = stringResource(R.string.config_subtitle),
-                actions = {
-                    IptvIconButton(
-                        icon = Icons.Filled.Add,
-                        contentDescription = stringResource(R.string.config_add_menu_title),
-                        onClick = { showAddMenu = true }
-                    )
-                }
+                subtitle = stringResource(R.string.config_subtitle)
             )
 
             ConfigSectionRow(
@@ -702,9 +694,7 @@ private fun SourceSection(
     }
     Column(modifier = Modifier.padding(horizontal = IptvSpacing.screenHorizontal)) {
         SectionHeader(
-            title = stringResource(R.string.config_section_sources),
-            actionLabel = stringResource(R.string.config_add_menu_title),
-            onAction = onAdd
+            title = stringResource(R.string.config_section_sources)
         )
 
         if (sources.isEmpty()) {
@@ -1021,9 +1011,7 @@ private fun EpgSection(
     }
     Column(modifier = Modifier.padding(horizontal = IptvSpacing.screenHorizontal)) {
         SectionHeader(
-            title = stringResource(R.string.config_section_epg),
-            actionLabel = stringResource(R.string.config_add_menu_title),
-            onAction = onAdd
+            title = stringResource(R.string.config_section_epg)
         )
         if (sources.isEmpty()) {
             ConfigEmptyCard(

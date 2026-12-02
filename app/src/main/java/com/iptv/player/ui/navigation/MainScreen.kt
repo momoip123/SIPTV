@@ -122,8 +122,6 @@ fun MainScreen(
 
                 composable(Routes.PROFILE) {
                     ProfileScreen(
-                        onOpenFavorites = { navController.navigate(Routes.FAVORITES) },
-                        onOpenHistory = { navController.navigate(Routes.HISTORY) },
                         onOpenAbout = { navController.navigate(Routes.ABOUT) },
                         onOpenProxy = { navController.navigate(Routes.PROXY) },
                         onPlayChannel = { channelId, sourceId ->
