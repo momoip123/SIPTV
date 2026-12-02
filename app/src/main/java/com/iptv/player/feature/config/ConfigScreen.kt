@@ -725,7 +725,7 @@ private fun SourceSection(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(bottom = 12.dp)
+                        .padding(bottom = 8.dp)
                         .longPressReorder(
                             id = source.id,
                             draggingId = { draggingId },
@@ -804,15 +804,18 @@ private fun SourceSection(
                         Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(68.dp)
-                            .padding(horizontal = 16.dp),
+                            .height(52.dp)
+                            .padding(horizontal = 14.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
                                     text = source.name,
-                                    style = IptvText.cardTitle.copy(fontWeight = FontWeight.Bold),
+                                    style = IptvText.cardTitle.copy(
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold
+                                ),
                                     color = MaterialTheme.colorScheme.onSurface,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
@@ -835,14 +838,14 @@ private fun SourceSection(
                                     color = MaterialTheme.colorScheme.primary
                                 )
                             }
-                            Spacer(modifier = Modifier.height(4.dp))
+                            Spacer(modifier = Modifier.height(3.dp))
                             Text(
                                 text = stringResource(R.string.config_source_channels, source.channelCount) +
                                     " · " + stringResource(
                                         R.string.config_source_updated,
                                         TimeFormat.shortDateTime(source.updatedAt)
                                     ),
-                                style = IptvText.caption,
+                                style = IptvText.caption.copy(fontSize = 12.sp),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -934,7 +937,7 @@ private fun ActiveCheckButton(
 ) {
     Box(
         modifier = Modifier
-            .size(26.dp)
+            .size(22.dp)
             .clip(CircleShape)
             .background(
                 if (active) MaterialTheme.colorScheme.primary
@@ -954,7 +957,7 @@ private fun ActiveCheckButton(
             imageVector = Icons.Filled.Check,
             contentDescription = null,
             tint = if (active) Color.White else MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(13.dp)
+            modifier = Modifier.size(11.dp)
         )
     }
 }
@@ -1039,7 +1042,7 @@ private fun EpgSection(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(bottom = 12.dp)
+                        .padding(bottom = 8.dp)
                         .longPressReorder(
                             id = source.id,
                             draggingId = { draggingId },
@@ -1118,15 +1121,18 @@ private fun EpgSection(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(68.dp)
-                            .padding(horizontal = 16.dp),
+                            .height(52.dp)
+                            .padding(horizontal = 14.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(
                                         text = source.name,
-                                        style = IptvText.cardTitle.copy(fontWeight = FontWeight.Bold),
+                                        style = IptvText.cardTitle.copy(
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.Bold
+                                    ),
                                         color = MaterialTheme.colorScheme.onSurface,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
@@ -1149,14 +1155,14 @@ private fun EpgSection(
                                     color = MaterialTheme.colorScheme.primary
                                 )
                             }
-                            Spacer(modifier = Modifier.height(4.dp))
+                            Spacer(modifier = Modifier.height(3.dp))
                             Text(
                                 text = stringResource(R.string.config_epg_programs, source.programCount) +
                                     " · " + stringResource(
                                         R.string.config_epg_updated,
                                         TimeFormat.shortDateTime(source.updatedAt)
                                     ),
-                                style = IptvText.caption,
+                                style = IptvText.caption.copy(fontSize = 12.sp),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis

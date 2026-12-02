@@ -172,7 +172,7 @@ fun ChannelScreen(
                         top = 8.dp,
                         bottom = IptvSpacing.contentBottomInset
                     ),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(state.visibleChannels, key = { it.id }) { channel ->
                         ChannelRow(
@@ -339,21 +339,21 @@ private fun ChannelRow(
     val context = androidx.compose.ui.platform.LocalContext.current
     IptvCard(onClick = onClick) {
         Row(
-            modifier = Modifier.height(68.dp).padding(horizontal = 16.dp),
+            modifier = Modifier.height(52.dp).padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             ChannelLogo(
                 logoUrl = localLogoUrl ?: channel.logoUrl,
                 name = channel.name,
-                size = 48.dp,
+                size = 38.dp,
                 withPlate = true
             )
-            Spacer(modifier = Modifier.width(14.dp))
+            Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = channel.name,
                     style = IptvText.cardTitle.copy(
-                        fontSize = 17.sp,
+                        fontSize = 15.sp,
                         fontWeight = FontWeight.Bold
                     ),
                     color = MaterialTheme.colorScheme.onSurface,
@@ -361,21 +361,21 @@ private fun ChannelRow(
                     overflow = TextOverflow.Ellipsis
                 )
                 if (now != null) {
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = TimeFormat.time(context, now.startTime) + "–" +
                             TimeFormat.time(context, now.endTime) + "  " + now.title,
-                        style = IptvText.caption,
+                        style = IptvText.caption.copy(fontSize = 12.sp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
             }
-            Spacer(modifier = Modifier.width(10.dp))
+            Spacer(modifier = Modifier.width(8.dp))
             Box(
                 modifier = Modifier
-                    .size(38.dp)
+                    .size(30.dp)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
                     .clickable(onClick = onToggleFavorite),
@@ -390,7 +390,7 @@ private fun ChannelRow(
                     ),
                     tint = if (channel.isFavorite) MaterialTheme.colorScheme.primary
                     else MaterialTheme.colorScheme.primary.copy(alpha = 0.72f),
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(16.dp)
                 )
             }
         }
@@ -414,13 +414,13 @@ private fun ChannelSkeletonList(modifier: Modifier = Modifier) {
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = IptvSpacing.screenHorizontal, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         repeat(6) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(68.dp)
+                    .height(52.dp)
                     .alpha(alpha)
                     .clip(RoundedCornerShape(IptvRadius.card))
                     .background(MaterialTheme.colorScheme.surfaceVariant)
