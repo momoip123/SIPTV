@@ -7,6 +7,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.clickable
@@ -29,6 +32,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
@@ -708,14 +712,14 @@ private fun SourceSection(
                                 modifier = Modifier.weight(1f)
                             )
                             Spacer(modifier = Modifier.width(10.dp))
-                            if (source.isDefault) {
-                                InfoPill(
-                                    text = stringResource(R.string.config_source_default),
-                                    highlighted = true
-                                )
-                            } else if (!source.enabled) {
-                                InfoPill(text = stringResource(R.string.config_source_disabled))
-                            }
+                            // 类型标签统一挪到卡片右上角
+                            InfoPill(
+                                text = when (source.type) {
+                                    com.iptv.player.domain.model.SourceType.LOCAL_FILE -> "本地文件"
+                                    com.iptv.player.domain.model.SourceType.TEXT -> "文本"
+                                    com.iptv.player.domain.model.SourceType.URL -> "网络"
+                                }
+                            )
                         }
                         Spacer(modifier = Modifier.height(3.dp))
                         Text(
@@ -730,13 +734,6 @@ private fun SourceSection(
                         )
                         Spacer(modifier = Modifier.height(9.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            InfoPill(
-                                text = when (source.type) {
-                                    com.iptv.player.domain.model.SourceType.LOCAL_FILE -> "本地文件"
-                                    com.iptv.player.domain.model.SourceType.TEXT -> "文本"
-                                    com.iptv.player.domain.model.SourceType.URL -> "网络"
-                                }
-                            )
                             Spacer(modifier = Modifier.weight(1f))
                             Row(
                                 horizontalArrangement = Arrangement.spacedBy(13.dp),
@@ -748,7 +745,8 @@ private fun SourceSection(
                                         strokeWidth = 2.dp,
                                         color = BrandBlue
                                     )
-                                } else {
+                                } else if (source.type == com.iptv.player.domain.model.SourceType.URL) {
+                                    // 只有网络源需要重新拉取，本地文件/文本没有刷新概念
                                     CompactIconAction(
                                         icon = Icons.Filled.Refresh,
                                         contentDescription = stringResource(R.string.config_source_refresh),
@@ -756,21 +754,12 @@ private fun SourceSection(
                                         onClick = { onRefresh(source) }
                                     )
                                 }
-                                if (!source.isDefault) {
-                                    CompactIconAction(
-                                        icon = Icons.Outlined.StarBorder,
-                                        contentDescription = stringResource(R.string.config_source_set_default),
-                                        tint = TextTertiary,
-                                        onClick = { onSetDefault(source) }
-                                    )
-                                } else {
-                                    Icon(
-                                        imageVector = Icons.Filled.Star,
-                                        contentDescription = null,
-                                        tint = BrandBlue,
-                                        modifier = Modifier.size(19.dp)
-                                    )
-                                }
+                                // 带圈对勾：点击即启用该频道列表（同时作为默认源）
+                                ActiveCheckButton(
+                                    active = source.isDefault,
+                                    contentDescription = stringResource(R.string.config_source_set_default),
+                                    onClick = { onSetDefault(source) }
+                                )
                             }
                         }
                     }
@@ -778,6 +767,36 @@ private fun SourceSection(
                 }
             }
         }
+    }
+}
+
+/** 带圈对勾：选中（启用）为蓝底白勾，未选中为灰圈灰勾 */
+@Composable
+private fun ActiveCheckButton(
+    active: Boolean,
+    contentDescription: String,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .size(22.dp)
+            .clip(CircleShape)
+            .background(if (active) BrandBlue else Color.Transparent)
+            .border(
+                width = 1.5.dp,
+                color = if (active) BrandBlue else TextTertiary,
+                shape = CircleShape
+            )
+            .clickable(onClick = onClick)
+            .semantics { this.contentDescription = contentDescription },
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = Icons.Filled.Check,
+            contentDescription = null,
+            tint = if (active) Color.White else TextTertiary,
+            modifier = Modifier.size(14.dp)
+        )
     }
 }
 

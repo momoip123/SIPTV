@@ -71,7 +71,9 @@ import com.iptv.player.di.AppViewModels
 import com.iptv.player.domain.model.Channel
 import com.iptv.player.domain.model.EpgProgram
 import com.iptv.player.domain.model.LiveSource
+import androidx.compose.ui.platform.LocalContext
 import com.iptv.player.ui.components.EmptyState
+import com.iptv.player.ui.components.TimeFormat
 import com.iptv.player.ui.components.cardShadow
 import com.iptv.player.ui.components.glassPill
 import com.iptv.player.ui.components.IptvCard
@@ -175,6 +177,7 @@ fun ChannelScreen(
                     items(list, key = { it.id }) { channel ->
                         ChannelRow(
                             channel = channel,
+                            now = state.epgNow[channel.id],
                             onClick = { onPlayChannel(channel.id, channel.sourceId) },
                             onToggleFavorite = { viewModel.toggleFavorite(channel.id) }
                         )
@@ -253,15 +256,23 @@ private fun GroupChip(text: String, selected: Boolean, onClick: () -> Unit) {
 @Composable
 private fun ChannelRow(
     channel: Channel,
+    now: EpgProgram?,
     onClick: () -> Unit,
     onToggleFavorite: () -> Unit
 ) {
+    val context = LocalContext.current
     IptvCard(onClick = onClick, container = SurfaceMist) {
         Row(
-            modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 9.dp, bottom = 9.dp),
+            modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            ChannelLogo(logoUrl = channel.logoUrl, name = channel.name, size = 44.dp)
+            // 台标直接铺在卡片上，不加底板；尺寸跟随卡片放大，一眼能看清
+            ChannelLogo(
+                logoUrl = channel.logoUrl,
+                name = channel.name,
+                size = 56.dp,
+                withPlate = false
+            )
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -271,6 +282,17 @@ private fun ChannelRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+                if (now != null) {
+                    Spacer(modifier = Modifier.height(3.dp))
+                    Text(
+                        text = TimeFormat.time(context, now.startTime) + "-" +
+                            TimeFormat.time(context, now.endTime) + " · " + now.title,
+                        style = IptvText.badge,
+                        color = TextSecondary,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
             Spacer(modifier = Modifier.width(8.dp))
             Box(
