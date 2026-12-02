@@ -58,7 +58,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.Color
@@ -347,12 +346,6 @@ private fun TextEditorOverlay(
                         .fillMaxWidth()
                         .weight(1f)
                         .padding(top = IptvSpacing.sm),
-                    placeholder = {
-                        Text(
-                            text = stringResource(R.string.add_text_input_hint),
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    },
                     shape = RoundedCornerShape(IptvRadius.cardTight),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedContainerColor = MaterialTheme.colorScheme.surface,
@@ -485,13 +478,6 @@ private fun NameField(value: String, onNameChange: (String) -> Unit) {
             modifier = Modifier
                 .fillMaxWidth()
                 .height(46.dp),
-            placeholder = {
-                Text(
-                    text = stringResource(R.string.add_source_name_hint),
-                    style = IptvText.body15,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
-                )
-            },
             singleLine = true,
             shape = RoundedCornerShape(IptvRadius.cardTight),
             colors = OutlinedTextFieldDefaults.colors(
@@ -577,13 +563,6 @@ private fun FileTab(
                     style = IptvText.emptyTitle.copy(fontSize = 16.sp),
                     color = MaterialTheme.colorScheme.onSurface
                 )
-                Spacer(modifier = Modifier.height(10.dp))
-                Text(
-                    text = stringResource(R.string.add_pick_file_desc),
-                    style = IptvText.caption,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
-                    textAlign = TextAlign.Center
-                )
                 if (state.fileName != null) {
                     Spacer(modifier = Modifier.height(IptvSpacing.md))
                     InfoPill(
@@ -626,12 +605,6 @@ private fun TextTab(
                     )
                 }
             },
-            placeholder = {
-                Text(
-                    text = stringResource(R.string.add_text_input_hint),
-                    style = MaterialTheme.typography.bodySmall
-                )
-            },
             shape = RoundedCornerShape(IptvRadius.cardTight),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedContainerColor = glassSurfaceColor(),
@@ -658,7 +631,6 @@ private fun UrlTab(
             value = state.url,
             onValueChange = onUrlChange,
             modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text(stringResource(R.string.add_url_input_hint)) },
             singleLine = true,
             shape = RoundedCornerShape(IptvRadius.cardTight),
             keyboardOptions = KeyboardOptions(
