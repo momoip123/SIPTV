@@ -202,6 +202,18 @@
     <string name="player_play_pause">Lecture/Pause</string>
     <string name="player_fullscreen">Plein écran</string>
     <string name="player_exit_fullscreen">Quitter le plein écran</string>
+    <string name="player_screenshot">Capture</string>
+    <string name="player_record">Enregistrer</string>
+    <string name="player_record_stop">Arrêter</string>
+    <string name="player_screenshot_saved">Capture enregistrée</string>
+    <string name="player_record_started">Enregistrement démarré</string>
+    <string name="player_record_saved">Enregistrement sauvegardé</string>
+    <string name="player_capture_failed">Échec de l’action. Réessayez plus tard.</string>
+    <string name="player_record_cancelled">Enregistrement annulé</string>
+    <string name="player_notification_channel">Enregistrement d’écran</string>
+    <string name="player_notification_recording">Enregistrement de l’écran</string>
+    <string name="player_notification_recording_desc">Touchez pour arrêter et sauvegarder</string>
+
     <string name="player_lock">Verrouiller</string>
     <string name="player_brightness">Luminosité</string>
     <string name="player_volume">Volume</string>

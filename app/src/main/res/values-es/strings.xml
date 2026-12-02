@@ -202,6 +202,18 @@
     <string name="player_play_pause">Reproducir/Pausa</string>
     <string name="player_fullscreen">Pantalla completa</string>
     <string name="player_exit_fullscreen">Salir de pantalla completa</string>
+    <string name="player_screenshot">Captura</string>
+    <string name="player_record">Grabar</string>
+    <string name="player_record_stop">Detener</string>
+    <string name="player_screenshot_saved">Captura guardada</string>
+    <string name="player_record_started">Grabación iniciada</string>
+    <string name="player_record_saved">Grabación guardada</string>
+    <string name="player_capture_failed">La acción falló. Inténtalo más tarde.</string>
+    <string name="player_record_cancelled">Grabación cancelada</string>
+    <string name="player_notification_channel">Grabación de pantalla</string>
+    <string name="player_notification_recording">Grabando pantalla</string>
+    <string name="player_notification_recording_desc">Toca para detener y guardar</string>
+
     <string name="player_lock">Bloquear</string>
     <string name="player_brightness">Brillo</string>
     <string name="player_volume">Volumen</string>

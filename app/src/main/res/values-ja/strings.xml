@@ -202,6 +202,18 @@
     <string name="player_play_pause">再生/一時停止</string>
     <string name="player_fullscreen">全画面</string>
     <string name="player_exit_fullscreen">全画面を終了</string>
+    <string name="player_screenshot">スクリーンショット</string>
+    <string name="player_record">録画</string>
+    <string name="player_record_stop">停止</string>
+    <string name="player_screenshot_saved">スクリーンショットを保存しました</string>
+    <string name="player_record_started">録画を開始しました</string>
+    <string name="player_record_saved">録画を保存しました</string>
+    <string name="player_capture_failed">操作に失敗しました。後でもう一度お試しください。</string>
+    <string name="player_record_cancelled">録画をキャンセルしました</string>
+    <string name="player_notification_channel">画面録画</string>
+    <string name="player_notification_recording">画面を録画中</string>
+    <string name="player_notification_recording_desc">タップして停止し保存</string>
+
     <string name="player_lock">ロック</string>
     <string name="player_brightness">明るさ</string>
     <string name="player_volume">音量</string>

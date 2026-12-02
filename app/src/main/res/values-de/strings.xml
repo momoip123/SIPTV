@@ -202,6 +202,18 @@
     <string name="player_play_pause">Play/Pause</string>
     <string name="player_fullscreen">Vollbild</string>
     <string name="player_exit_fullscreen">Vollbild beenden</string>
+    <string name="player_screenshot">Screenshot</string>
+    <string name="player_record">Aufnehmen</string>
+    <string name="player_record_stop">Stoppen</string>
+    <string name="player_screenshot_saved">Screenshot gespeichert</string>
+    <string name="player_record_started">Aufnahme gestartet</string>
+    <string name="player_record_saved">Aufnahme gespeichert</string>
+    <string name="player_capture_failed">Aktion fehlgeschlagen. Bitte später erneut versuchen.</string>
+    <string name="player_record_cancelled">Aufnahme abgebrochen</string>
+    <string name="player_notification_channel">Bildschirmaufnahme</string>
+    <string name="player_notification_recording">Bildschirm wird aufgezeichnet</string>
+    <string name="player_notification_recording_desc">Tippen zum Beenden und Speichern</string>
+
     <string name="player_lock">Sperren</string>
     <string name="player_brightness">Helligkeit</string>
     <string name="player_volume">Lautstärke</string>

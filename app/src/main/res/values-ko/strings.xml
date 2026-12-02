@@ -202,6 +202,18 @@
     <string name="player_play_pause">재생/일시정지</string>
     <string name="player_fullscreen">전체 화면</string>
     <string name="player_exit_fullscreen">전체 화면 종료</string>
+    <string name="player_screenshot">스크린샷</string>
+    <string name="player_record">녹화</string>
+    <string name="player_record_stop">중지</string>
+    <string name="player_screenshot_saved">스크린샷 저장됨</string>
+    <string name="player_record_started">녹화 시작됨</string>
+    <string name="player_record_saved">녹화 저장됨</string>
+    <string name="player_capture_failed">작업에 실패했습니다. 잠시 후 다시 시도하세요.</string>
+    <string name="player_record_cancelled">녹화가 취소되었습니다</string>
+    <string name="player_notification_channel">화면 녹화</string>
+    <string name="player_notification_recording">화면 녹화 중</string>
+    <string name="player_notification_recording_desc">탭하여 중지하고 저장</string>
+
     <string name="player_lock">잠금</string>
     <string name="player_brightness">밝기</string>
     <string name="player_volume">볼륨</string>
