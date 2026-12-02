@@ -247,12 +247,12 @@ class PlayerViewModel(
                 val host = android.net.Uri.parse(channel.streamUrl).host ?: return@runCatching null
                 val bare = host.trim('[', ']')
                 when {
-                    bare.contains(':') -> "IPv6"
-                    bare.matches(Regex("^[0-9]{1,3}(\\.[0-9]{1,3}){3}$")) -> "IPv4"
+                    bare.contains(':') -> "IPV6"
+                    bare.matches(Regex("^[0-9]{1,3}(\\.[0-9]{1,3}){3}$")) -> "IPV4"
                     else -> {
                         val addresses = InetAddress.getAllByName(bare)
-                        if (addresses.any { it is Inet4Address }) "IPv4"
-                        else if (addresses.any { it is Inet6Address }) "IPv6"
+                        if (addresses.any { it is Inet4Address }) "IPV4"
+                        else if (addresses.any { it is Inet6Address }) "IPV6"
                         else null
                     }
                 }

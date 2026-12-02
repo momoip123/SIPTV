@@ -860,7 +860,7 @@ private fun PortraitStageBar(
     }
 }
 
-/** 竖屏播放控制条：上一首/播放/下一首一行，字幕/清晰度/音轨/全屏一行，避免 7 个图标挤在一排 */
+/** 竖屏播放控制条：播放键与功能键同排并列，减少纵向占用。 */
 @Composable
 private fun PortraitControlBar(
     state: PlayerUiState,
@@ -872,108 +872,91 @@ private fun PortraitControlBar(
     onAudio: () -> Unit,
     onFullscreen: () -> Unit
 ) {
-    Column(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp)
             .clip(RoundedCornerShape(IptvRadius.card))
             .background(PlayerCard.copy(alpha = 0.82f))
             .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(IptvRadius.card))
-            .padding(horizontal = 14.dp, vertical = 10.dp)
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(42.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color.White.copy(alpha = 0.06f))
-                    .clickable(onClick = onPrev),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.SkipPrevious,
-                    contentDescription = stringResource(R.string.player_prev_channel),
-                    tint = PlayerTextPrimary,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-            Spacer(modifier = Modifier.weight(1f))
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .background(PlayerAccent)
-                    .clickable(onClick = onPlayPause),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                    contentDescription = stringResource(R.string.player_play_pause),
-                    tint = Color.White,
-                    modifier = Modifier.size(25.dp)
-                )
-            }
-            Spacer(modifier = Modifier.weight(1f))
-            Box(
-                modifier = Modifier
-                    .size(42.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color.White.copy(alpha = 0.06f))
-                    .clickable(onClick = onNext),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.SkipNext,
-                    contentDescription = stringResource(R.string.player_next_channel),
-                    tint = PlayerTextPrimary,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-        }
-        Spacer(modifier = Modifier.height(8.dp))
         Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .height(1.dp)
-                .background(Color.White.copy(alpha = 0.08f))
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+                .size(40.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(Color.White.copy(alpha = 0.06f))
+                .clickable(onClick = onPrev),
+            contentAlignment = Alignment.Center
         ) {
-            PortraitFunction(
-                icon = Icons.Filled.Subtitles,
-                label = stringResource(R.string.player_subtitle_track),
-                onClick = onSubtitles,
-                enabled = state.subtitleTracks.isNotEmpty(),
-                modifier = Modifier.weight(1f)
-            )
-            PortraitFunction(
-                icon = Icons.Filled.HighQuality,
-                label = stringResource(R.string.player_quality),
-                onClick = onQuality,
-                enabled = state.videoTracks.size > 1,
-                modifier = Modifier.weight(1f)
-            )
-            PortraitFunction(
-                icon = Icons.Filled.SurroundSound,
-                label = stringResource(R.string.player_audio_track),
-                onClick = onAudio,
-                enabled = state.audioTracks.size > 1,
-                modifier = Modifier.weight(1f)
-            )
-            PortraitFunction(
-                icon = Icons.Filled.Fullscreen,
-                label = stringResource(R.string.player_fullscreen),
-                onClick = onFullscreen,
-                modifier = Modifier.weight(1f)
+            Icon(
+                imageVector = Icons.Filled.SkipPrevious,
+                contentDescription = stringResource(R.string.player_prev_channel),
+                tint = PlayerTextPrimary,
+                modifier = Modifier.size(20.dp)
             )
         }
+        Spacer(modifier = Modifier.width(6.dp))
+        Box(
+            modifier = Modifier
+                .size(46.dp)
+                .clip(CircleShape)
+                .background(PlayerAccent)
+                .clickable(onClick = onPlayPause),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                contentDescription = stringResource(R.string.player_play_pause),
+                tint = Color.White,
+                modifier = Modifier.size(24.dp)
+            )
+        }
+        Spacer(modifier = Modifier.width(6.dp))
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(Color.White.copy(alpha = 0.06f))
+                .clickable(onClick = onNext),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Filled.SkipNext,
+                contentDescription = stringResource(R.string.player_next_channel),
+                tint = PlayerTextPrimary,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+        Spacer(modifier = Modifier.width(6.dp))
+        PortraitFunction(
+            icon = Icons.Filled.Subtitles,
+            label = stringResource(R.string.player_subtitle_track),
+            onClick = onSubtitles,
+            enabled = state.subtitleTracks.isNotEmpty(),
+            modifier = Modifier.weight(1f)
+        )
+        PortraitFunction(
+            icon = Icons.Filled.HighQuality,
+            label = stringResource(R.string.player_quality),
+            onClick = onQuality,
+            enabled = state.videoTracks.size > 1,
+            modifier = Modifier.weight(1f)
+        )
+        PortraitFunction(
+            icon = Icons.Filled.SurroundSound,
+            label = stringResource(R.string.player_audio_track),
+            onClick = onAudio,
+            enabled = state.audioTracks.size > 1,
+            modifier = Modifier.weight(1f)
+        )
+        PortraitFunction(
+            icon = Icons.Filled.Fullscreen,
+            label = stringResource(R.string.player_fullscreen),
+            onClick = onFullscreen,
+            modifier = Modifier.weight(1f)
+        )
     }
 }
 
@@ -996,7 +979,7 @@ private fun PortraitFunction(
             imageVector = icon,
             contentDescription = label,
             tint = if (enabled) PlayerAccent else PlayerTextSecondary.copy(alpha = 0.35f),
-            modifier = Modifier.size(20.dp)
+            modifier = Modifier.size(18.dp)
         )
         Spacer(modifier = Modifier.height(3.dp))
         Text(
