@@ -76,7 +76,6 @@ import com.iptv.player.ui.components.IptvIconButton
 import com.iptv.player.ui.components.IptvPageBackground
 import com.iptv.player.ui.components.glassBorderColor
 import com.iptv.player.ui.components.glassSurfaceColor
-import com.iptv.player.ui.components.SearchInput
 import com.iptv.player.ui.components.TimeFormat
 import java.util.Locale
 
@@ -121,18 +120,6 @@ fun ChannelScreen(
                 )
             }
 
-            SearchInput(
-                value = state.query,
-                onValueChange = viewModel::onQueryChange,
-                placeholder = stringResource(R.string.channel_search_hint),
-                onClear = { viewModel.onQueryChange("") },
-                modifier = Modifier.padding(
-                    start = IptvSpacing.screenHorizontal,
-                    end = IptvSpacing.screenHorizontal,
-                    bottom = 12.dp
-                )
-            )
-
             if (!state.hasSources && !state.isLoading) {
                 EmptyState(
                     icon = Icons.Outlined.LiveTv,
@@ -144,12 +131,6 @@ fun ChannelScreen(
                 )
                 return@Column
             }
-
-            ChannelTabRow(
-                selected = state.tab,
-                onSelect = viewModel::onTabChange,
-                modifier = Modifier.padding(horizontal = IptvSpacing.screenHorizontal)
-            )
 
             if (state.tab == ChannelTab.ALL) {
                 GroupRow(
@@ -326,58 +307,6 @@ private fun SourceRow(
                     text = source.name,
                     style = IptvText.badge,
                     color = if (selected) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1
-                )
-            }
-        }
-    }
-}
-
-/** 全部 / 收藏 / 最近三段切换：同尺寸分段控件，选中为白底 + 细边。 */
-@Composable
-private fun ChannelTabRow(
-    selected: ChannelTab,
-    onSelect: (ChannelTab) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .background(glassSurfaceColor())
-            .border(1.dp, glassBorderColor(), RoundedCornerShape(18.dp))
-            .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        ChannelTab.entries.forEach { tab ->
-            val label = when (tab) {
-                ChannelTab.ALL -> stringResource(R.string.channel_tab_all)
-                ChannelTab.FAVORITE -> stringResource(R.string.channel_tab_favorite)
-                ChannelTab.RECENT -> stringResource(R.string.channel_tab_recent)
-            }
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(34.dp)
-                    .clip(RoundedCornerShape(9.dp))
-                    .background(
-                        if (selected == tab) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
-                        else Color.Transparent
-                    )
-                    .border(
-                        width = if (selected == tab) 1.dp else 0.dp,
-                        color = if (selected == tab) MaterialTheme.colorScheme.primary.copy(alpha = 0.26f)
-                        else Color.Transparent,
-                        shape = RoundedCornerShape(9.dp)
-                    )
-                    .clickable { onSelect(tab) },
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = label,
-                    style = IptvText.chip,
-                    color = if (selected == tab) MaterialTheme.colorScheme.onSurface
                     else MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1
                 )
