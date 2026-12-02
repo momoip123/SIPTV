@@ -48,7 +48,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
@@ -336,8 +335,7 @@ private fun ChannelRow(
             ChannelLogo(
                 logoUrl = localLogoUrl ?: channel.logoUrl,
                 name = channel.name,
-                size = 38.dp,
-                withPlate = true
+                size = 38.dp
             )
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
@@ -420,64 +418,32 @@ private fun ChannelSkeletonList(modifier: Modifier = Modifier) {
     }
 }
 
-/** 频道 logo：有图时深色底板 + Fit；无图时品牌渐变缩写块。 */
-private val LogoGradients = listOf(
-    listOf(Color(0xFF5B76FF), Color(0xFF3B4EDB)),
-    listOf(Color(0xFF6A5BFF), Color(0xFF4B3FE0)),
-    listOf(Color(0xFF16B6E0), Color(0xFF0A8FC0)),
-    listOf(Color(0xFF7B3FE4), Color(0xFF5A22C4)),
-    listOf(Color(0xFFA03BF0), Color(0xFF7018C0))
-)
-
 @Composable
 fun ChannelLogo(
     logoUrl: String?,
     name: String,
     size: androidx.compose.ui.unit.Dp = 46.dp,
-    withPlate: Boolean = true
+    @Suppress("UNUSED_PARAMETER") withPlate: Boolean = true
 ) {
     Box(
         modifier = Modifier.size(size),
         contentAlignment = Alignment.Center
     ) {
         if (!logoUrl.isNullOrBlank()) {
-            Box(
+            AsyncImage(
+                model = logoUrl,
+                contentDescription = name,
+                contentScale = ContentScale.Fit,
                 modifier = Modifier
                     .fillMaxSize()
-                    .clip(RoundedCornerShape(IptvRadius.logo))
-                    .then(
-                        if (withPlate) Modifier.background(
-                            Brush.linearGradient(
-                                listOf(Color(0xFF2A3240), Color(0xFF3B4556))
-                            )
-                        ) else Modifier
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                AsyncImage(
-                    model = logoUrl,
-                    contentDescription = name,
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(5.dp)
-                )
-            }
+                    .padding(2.dp)
+            )
         } else {
-            val colors = LogoGradients[(name.hashCode().let { if (it < 0) -it else it }) % LogoGradients.size]
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clip(RoundedCornerShape(IptvRadius.logo))
-                    .background(Brush.linearGradient(colors)),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = name.take(2),
-                    style = IptvText.chip.copy(fontWeight = FontWeight.Bold),
-                    color = Color.White
-                )
-            }
+            Text(
+                text = name.take(2),
+                style = IptvText.chip.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.72f)
+            )
         }
     }
 }
