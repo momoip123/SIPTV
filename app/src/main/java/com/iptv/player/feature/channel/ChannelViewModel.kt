@@ -97,8 +97,12 @@ class ChannelViewModel(
         settings.selectedSourceId,
         settings.appPreferences
     ) { sources, channels, selectedId, prefs ->
-        val selected = sources.firstOrNull { it.id == selectedId }
+        // 「当前源」以「默认源」为唯一准绳：配置页点星标即改 isDefault，
+        // 这里优先读它，避免历史遗留的 selectedSourceId 把列表钉在旧源上。
+        val selected = sources.firstOrNull { it.isDefault && it.enabled }
             ?: sources.firstOrNull { it.isDefault }
+            ?: sources.firstOrNull { it.id == selectedId }
+            ?: sources.firstOrNull { it.enabled }
             ?: sources.firstOrNull()
         val sourceChannels = channels.filter { channel ->
             selected == null || channel.sourceId == selected.id
