@@ -28,7 +28,6 @@ import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FullscreenExit
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.TextSnippet
 import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material3.CircularProgressIndicator
@@ -76,7 +75,6 @@ import com.iptv.player.R
 import com.iptv.player.core.designsystem.theme.IptvRadius
 import com.iptv.player.core.designsystem.theme.BrandBlue
 import com.iptv.player.core.designsystem.theme.BrandBlueDeep
-import com.iptv.player.core.designsystem.theme.BrandBlueSoft
 import com.iptv.player.core.designsystem.theme.BrandBlueStart
 import com.iptv.player.core.designsystem.theme.IptvSpacing
 import com.iptv.player.core.designsystem.theme.IptvText
@@ -238,11 +236,6 @@ fun AddSourceScreen(
                     }
                 }
             }
-
-            HintBar(
-                text = stringResource(R.string.add_hint),
-                modifier = Modifier.padding(horizontal = IptvSpacing.screenHorizontal, vertical = 14.dp)
-            )
 
             Column(modifier = Modifier.padding(horizontal = IptvSpacing.screenHorizontal)) {
                 if (state.tab != ImportTab.FILE) {
@@ -682,12 +675,6 @@ private fun UrlTab(
         }
         Spacer(modifier = Modifier.height(10.dp))
         NetworkTestRow(url = state.url)
-        Spacer(modifier = Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(IptvSpacing.xs)) {
-            InfoPill(text = "M3U / M3U8")
-            InfoPill(text = "TXT")
-            InfoPill(text = "HTTP / HTTPS")
-        }
     }
 }
 
@@ -729,32 +716,4 @@ private fun Modifier.dashedBorder(color: Color, width: Dp, radius: Dp): Modifier
         cornerRadius = CornerRadius(radius.toPx(), radius.toPx()),
         style = stroke
     )
-}
-
-/** 浅蓝提示条：13sp 灰字，圆角 14dp */
-@Composable
-private fun HintBar(text: String, modifier: Modifier = Modifier) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(BrandBlueSoft)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.Top
-    ) {
-        Icon(
-            imageVector = Icons.Filled.Info,
-            contentDescription = null,
-            tint = BrandBlue,
-            modifier = Modifier
-                .padding(top = 2.dp)
-                .size(18.dp)
-        )
-        Spacer(modifier = Modifier.size(10.dp))
-        Text(
-            text = text,
-            style = IptvText.chip.copy(fontWeight = FontWeight.Normal),
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
 }
