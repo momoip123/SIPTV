@@ -481,61 +481,40 @@ fun VideoQualitySheet(
 
 /**
  * 音轨弹窗：遍历 C.TRACK_TYPE_AUDIO。
- * 直播流常常只有一条音轨，此时只显示“自动”并置灰；多音轨时列出语言 + 声道 + 编码。
+ * 不再提供“自动选择轨道”：有多条音轨时由用户明确点选，避免语言偏好/默认策略替用户选错。
  */
 @Composable
 fun AudioTrackSheet(
     state: PlayerUiState,
-    onAuto: () -> Unit,
     onSelect: (TrackOption) -> Unit,
     onDismiss: () -> Unit
 ) {
     val tracks = state.audioTracks
-    val autoSelected = state.selectedAudioId == null
 
     val options = if (tracks.isEmpty()) {
         listOf(
             PickerOption(
-                label = stringResource(R.string.player_audio_auto),
+                label = stringResource(R.string.player_audio_unavailable),
                 selected = true,
                 enabled = false,
                 onClick = {}
             )
         )
     } else {
-        buildList {
-            add(
-                PickerOption(
-                    label = stringResource(R.string.player_audio_auto),
-                    detail = if (tracks.size > 1) stringResource(R.string.player_audio_auto_desc)
-                    else stringResource(R.string.player_single_audio_track),
-                    selected = autoSelected,
-                    enabled = tracks.size > 1,
-                    onClick = onAuto
-                )
+        tracks.map { option ->
+            PickerOption(
+                label = option.label,
+                detail = option.detail,
+                selected = option.id == state.selectedAudioId,
+                onClick = { onSelect(option) }
             )
-            tracks.forEach { option ->
-                add(
-                    PickerOption(
-                        label = option.label,
-                        detail = option.detail,
-                        selected = option.id == state.selectedAudioId,
-                        onClick = { onSelect(option) }
-                    )
-                )
-            }
         }
     }
 
     PlayerOptionDialog(
         title = stringResource(R.string.player_audio_track),
         options = options,
-        onDismiss = onDismiss,
-        extra = {
-            if (tracks.isEmpty() || tracks.size == 1) {
-                PickerHint(stringResource(R.string.player_audio_unavailable))
-            }
-        }
+        onDismiss = onDismiss
     )
 }
 

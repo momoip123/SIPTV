@@ -101,6 +101,7 @@ import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.PlayerView
 import com.iptv.player.R
 import com.iptv.player.core.designsystem.theme.IptvRadius
+import com.iptv.player.core.media.HdrFormat
 import com.iptv.player.core.util.StreamProbe
 import com.iptv.player.core.designsystem.theme.BrandBlue
 import com.iptv.player.core.designsystem.theme.BrandBlueDeep
@@ -611,7 +612,6 @@ fun PlayerScreen(
     if (showAudioSheet) {
         AudioTrackSheet(
             state = state,
-            onAuto = { viewModel.autoAudio() },
             onSelect = { viewModel.selectAudio(it) },
             onDismiss = { showAudioSheet = false }
         )
@@ -1262,6 +1262,10 @@ private fun videoInfoLines(info: VideoInfo?, buffering: Boolean, ipFamily: Strin
         info.frameRate?.takeIf { it > 0f }?.let { fps ->
             // 帧率只保留整数
             add("${fps.roundToInt()}帧")
+        }
+        // HDR 流在帧率后标一个 HDR；SDR/未知不额外占位
+        if (info.hdr.format != HdrFormat.SDR && info.hdr.format != HdrFormat.UNKNOWN) {
+            add("HDR")
         }
         info.bitrate?.takeIf { it > 0 }?.let { bps ->
             add(if (bps >= 1_000_000) "%.2f Mbps".format(bps / 1_000_000f) else "${bps / 1000} kbps")

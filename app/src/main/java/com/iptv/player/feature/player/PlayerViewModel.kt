@@ -651,7 +651,6 @@ class PlayerViewModel(
 
         player.trackSelectionParameters = player.trackSelectionParameters
             .buildUpon()
-            .setPreferredAudioLanguages(*preferredAudioLanguages(settings))
             .setPreferredTextLanguages(*preferredTextLanguages(settings))
             .build()
 
@@ -660,9 +659,6 @@ class PlayerViewModel(
         _exoPlayer.value = player
         return player
     }
-
-    private fun preferredAudioLanguages(settings: PlayerSettings): Array<String> =
-        if (settings.audioLanguage == "auto") emptyArray() else arrayOf(settings.audioLanguage)
 
     private fun preferredTextLanguages(settings: PlayerSettings): Array<String> =
         if (settings.subtitleLanguage == "auto") emptyArray() else arrayOf(settings.subtitleLanguage)
@@ -800,6 +796,23 @@ class PlayerViewModel(
             }
         }
 
+        // 直播切档时以解码器实际输出尺寸为准校正清晰度高亮，避免 720p 画面仍高亮 1080p
+        val actualWidth = player.videoSize.width.takeIf { it > 0 }
+        val actualHeight = player.videoSize.height.takeIf { it > 0 }
+        selectedVideoId = VideoTrackMatch.bestId(
+            currentId = selectedVideoId,
+            candidates = videoOptions.map {
+                VideoTrackMatch.Candidate(it.id, it.width, it.height)
+            },
+            videoWidth = actualWidth ?: 0,
+            videoHeight = actualHeight ?: 0
+        )
+        if (selectedVideoId != null) {
+            videoOptions.firstOrNull { it.id == selectedVideoId }?.let { option ->
+                videoFormat = option.trackGroup.getFormat(option.trackIndex)
+            }
+        }
+
         // 有外部字幕且开启字幕时，若没有任何文本轨被选中，自动选中一条
         if (selectedTextId == null && subtitleOptions.isNotEmpty() &&
             _uiState.value.subtitleEnabled && externalSubtitleUri != null
@@ -811,8 +824,8 @@ class PlayerViewModel(
 
         val videoInfo = videoFormat?.let { format ->
             VideoInfo(
-                width = format.width.takeIf { it > 0 } ?: player.videoSize.width.takeIf { it > 0 },
-                height = format.height.takeIf { it > 0 } ?: player.videoSize.height.takeIf { it > 0 },
+                width = actualWidth ?: format.width.takeIf { it > 0 },
+                height = actualHeight ?: format.height.takeIf { it > 0 },
                 frameRate = measuredFps?.roundTo1Decimal() ?: format.frameRate.takeIf { it > 0 },
                 bitrate = measuredBitrate ?: format.bitrate.takeIf { it > 0 },
                 codecs = format.codecs,
@@ -990,16 +1003,6 @@ class PlayerViewModel(
             .setOverrideForType(TrackSelectionOverride(option.trackGroup, option.trackIndex))
             .build()
         _uiState.value = _uiState.value.copy(selectedAudioId = option.id)
-        beginTrackSwitch()
-    }
-
-    fun autoAudio() {
-        val player = _exoPlayer.value ?: return
-        if (!canSwitchTrack()) return
-        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
-            .clearOverridesOfType(C.TRACK_TYPE_AUDIO)
-            .build()
-        _uiState.value = _uiState.value.copy(selectedAudioId = null)
         beginTrackSwitch()
     }
 
