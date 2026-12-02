@@ -23,7 +23,13 @@ private inline fun <reified T : ViewModel> containerFactory(
 
 object AppViewModels {
     val channel: ViewModelProvider.Factory = containerFactory {
-        ChannelViewModel(it.channelRepository, it.sourceRepository, it.settings, it.epgRepository)
+        ChannelViewModel(
+            it.channelRepository,
+            it.sourceRepository,
+            it.settings,
+            it.epgRepository,
+            it.localLogos
+        )
     }
 
     val addSource: ViewModelProvider.Factory = containerFactory {

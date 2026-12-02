@@ -321,4 +321,11 @@
     <string name="cast_retry">重新搜索</string>
     <string name="config_test_latency">测速</string>
     <string name="config_latency_timeout">超时</string>
+    <string name="profile_logo_manager">台标管理</string>
+    <string name="profile_logo_desc">选择一个文件夹存放台标图片，文件名就是频道名（英文不分大小写）。</string>
+    <string name="profile_logo_status">当前文件夹：%1$s · 已读取 %2$d 个台标</string>
+    <string name="profile_logo_none">未选择</string>
+    <string name="profile_logo_selected">已更新台标文件夹</string>
+    <string name="profile_logo_select">选择文件夹</string>
+    <string name="profile_logo_rescan">重新扫描</string>
 </resources>

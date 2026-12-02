@@ -178,6 +178,7 @@ fun ChannelScreen(
                         ChannelRow(
                             channel = channel,
                             now = state.epgNow[channel.id],
+                            localLogoUrl = state.localLogos[channel.name.trim().lowercase()],
                             onClick = { onPlayChannel(channel.id, channel.sourceId) },
                             onToggleFavorite = { viewModel.toggleFavorite(channel.id) }
                         )
@@ -257,6 +258,7 @@ private fun GroupChip(text: String, selected: Boolean, onClick: () -> Unit) {
 private fun ChannelRow(
     channel: Channel,
     now: EpgProgram?,
+    localLogoUrl: String?,
     onClick: () -> Unit,
     onToggleFavorite: () -> Unit
 ) {
@@ -268,7 +270,7 @@ private fun ChannelRow(
         ) {
             // 台标直接铺在卡片上，不加底板；尺寸跟随卡片放大，一眼能看清
             ChannelLogo(
-                logoUrl = channel.logoUrl,
+                logoUrl = localLogoUrl ?: channel.logoUrl,
                 name = channel.name,
                 size = 56.dp,
                 withPlate = false

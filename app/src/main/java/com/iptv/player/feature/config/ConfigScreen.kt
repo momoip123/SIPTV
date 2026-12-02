@@ -629,7 +629,7 @@ private fun SourceSection(
     var draggingId by remember { mutableStateOf<Long?>(null) }
     var dragDelta by remember { mutableFloatStateOf(0f) }
     val latestSources = rememberUpdatedState(sources)
-    val thresholdPx = with(LocalDensity.current) { 58.dp.toPx() }
+    val thresholdPx = with(LocalDensity.current) { 96.dp.toPx() }
     val onDragDelta: (Float) -> Unit = { dy ->
         dragDelta += dy
         val list = latestSources.value
@@ -826,7 +826,11 @@ private fun Modifier.longPressReorder(
 ): Modifier = this
     .zIndex(if (draggingId() == id) 1f else 0f)
     .graphicsLayer {
-        translationY = if (draggingId() == id) offset() else 0f
+        val dragging = draggingId() == id
+        translationY = if (dragging) offset() else 0f
+        scaleX = if (dragging) 1.02f else 1f
+        scaleY = if (dragging) 1.02f else 1f
+        alpha = if (dragging) 0.97f else 1f
     }
     .pointerInput(id) {
         detectDragGesturesAfterLongPress(
@@ -934,7 +938,7 @@ private fun EpgSection(
     var draggingId by remember { mutableStateOf<Long?>(null) }
     var dragDelta by remember { mutableFloatStateOf(0f) }
     val latestEpg = rememberUpdatedState(sources)
-    val thresholdPx = with(LocalDensity.current) { 58.dp.toPx() }
+    val thresholdPx = with(LocalDensity.current) { 96.dp.toPx() }
     val onDragDelta: (Float) -> Unit = { dy ->
         dragDelta += dy
         val list = latestEpg.value

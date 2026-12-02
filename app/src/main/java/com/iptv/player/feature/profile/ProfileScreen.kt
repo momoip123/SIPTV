@@ -24,6 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Palette
@@ -46,6 +47,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,12 +57,16 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.launch
 import com.iptv.player.R
 import com.iptv.player.ui.components.PillDialogButton
 import com.iptv.player.ui.components.PillOptionButton
@@ -100,12 +106,29 @@ fun ProfileScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
 
     var showLanguagePicker by remember { mutableStateOf(false) }
     var showThemePicker by remember { mutableStateOf(false) }
     var showFeedback by remember { mutableStateOf(false) }
     var showLoginInfo by remember { mutableStateOf(false) }
     var showUpdateInfo by remember { mutableStateOf(false) }
+    var showLogoManager by remember { mutableStateOf(false) }
+
+    val app = context.applicationContext as com.iptv.player.IptvApplication
+    val logoStore = remember { app.container.localLogos }
+    val localLogos by logoStore.logos.collectAsStateWithLifecycle()
+    val logoFolderName by logoStore.folderName.collectAsStateWithLifecycle()
+    val folderPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocumentTree()
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                logoStore.setFolder(uri)
+                snackbarHostState.showSnackbar(context.getString(R.string.profile_logo_selected))
+            }
+        }
+    }
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
@@ -167,6 +190,12 @@ fun ProfileScreen(
             Spacer(modifier = Modifier.height(13.dp))
 
             Column(modifier = Modifier.padding(horizontal = IptvSpacing.screenHorizontal)) {
+                    MenuRow(
+                        icon = Icons.Filled.Image,
+                        title = stringResource(R.string.profile_logo_manager),
+                        value = logoFolderName ?: stringResource(R.string.profile_logo_none),
+                        onClick = { showLogoManager = true }
+                    )
                     MenuRow(
                         icon = Icons.Filled.Info,
                         title = stringResource(R.string.profile_about),
@@ -282,6 +311,51 @@ fun ProfileScreen(
                     text = stringResource(R.string.action_ok),
                     onClick = { showLoginInfo = false }
                 )
+            }
+        )
+    }
+
+    if (showLogoManager) {
+        AlertDialog(
+            onDismissRequest = { showLogoManager = false },
+            title = { Text(stringResource(R.string.profile_logo_manager)) },
+            text = {
+                Column {
+                    Text(
+                        text = stringResource(R.string.profile_logo_desc),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text(
+                        text = stringResource(
+                            R.string.profile_logo_status,
+                            logoFolderName ?: stringResource(R.string.profile_logo_none),
+                            localLogos.size
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextSecondary
+                    )
+                }
+            },
+            confirmButton = {
+                PillDialogButton(
+                    text = stringResource(R.string.profile_logo_select),
+                    onClick = { folderPicker.launch(null) }
+                )
+            },
+            dismissButton = {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (logoFolderName != null) {
+                        PillDialogButton(
+                            text = stringResource(R.string.profile_logo_rescan),
+                            onClick = { scope.launch { logoStore.refresh() } }
+                        )
+                    }
+                    PillDialogButton(
+                        text = stringResource(R.string.action_close),
+                        onClick = { showLogoManager = false }
+                    )
+                }
             }
         )
     }

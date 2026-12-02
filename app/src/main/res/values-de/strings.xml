@@ -312,4 +312,11 @@
     <string name="cast_retry">Erneut suchen</string>
     <string name="config_test_latency">Testen</string>
     <string name="config_latency_timeout">Zeitüberschreitung</string>
+    <string name="profile_logo_manager">Sender-Logos</string>
+    <string name="profile_logo_desc">Ordner mit Logo-Bildern wählen; Dateiname = Sendername (Groß-/Kleinschreibung egal).</string>
+    <string name="profile_logo_status">Ordner: %1$s · %2$d Logos</string>
+    <string name="profile_logo_none">Nicht ausgewählt</string>
+    <string name="profile_logo_selected">Logo-Ordner aktualisiert</string>
+    <string name="profile_logo_select">Ordner wählen</string>
+    <string name="profile_logo_rescan">Neu scannen</string>
 </resources>

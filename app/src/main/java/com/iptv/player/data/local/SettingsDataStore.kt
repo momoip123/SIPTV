@@ -53,6 +53,9 @@ class SettingsDataStore(private val context: Context) {
 
         /** 频道页上次选中的分组名（"全部" 用空串表示），用于重进 App 时恢复 */
         val selectedChannelGroup = stringPreferencesKey("selected_channel_group")
+
+        /** 本地台标文件夹（SAF 树 URI），空表示未选择 */
+        val logoFolderUri = stringPreferencesKey("logo_folder_uri")
     }
 
     val appPreferences: Flow<AppPreferences> = context.dataStore.data.map { prefs ->
@@ -101,6 +104,17 @@ class SettingsDataStore(private val context: Context) {
     /** 上次选中的分组；空串代表「全部」 */
     val selectedChannelGroup: Flow<String?> = context.dataStore.data.map {
         it[Keys.selectedChannelGroup]?.takeIf { group -> group.isNotBlank() }
+    }
+
+    /** 台标文件夹树 URI */
+    val logoFolderUri: Flow<String?> = context.dataStore.data.map {
+        it[Keys.logoFolderUri]?.takeIf { uri -> uri.isNotBlank() }
+    }
+
+    suspend fun setLogoFolderUri(uri: String?) {
+        edit { prefs ->
+            if (uri.isNullOrBlank()) prefs.remove(Keys.logoFolderUri) else prefs[Keys.logoFolderUri] = uri
+        }
     }
 
     suspend fun setSelectedChannelGroup(group: String?) {

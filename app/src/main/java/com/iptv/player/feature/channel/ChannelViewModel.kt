@@ -8,6 +8,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import com.iptv.player.data.local.SettingsDataStore
+import com.iptv.player.data.logo.LocalLogoStore
 import com.iptv.player.domain.model.Channel
 import com.iptv.player.domain.model.ChannelSort
 import com.iptv.player.domain.model.ChannelTab
@@ -38,6 +39,8 @@ data class ChannelUiState(
     val selectedGroup: String? = null,
     val sort: ChannelSort = ChannelSort.DEFAULT,
     val isLoading: Boolean = true,
+    /** 本地台标：频道名小写键 → 图片 URI，命中时优先于网络台标 */
+    val localLogos: Map<String, String> = emptyMap(),
     /** 各频道当前正在播出的节目（用于列表卡片下方的实时节目单） */
     val epgNow: Map<Long, EpgProgram?> = emptyMap()
 ) {
@@ -86,7 +89,8 @@ class ChannelViewModel(
     private val channelRepository: ChannelRepository,
     private val sourceRepository: SourceRepository,
     private val settings: SettingsDataStore,
-    private val epgRepository: EpgRepository
+    private val epgRepository: EpgRepository,
+    private val localLogos: LocalLogoStore
 ) : ViewModel() {
 
     private val filters = MutableStateFlow(Filters())
@@ -95,8 +99,9 @@ class ChannelViewModel(
         sourceRepository.observeSources(),
         channelRepository.observeChannels(),
         settings.selectedSourceId,
-        settings.appPreferences
-    ) { sources, channels, selectedId, prefs ->
+        settings.appPreferences,
+        localLogos.logos
+    ) { sources, channels, selectedId, prefs, logos ->
         // 「当前源」以「默认源」为唯一准绳：配置页点星标即改 isDefault，
         // 这里优先读它，避免历史遗留的 selectedSourceId 把列表钉在旧源上。
         val selected = sources.firstOrNull { it.isDefault && it.enabled }
@@ -112,7 +117,8 @@ class ChannelViewModel(
             channels = channels,
             selectedSource = selected,
             sort = prefs.channelSort,
-            groupIndex = ChannelGroupIndex.build(sourceChannels)
+            groupIndex = ChannelGroupIndex.build(sourceChannels),
+            localLogos = logos
         )
     }
 
@@ -252,7 +258,8 @@ class ChannelViewModel(
             selectedGroup = activeGroup,
             sort = raw.sort,
             isLoading = false,
-            epgNow = epgNow
+            epgNow = epgNow,
+            localLogos = raw.localLogos
         )
     }.stateIn(
         scope = viewModelScope,
@@ -310,6 +317,7 @@ class ChannelViewModel(
         val channels: List<Channel>,
         val selectedSource: LiveSource?,
         val sort: ChannelSort,
-        val groupIndex: ChannelGroupIndex
+        val groupIndex: ChannelGroupIndex,
+        val localLogos: Map<String, String>
     )
 }

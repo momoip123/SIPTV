@@ -312,4 +312,11 @@
     <string name="cast_retry">Search again</string>
     <string name="config_test_latency">Test</string>
     <string name="config_latency_timeout">Timeout</string>
+    <string name="profile_logo_manager">Channel logos</string>
+    <string name="profile_logo_desc">Pick a folder with logo images; file name = channel name (case-insensitive).</string>
+    <string name="profile_logo_status">Folder: %1$s · %2$d logos loaded</string>
+    <string name="profile_logo_none">Not selected</string>
+    <string name="profile_logo_selected">Logo folder updated</string>
+    <string name="profile_logo_select">Choose folder</string>
+    <string name="profile_logo_rescan">Rescan</string>
 </resources>
