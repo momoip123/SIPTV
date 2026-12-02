@@ -298,4 +298,16 @@
     <string name="config_replace_file">Replace file</string>
     <string name="config_edit_file_name">Current file</string>
     <string name="add_user_agent_hint">Leave empty to use the default User-Agent</string>
+    <string name="cast_title">Cast to TV</string>
+    <string name="cast_searching">Searching for TVs on the same Wi-Fi…</string>
+    <string name="cast_no_device">No castable TV found</string>
+    <string name="cast_stop">Stop casting</string>
+    <string name="cast_casting_to">Casting to %1$s</string>
+    <string name="cast_need_headers">This stream needs request-header auth; the TV may not be able to play it</string>
+    <string name="cast_format_warning">Some TVs may not support this format; HLS (M3U8) is recommended</string>
+    <string name="cast_unreachable">The TV cannot reach this address (not localhost or a relative path)</string>
+    <string name="cast_live_no_seek">Live casting does not support seeking</string>
+    <string name="cast_warning_title">Cast notice</string>
+    <string name="cast_continue">Cast anyway</string>
+    <string name="cast_retry">Search again</string>
 </resources>

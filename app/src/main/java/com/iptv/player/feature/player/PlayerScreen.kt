@@ -58,6 +58,13 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import com.iptv.player.ui.components.PillTone
+import com.iptv.player.ui.components.PillOptionButton
+import com.iptv.player.ui.components.PillDialogButton
+import com.iptv.player.core.cast.LiveMetadataBuilder
+import com.iptv.player.core.cast.DlnaCastManager
+import androidx.compose.material3.AlertDialog
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -158,6 +165,183 @@ fun PlayerScreen(
     var showChannelList by remember { mutableStateOf(false) }
     var selectedProgram by remember { mutableStateOf<EpgProgram?>(null) }
 
+    // ---------------------------------------------------------- DLNA 投屏状态
+    val castManager = remember { DlnaCastManager(context.applicationContext) }
+    var castDevices by remember { mutableStateOf<List<DlnaCastManager.DlnaDevice>>(emptyList()) }
+    var castScanning by remember { mutableStateOf(false) }
+    var showCastSheet by remember { mutableStateOf(false) }
+    var castingName by remember { mutableStateOf<String?>(null) }
+    var castWarning by remember { mutableStateOf<CastWarning?>(null) }
+    var pendingCastDevice by remember { mutableStateOf<DlnaCastManager.DlnaDevice?>(null) }
+    var wasPlayingBeforeCast by remember { mutableStateOf(false) }
+
+    // 发现设备就追加到列表（SSDP 会陆续通告）
+    castManager.onDeviceFound = { device ->
+        castDevices = castDevices.filterNot { it.id == device.id } + device
+    }
+    castManager.onSearchFinished = { castScanning = false }
+    castManager.onError = { message ->
+        castScanning = false
+        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        // 投屏没有真正建立时恢复本机播放，避免点了没反应还没声音
+        if (!castManager.isCasting && wasPlayingBeforeCast) exoPlayer?.play()
+    }
+
+    // 真正发起投屏：暂停本机播放，避免手机和电视同时出声
+    val startDlnaCast: (DlnaCastManager.DlnaDevice) -> Unit = { device ->
+        val channel = state.channel
+        if (channel != null) {
+            val mime = LiveMetadataBuilder.detectMime(channel.streamUrl, state.videoInfo?.mimeType)
+            wasPlayingBeforeCast = exoPlayer?.isPlaying == true
+            exoPlayer?.pause()
+            showCastSheet = false
+            castManager.cast(
+                target = device,
+                url = channel.streamUrl,
+                title = channel.name,
+                mime = mime,
+                onStarted = { castingName = device.name }
+            )
+        }
+    }
+
+    // 选中电视后先做可用性检查，再决定是否直接投或先提示
+    LaunchedEffect(pendingCastDevice?.id, state.channel?.id) {
+        val device = pendingCastDevice ?: return@LaunchedEffect
+        val channel = state.channel ?: return@LaunchedEffect
+        pendingCastDevice = null
+        // 手机端鉴权头无法带到电视上
+        val userAgent = viewModel.sourceUserAgent(channel.sourceId)
+        val warnings = buildList {
+            if (!LiveMetadataBuilder.isDirectlyReachable(channel.streamUrl)) {
+                add(context.getString(R.string.cast_unreachable))
+            }
+            if (LiveMetadataBuilder.requiresRequestHeaders(userAgent)) {
+                add(context.getString(R.string.cast_need_headers))
+            }
+            val mime = LiveMetadataBuilder.detectMime(channel.streamUrl, state.videoInfo?.mimeType)
+            if (LiveMetadataBuilder.isRiskyFormat(mime)) {
+                add(context.getString(R.string.cast_format_warning))
+            }
+        }
+        if (warnings.isEmpty()) {
+            startDlnaCast(device)
+        } else {
+            castWarning = CastWarning(device, warnings.joinToString("\n"))
+        }
+    }
+
+    DisposableEffect(castManager) {
+        onDispose {
+            // 离开播放页时停掉电视端播放并释放 UPnP 服务、组播锁
+            if (castManager.isCasting) castManager.stopCast()
+            castManager.release()
+        }
+    }
+
+    if (showCastSheet) {
+        AlertDialog(
+            onDismissRequest = { showCastSheet = false },
+            title = {
+                Text(
+                    castingName?.let { context.getString(R.string.cast_casting_to, it) }
+                        ?: context.getString(R.string.cast_title)
+                )
+            },
+            text = {
+                Column {
+                    if (castingName == null) {
+                        if (castScanning) {
+                            Text(
+                                text = context.getString(R.string.cast_searching),
+                                style = IptvText.body15,
+                                color = TextSecondary
+                            )
+                        } else if (castDevices.isEmpty()) {
+                            Text(
+                                text = context.getString(R.string.cast_no_device),
+                                style = IptvText.body15,
+                                color = TextSecondary
+                            )
+                        }
+                        castDevices.forEach { device ->
+                            PillOptionButton(
+                                text = device.name,
+                                onClick = { pendingCastDevice = device },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 4.dp)
+                            )
+                        }
+                    } else {
+                        Text(
+                            text = context.getString(R.string.cast_live_no_seek),
+                            style = IptvText.caption,
+                            color = TextTertiary
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                if (castingName != null) {
+                    PillDialogButton(
+                        text = context.getString(R.string.cast_stop),
+                        onClick = {
+                            showCastSheet = false
+                            castManager.stopCast {
+                                castingName = null
+                                if (wasPlayingBeforeCast) exoPlayer?.play()
+                            }
+                        },
+                        tone = PillTone.DANGER
+                    )
+                } else {
+                    PillDialogButton(
+                        text = context.getString(R.string.cast_retry),
+                        onClick = {
+                            castDevices = emptyList()
+                            castScanning = true
+                            castManager.searchDevices()
+                        },
+                        tone = PillTone.NEUTRAL
+                    )
+                }
+            },
+            dismissButton = {
+                PillDialogButton(
+                    text = context.getString(R.string.action_cancel),
+                    onClick = { showCastSheet = false },
+                    tone = PillTone.NEUTRAL
+                )
+            }
+        )
+    }
+
+    castWarning?.let { warning ->
+        AlertDialog(
+            onDismissRequest = { castWarning = null },
+            title = { Text(context.getString(R.string.cast_warning_title)) },
+            text = { Text(warning.message, style = IptvText.body15, color = TextSecondary) },
+            confirmButton = {
+                PillDialogButton(
+                    text = context.getString(R.string.cast_continue),
+                    onClick = {
+                        castWarning = null
+                        startDlnaCast(warning.device)
+                    },
+                    tone = PillTone.BRAND
+                )
+            },
+            dismissButton = {
+                PillDialogButton(
+                    text = context.getString(R.string.action_cancel),
+                    onClick = { castWarning = null },
+                    tone = PillTone.NEUTRAL
+                )
+            }
+        )
+    }
+
     val subtitlePicker = rememberLauncherForSubtitle { uri -> viewModel.importExternalSubtitle(uri) }
 
     LaunchedEffect(showControls, state.isPlaying) {
@@ -227,7 +411,14 @@ fun PlayerScreen(
                     title = state.channel?.name ?: stringResource(R.string.player_no_channel),
                     onBack = onBack,
                     onCast = {
-                        Toast.makeText(context, "暂未发现可投屏设备", Toast.LENGTH_SHORT).show()
+                        if (castingName != null) {
+                            showCastSheet = true
+                        } else {
+                            castDevices = emptyList()
+                            castScanning = true
+                            showCastSheet = true
+                            castManager.searchDevices()
+                        }
                     },
                     onPlaylist = { showChannelList = true }
                 )
@@ -1376,3 +1567,9 @@ private fun rememberLauncherForSubtitle(onPicked: (android.net.Uri) -> Unit): ()
         launcher.launch(arrayOf("application/x-subrip", "text/vtt", "text/plain", "*/*"))
     }
 }
+
+/** 投屏前的风险提示：设备 + 提示文案 */
+private data class CastWarning(
+    val device: DlnaCastManager.DlnaDevice,
+    val message: String
+)

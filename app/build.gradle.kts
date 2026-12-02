@@ -135,6 +135,9 @@ dependencies {
 
     implementation(libs.coil.compose)
 
+    // DLNA 投屏：只用 cling-core，手动创建 UpnpServiceImpl（不注册任何 Android Service）
+    implementation("org.fourthline.cling:cling-core:2.1.2")
+
     debugImplementation(libs.androidx.ui.tooling)
 
     testImplementation(libs.junit)

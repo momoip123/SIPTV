@@ -307,4 +307,16 @@
     <string name="config_replace_file">替换文件</string>
     <string name="config_edit_file_name">当前文件</string>
     <string name="add_user_agent_hint">留空则使用默认 User-Agent</string>
+    <string name="cast_title">投屏到电视</string>
+    <string name="cast_searching">正在搜索同一 WiFi 下的电视…</string>
+    <string name="cast_no_device">未发现支持投屏的电视</string>
+    <string name="cast_stop">停止投屏</string>
+    <string name="cast_casting_to">正在投屏到 %1$s</string>
+    <string name="cast_need_headers">该直播源需要请求头鉴权，电视可能无法播放</string>
+    <string name="cast_format_warning">部分电视可能无法播放该格式，建议使用 HLS(M3U8) 源</string>
+    <string name="cast_unreachable">该地址电视无法直接访问（不能是 localhost 或相对路径）</string>
+    <string name="cast_live_no_seek">直播投屏不支持拖动进度</string>
+    <string name="cast_warning_title">投屏提醒</string>
+    <string name="cast_continue">仍然投屏</string>
+    <string name="cast_retry">重新搜索</string>
 </resources>

@@ -17,6 +17,11 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // Cling 2.1.2 未发布到 Maven Central，官方仓库为 4thline.org（仅 HTTP）
+        maven {
+            url = uri("http://4thline.org/m2")
+            isAllowInsecureProtocol = true
+        }
     }
 }
 

@@ -298,4 +298,16 @@
     <string name="config_replace_file">Remplacer le fichier</string>
     <string name="config_edit_file_name">Fichier actuel</string>
     <string name="add_user_agent_hint">Laisser vide pour le User-Agent par défaut</string>
+    <string name="cast_title">Diffuser sur la TV</string>
+    <string name="cast_searching">Recherche de TV sur le même Wi-Fi…</string>
+    <string name="cast_no_device">Aucune TV compatible trouvée</string>
+    <string name="cast_stop">Arrêter la diffusion</string>
+    <string name="cast_casting_to">Diffusion vers %1$s</string>
+    <string name="cast_need_headers">Ce flux exige une authentification par en-tête ; la TV risque de ne pas le lire</string>
+    <string name="cast_format_warning">Certaines TV peuvent ne pas lire ce format ; HLS (M3U8) est recommandé</string>
+    <string name="cast_unreachable">La TV ne peut pas accéder à cette adresse (ni localhost ni chemin relatif)</string>
+    <string name="cast_live_no_seek">La diffusion en direct ne permet pas d\'avancer</string>
+    <string name="cast_warning_title">Avis de diffusion</string>
+    <string name="cast_continue">Diffuser quand même</string>
+    <string name="cast_retry">Rechercher à nouveau</string>
 </resources>

@@ -298,4 +298,16 @@
     <string name="config_replace_file">Datei ersetzen</string>
     <string name="config_edit_file_name">Aktuelle Datei</string>
     <string name="add_user_agent_hint">Leer lassen für Standard-User-Agent</string>
+    <string name="cast_title">Auf TV übertragen</string>
+    <string name="cast_searching">Suche nach TVs im selben WLAN…</string>
+    <string name="cast_no_device">Kein übertragbarer TV gefunden</string>
+    <string name="cast_stop">Übertragung stoppen</string>
+    <string name="cast_casting_to">Übertragung an %1$s</string>
+    <string name="cast_need_headers">Dieser Stream benötigt Header-Authentifizierung; der TV kann ihn evtl. nicht abspielen</string>
+    <string name="cast_format_warning">Manche TVs unterstützen dieses Format evtl. nicht; HLS (M3U8) empfohlen</string>
+    <string name="cast_unreachable">Der TV kann diese Adresse nicht direkt erreichen (kein localhost/relativer Pfad)</string>
+    <string name="cast_live_no_seek">Live-Übertragung unterstützt kein Spulen</string>
+    <string name="cast_warning_title">Übertragungshinweis</string>
+    <string name="cast_continue">Trotzdem übertragen</string>
+    <string name="cast_retry">Erneut suchen</string>
 </resources>

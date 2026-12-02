@@ -298,4 +298,16 @@
     <string name="config_replace_file">替換檔案</string>
     <string name="config_edit_file_name">目前檔案</string>
     <string name="add_user_agent_hint">留空則使用預設 User-Agent</string>
+    <string name="cast_title">投射到電視</string>
+    <string name="cast_searching">正在搜尋同一 Wi-Fi 下的電視…</string>
+    <string name="cast_no_device">未找到支援投射的電視</string>
+    <string name="cast_stop">停止投射</string>
+    <string name="cast_casting_to">正在投射到 %1$s</string>
+    <string name="cast_need_headers">此直播源需要請求標頭驗證，電視可能無法播放</string>
+    <string name="cast_format_warning">部分電視可能無法播放此格式，建議使用 HLS(M3U8) 源</string>
+    <string name="cast_unreachable">此位址電視無法直接存取（不能是 localhost 或相對路徑）</string>
+    <string name="cast_live_no_seek">直播投射不支援拖動進度</string>
+    <string name="cast_warning_title">投射提醒</string>
+    <string name="cast_continue">仍要投射</string>
+    <string name="cast_retry">重新搜尋</string>
 </resources>

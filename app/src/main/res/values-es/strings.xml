@@ -298,4 +298,16 @@
     <string name="config_replace_file">Reemplazar archivo</string>
     <string name="config_edit_file_name">Archivo actual</string>
     <string name="add_user_agent_hint">Dejar vacío para usar el User-Agent predeterminado</string>
+    <string name="cast_title">Enviar a la TV</string>
+    <string name="cast_searching">Buscando TVs en la misma Wi-Fi…</string>
+    <string name="cast_no_device">No se encontró ninguna TV compatible</string>
+    <string name="cast_stop">Detener transmisión</string>
+    <string name="cast_casting_to">Transmitiendo a %1$s</string>
+    <string name="cast_need_headers">Esta señal requiere autenticación por cabeceras; puede que la TV no la reproduzca</string>
+    <string name="cast_format_warning">Algunas TV pueden no admitir este formato; se recomienda HLS (M3U8)</string>
+    <string name="cast_unreachable">La TV no puede acceder directamente a esta dirección (ni localhost ni ruta relativa)</string>
+    <string name="cast_live_no_seek">La transmisión en vivo no admite avance</string>
+    <string name="cast_warning_title">Aviso de transmisión</string>
+    <string name="cast_continue">Transmitir igualmente</string>
+    <string name="cast_retry">Buscar de nuevo</string>
 </resources>

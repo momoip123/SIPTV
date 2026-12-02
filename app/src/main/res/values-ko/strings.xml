@@ -298,4 +298,16 @@
     <string name="config_replace_file">파일 교체</string>
     <string name="config_edit_file_name">현재 파일</string>
     <string name="add_user_agent_hint">비워 두면 기본 User-Agent 사용</string>
+    <string name="cast_title">TV로 전송</string>
+    <string name="cast_searching">같은 Wi-Fi의 TV 검색 중…</string>
+    <string name="cast_no_device">전송 가능한 TV를 찾지 못했습니다</string>
+    <string name="cast_stop">전송 중지</string>
+    <string name="cast_casting_to">%1$s(으)로 전송 중</string>
+    <string name="cast_need_headers">이 스트림은 요청 헤더 인증이 필요해 TV에서 재생되지 않을 수 있습니다</string>
+    <string name="cast_format_warning">일부 TV는 이 형식을 지원하지 않을 수 있습니다. HLS(M3U8) 사용을 권장합니다</string>
+    <string name="cast_unreachable">TV에서 이 주소에 직접 접근할 수 없습니다(localhost 또는 상대 경로 불가)</string>
+    <string name="cast_live_no_seek">라이브 전송은 탐색을 지원하지 않습니다</string>
+    <string name="cast_warning_title">전송 알림</string>
+    <string name="cast_continue">그대로 전송</string>
+    <string name="cast_retry">다시 검색</string>
 </resources>

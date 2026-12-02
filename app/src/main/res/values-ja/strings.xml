@@ -298,4 +298,16 @@
     <string name="config_replace_file">ファイルを置き換え</string>
     <string name="config_edit_file_name">現在のファイル</string>
     <string name="add_user_agent_hint">空欄の場合は既定の User-Agent を使用</string>
+    <string name="cast_title">テレビにキャスト</string>
+    <string name="cast_searching">同じ Wi-Fi 上のテレビを検索中…</string>
+    <string name="cast_no_device">キャスト可能なテレビが見つかりません</string>
+    <string name="cast_stop">キャストを停止</string>
+    <string name="cast_casting_to">%1$s にキャスト中</string>
+    <string name="cast_need_headers">この配信はリクエストヘッダ認証が必要なため、テレビで再生できない可能性があります</string>
+    <string name="cast_format_warning">一部のテレビはこの形式に対応していない可能性があります。HLS(M3U8) を推奨します</string>
+    <string name="cast_unreachable">テレビからこのアドレスに直接アクセスできません（localhost や相対パスは不可）</string>
+    <string name="cast_live_no_seek">ライブキャストはシーク非対応です</string>
+    <string name="cast_warning_title">キャストの注意</string>
+    <string name="cast_continue">それでもキャスト</string>
+    <string name="cast_retry">再検索</string>
 </resources>

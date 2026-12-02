@@ -199,6 +199,10 @@ class PlayerViewModel(
         }
     }
 
+    /** 读取当前频道所属节目源的自定义 UA，用于判断投屏是否需要请求头鉴权 */
+    suspend fun sourceUserAgent(sourceId: Long): String? =
+        container.sourceRepository.getSource(sourceId)?.userAgent
+
     fun openChannel(channelId: Long) {
         if (currentChannel?.id == channelId) return
         viewModelScope.launch {
