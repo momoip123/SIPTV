@@ -40,8 +40,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Star
@@ -803,32 +801,30 @@ private fun SourceSection(
                         onClick = null,
                         shape = shape
                     ) {
-                    Row(
+                        Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(68.dp)
                             .padding(horizontal = 16.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        SourceTypeTile(type = source.type)
-                        Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = source.name,
-                                style = IptvText.cardTitle.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
                             Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = source.name,
+                                    style = IptvText.cardTitle.copy(fontWeight = FontWeight.Bold),
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
                                 if (busySourceId == source.id) {
                                     CircularProgressIndicator(
                                         modifier = Modifier.size(12.dp),
                                         strokeWidth = 1.5.dp,
                                         color = MaterialTheme.colorScheme.primary
                                     )
-                                    Spacer(modifier = Modifier.width(5.dp))
                                 } else if (source.type == com.iptv.player.domain.model.SourceType.URL) {
                                     LatencyTag(latency = latency[source.id])
                                     Spacer(modifier = Modifier.width(5.dp))
@@ -838,25 +834,19 @@ private fun SourceSection(
                                     style = IptvText.badge.copy(fontWeight = FontWeight.SemiBold),
                                     color = MaterialTheme.colorScheme.primary
                                 )
-                                Spacer(modifier = Modifier.width(5.dp))
-                                Text(
-                                    text = "·",
-                                    style = IptvText.caption,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
-                                )
-                                Spacer(modifier = Modifier.width(5.dp))
-                                Text(
-                                    text = stringResource(R.string.config_source_channels, source.channelCount) +
-                                        " · " + stringResource(
-                                            R.string.config_source_updated,
-                                            TimeFormat.shortDateTime(source.updatedAt)
-                                        ),
-                                    style = IptvText.caption,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
                             }
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = stringResource(R.string.config_source_channels, source.channelCount) +
+                                    " · " + stringResource(
+                                        R.string.config_source_updated,
+                                        TimeFormat.shortDateTime(source.updatedAt)
+                                    ),
+                                style = IptvText.caption,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                         Spacer(modifier = Modifier.width(8.dp))
                         if (source.type == com.iptv.player.domain.model.SourceType.URL) {
@@ -867,12 +857,6 @@ private fun SourceSection(
                                 onClick = { onRefresh(source) }
                             )
                         }
-                        CompactIconAction(
-                            icon = Icons.Filled.Delete,
-                            contentDescription = stringResource(R.string.action_delete),
-                            tint = ErrorRed,
-                            onClick = { onDelete(source) }
-                        )
                         Spacer(modifier = Modifier.width(6.dp))
                         ActiveCheckButton(
                             active = source.isDefault,
@@ -981,34 +965,6 @@ private fun sourceTypeLabel(type: com.iptv.player.domain.model.SourceType): Stri
     com.iptv.player.domain.model.SourceType.URL -> "网络源"
 }
 
-/** 源卡左侧圆角方形类型块，替代台标位。 */
-@Composable
-private fun SourceTypeTile(type: com.iptv.player.domain.model.SourceType) {
-    val label = when (type) {
-        com.iptv.player.domain.model.SourceType.LOCAL_FILE -> "FILE"
-        com.iptv.player.domain.model.SourceType.TEXT -> "TXT"
-        com.iptv.player.domain.model.SourceType.URL -> "URL"
-    }
-    TypeTile(label = label)
-}
-
-@Composable
-private fun TypeTile(label: String) {
-    Box(
-        modifier = Modifier
-            .size(44.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = label,
-            style = IptvText.badge.copy(fontSize = 11.sp, fontWeight = FontWeight.Bold),
-            color = MaterialTheme.colorScheme.primary
-        )
-    }
-}
-
 /** 19dp 纯图标操作按钮，无额外内边距，贴合截图密度 */
 @Composable
 private fun CompactIconAction(
@@ -1033,6 +989,7 @@ private fun CompactIconAction(
     }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun EpgSection(
     sources: List<EpgSource>,
@@ -1073,8 +1030,15 @@ private fun EpgSection(
             )
         } else {
             sources.forEach { source ->
-                IptvCard(
+                val shape = RoundedCornerShape(IptvRadius.card)
+                val deleteWidthPx = with(LocalDensity.current) { 76.dp.toPx() }
+                val offsetX = remember(source.id) { Animatable(0f) }
+                var revealed by remember(source.id) { mutableStateOf(false) }
+                val scope = rememberCoroutineScope()
+
+                Box(
                     modifier = Modifier
+                        .fillMaxWidth()
                         .padding(bottom = 12.dp)
                         .longPressReorder(
                             id = source.id,
@@ -1083,10 +1047,74 @@ private fun EpgSection(
                             onStart = { draggingId = source.id; dragDelta = 0f },
                             onDelta = onDragDelta,
                             onFinish = { draggingId = null; dragDelta = 0f }
-                        ),
-                    shape = RoundedCornerShape(IptvRadius.card),
-                    onClick = { onEdit(source) }
+                        )
+                        .clip(shape)
                 ) {
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.CenterEnd)
+                                .fillMaxHeight()
+                                .width(76.dp)
+                                .background(ErrorRed)
+                                .clickable { onDelete(source) },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = stringResource(R.string.action_delete),
+                                style = IptvText.badge.copy(fontWeight = FontWeight.SemiBold),
+                                color = Color.White
+                            )
+                        }
+                    }
+
+                    IptvCard(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .offset { IntOffset(offsetX.value.roundToInt(), 0) }
+                            .pointerInput(source.id) {
+                                detectHorizontalDragGestures(
+                                    onDragEnd = {
+                                        scope.launch {
+                                            val target = if (offsetX.value < -deleteWidthPx / 2f) {
+                                                -deleteWidthPx
+                                            } else {
+                                                0f
+                                            }
+                                            revealed = target != 0f
+                                            offsetX.animateTo(target, tween(durationMillis = 160))
+                                        }
+                                    },
+                                    onHorizontalDrag = { change, drag ->
+                                        change.consume()
+                                        scope.launch {
+                                            offsetX.snapTo(
+                                                (offsetX.value + drag).coerceIn(-deleteWidthPx, 0f)
+                                            )
+                                        }
+                                    }
+                                )
+                            }
+                            .combinedClickable(
+                                onClick = {
+                                    if (revealed) {
+                                        scope.launch {
+                                            offsetX.animateTo(0f, tween(durationMillis = 160))
+                                        }
+                                        revealed = false
+                                    } else {
+                                        onEdit(source)
+                                    }
+                                },
+                                onLongClick = null
+                            ),
+                        onClick = null,
+                        shape = shape
+                    ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1094,25 +1122,23 @@ private fun EpgSection(
                             .padding(horizontal = 16.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        TypeTile(label = "EPG")
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = source.name,
-                                style = IptvText.cardTitle.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                if (busyEpgId == source.id) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        text = source.name,
+                                        style = IptvText.cardTitle.copy(fontWeight = FontWeight.Bold),
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    if (busyEpgId == source.id) {
                                     CircularProgressIndicator(
                                         modifier = Modifier.size(12.dp),
                                         strokeWidth = 1.5.dp,
                                         color = MaterialTheme.colorScheme.primary
                                     )
-                                    Spacer(modifier = Modifier.width(5.dp))
                                 } else {
                                     LatencyTag(latency = latency[source.id])
                                     Spacer(modifier = Modifier.width(5.dp))
@@ -1122,25 +1148,19 @@ private fun EpgSection(
                                     style = IptvText.badge.copy(fontWeight = FontWeight.SemiBold),
                                     color = MaterialTheme.colorScheme.primary
                                 )
-                                Spacer(modifier = Modifier.width(5.dp))
-                                Text(
-                                    text = "·",
-                                    style = IptvText.caption,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
-                                )
-                                Spacer(modifier = Modifier.width(5.dp))
-                                Text(
-                                    text = stringResource(R.string.config_epg_programs, source.programCount) +
-                                        " · " + stringResource(
-                                            R.string.config_epg_updated,
-                                            TimeFormat.shortDateTime(source.updatedAt)
-                                        ),
-                                    style = IptvText.caption,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
                             }
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = stringResource(R.string.config_epg_programs, source.programCount) +
+                                    " · " + stringResource(
+                                        R.string.config_epg_updated,
+                                        TimeFormat.shortDateTime(source.updatedAt)
+                                    ),
+                                style = IptvText.caption,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                         Spacer(modifier = Modifier.width(8.dp))
                         if (busyEpgId != source.id) {
@@ -1151,12 +1171,6 @@ private fun EpgSection(
                                 onClick = { onRefresh(source) }
                             )
                         }
-                        CompactIconAction(
-                            icon = Icons.Filled.Delete,
-                            contentDescription = stringResource(R.string.action_delete),
-                            tint = ErrorRed,
-                            onClick = { onDelete(source) }
-                        )
                         Spacer(modifier = Modifier.width(6.dp))
                         ActiveCheckButton(
                             active = source.isDefault,
@@ -1164,6 +1178,7 @@ private fun EpgSection(
                             onClick = { onSetDefault(source) }
                         )
                     }
+                }
                 }
             }
         }
