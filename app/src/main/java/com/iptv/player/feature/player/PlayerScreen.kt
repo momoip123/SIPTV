@@ -1,4 +1,5 @@
 package com.iptv.player.feature.player
+import android.widget.Toast
 
 import android.app.Activity
 import android.content.Context
@@ -34,6 +35,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material.icons.filled.Cast
+import androidx.compose.material.icons.filled.PlaylistPlay
 import androidx.compose.material.icons.filled.Brightness6
 import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material.icons.filled.HighQuality
@@ -72,6 +75,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -219,7 +223,14 @@ fun PlayerScreen(
                 .then(if (isLandscape) Modifier else Modifier.statusBarsPadding())
         ) {
             if (!isLandscape) {
-                Spacer(modifier = Modifier.height(10.dp))
+                PlayerTopBar(
+                    title = state.channel?.name ?: stringResource(R.string.player_no_channel),
+                    onBack = onBack,
+                    onCast = {
+                        Toast.makeText(context, "暂未发现可投屏设备", Toast.LENGTH_SHORT).show()
+                    },
+                    onPlaylist = { showChannelList = true }
+                )
             }
             Box(
                 modifier = stageModifier
@@ -315,10 +326,6 @@ fun PlayerScreen(
                         )
                     } else {
                         // 竖屏：视频内只保留返回与全屏，播放控制单独放在下方卡片里，避免挤压、遮挡字幕
-                        PortraitStageBar(
-                            onBack = onBack,
-                            modifier = Modifier.align(Alignment.TopCenter)
-                        )
                     }
                 }
             hudBrightness?.let { value ->
@@ -557,6 +564,73 @@ private fun VideoLayer(
                 )
             }
     )
+}
+
+@Composable
+private fun PlayerTopBar(
+    title: String,
+    onBack: () -> Unit,
+    onCast: () -> Unit,
+    onPlaylist: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .clickable(onClick = onBack),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = stringResource(R.string.action_back),
+                tint = TextPrimary,
+                modifier = Modifier.size(22.dp)
+            )
+        }
+        Text(
+            text = title,
+            style = IptvText.cardTitle.copy(fontWeight = FontWeight.SemiBold),
+            color = TextPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.weight(1f)
+        )
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .clickable(onClick = onCast),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Cast,
+                contentDescription = "投屏",
+                tint = TextPrimary,
+                modifier = Modifier.size(22.dp)
+            )
+        }
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .clickable(onClick = onPlaylist),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Filled.PlaylistPlay,
+                contentDescription = stringResource(R.string.player_channel_list),
+                tint = TextPrimary,
+                modifier = Modifier.size(22.dp)
+            )
+        }
+    }
 }
 
 @Composable
