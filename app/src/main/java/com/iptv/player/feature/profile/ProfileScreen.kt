@@ -98,7 +98,6 @@ import com.iptv.player.ui.components.glassBorderColor
 import com.iptv.player.ui.components.glassSurfaceColor
 import com.iptv.player.ui.components.InfoPill
 import com.iptv.player.ui.components.SecondaryButton
-import com.iptv.player.ui.components.SectionHeader
 import com.iptv.player.ui.components.iptvPageGradient
 import com.iptv.player.ui.components.PrimaryButton
 import com.iptv.player.ui.components.cardShadow
@@ -184,7 +183,7 @@ fun ProfileScreen(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            ProfileSection(title = stringResource(R.string.profile_section_general)) {
+            ProfileSection {
                 MenuRow(
                     icon = Icons.Filled.Language,
                     title = stringResource(R.string.profile_language),
@@ -201,7 +200,7 @@ fun ProfileScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            ProfileSection(title = stringResource(R.string.profile_section_playback)) {
+            ProfileSection {
                 MenuRow(
                     icon = Icons.Filled.Favorite,
                     title = stringResource(R.string.profile_favorites),
@@ -229,7 +228,7 @@ fun ProfileScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            ProfileSection(title = stringResource(R.string.profile_section_about)) {
+            ProfileSection {
                 MenuRow(
                     icon = Icons.Filled.Info,
                     title = stringResource(R.string.profile_about),
@@ -491,11 +490,11 @@ private fun ProfileHeader(versionName: String, onLogin: () -> Unit) {
 }
 
 @Composable
-private fun ProfileSection(title: String, content: @Composable () -> Unit) {
-    Column(modifier = Modifier.padding(horizontal = IptvSpacing.screenHorizontal)) {
-        SectionHeader(title = title)
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { content() }
-    }
+private fun ProfileSection(content: @Composable () -> Unit) {
+    Column(
+        modifier = Modifier.padding(horizontal = IptvSpacing.screenHorizontal),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) { content() }
 }
 
 @Composable
