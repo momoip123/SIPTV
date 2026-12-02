@@ -5,6 +5,7 @@ import android.net.TrafficStats
 import android.net.Uri
 import android.os.Process
 import android.os.SystemClock
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.C
@@ -36,6 +37,8 @@ import com.iptv.player.data.local.SettingsDataStore
 import com.iptv.player.data.playback.CountingDataSourceFactory
 import com.iptv.player.data.playback.StreamMetrics
 import com.iptv.player.data.playback.UdpTsDataSource
+import com.iptv.player.data.proxy.ProxyProfile
+import com.iptv.player.data.proxy.ProxyType
 import com.iptv.player.di.AppContainer
 import com.iptv.player.domain.model.Channel
 import com.iptv.player.domain.model.DecoderMode
@@ -59,7 +62,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okhttp3.Call
+import okhttp3.EventListener
 import okhttp3.OkHttpClient
+import okhttp3.Response
 
 data class TrackOption(
     val id: String,
@@ -165,6 +171,8 @@ class PlayerViewModel(
     private var measuredFps: Float? = null
     private var measuredBitrate: Int? = null
     private var currentChannel: Channel? = null
+    /** 当前实际播放路由，便于错误日志里还原原始地址与转换后地址 */
+    private var currentRoute: PlaybackRoute? = null
     private var externalSubtitleUri: String? = null
     private var externalSubtitleMime: String? = null
     private var externalSubtitleLabel: String? = null
@@ -258,17 +266,27 @@ class PlayerViewModel(
         }
     }
 
-    private fun startPlayback(channel: Channel, proxy: com.iptv.player.data.proxy.ProxyProfile?) {
+    private fun startPlayback(channel: Channel, proxy: ProxyProfile?) {
         sessionStartMs = System.currentTimeMillis()
+        // udpxy 场景：绑定了启用中的 HTTP 代理且源地址是 udp/rtp 时，改写成网关 HTTP 地址
+        val route = resolveRoute(channel.streamUrl, proxy)
+        currentRoute = route
+        Log.d(
+            TAG,
+            "startPlayback channel=${channel.name} original=${route.originalUrl} " +
+                "resolved=${route.url} viaUdpxy=${route.viaUdpxy} " +
+                "proxy=${proxy?.let { "${it.type} ${it.host}:${it.port}" } ?: "none"}"
+        )
         // 播放初始化失败（而非网络失败）不应该让整个 App 崩溃，转成页面内的错误提示
         runCatching {
             val exo = ensurePlayer()
-            val item = buildMediaItem(channel)
-            exo.setMediaSource(createMediaSource(item, channel.streamUrl, proxy))
+            val item = buildMediaItem(channel, route.url)
+            exo.setMediaSource(createMediaSource(item, route, proxy))
             exo.prepare()
             exo.playWhenReady = true
-            startStatsTracking(channel.streamUrl)
+            startStatsTracking(route.url)
         }.onFailure { throwable ->
+            Log.e(TAG, "startPlayback failed original=${route.originalUrl} resolved=${route.url}", throwable)
             _uiState.value = _uiState.value.copy(
                 errorMessage = throwable.message ?: throwable.javaClass.simpleName,
                 isBuffering = false,
@@ -283,17 +301,41 @@ class PlayerViewModel(
         )
     }
 
+    /** 只有启用中的 HTTP 代理才可能是 udpxy 网关；SOCKS5 不参与 UDP 改写 */
+    private fun resolveRoute(url: String, proxy: ProxyProfile?): PlaybackRoute {
+        val httpProxy = proxy?.takeIf { it.type == ProxyType.HTTP }
+        return UdpxyRewriter.rewrite(
+            originalUrl = url,
+            gatewayHost = httpProxy?.host,
+            gatewayPort = httpProxy?.port
+        )
+    }
+
     private fun createMediaSource(
         item: MediaItem,
-        url: String,
-        proxy: com.iptv.player.data.proxy.ProxyProfile?
+        route: PlaybackRoute,
+        proxy: ProxyProfile?
     ): MediaSource {
-        val lower = url.lowercase()
+        val lower = route.url.lowercase()
         val settings = playerSettingsValue
         val factory = when {
             lower.startsWith("rtsp://") -> rtspSourceFactory
+            // 没有绑定 HTTP 网关时保持原有 UDP/RTP 直连数据源
             lower.startsWith("udp://") || lower.startsWith("rtp://") -> udpSourceFactory
-            // HTTP(S)/HLS：若该频道源绑定了启用中的代理，按代理重建数据源
+            // udpxy 转出来的 HTTP 地址：普通 OkHttp 播放，绝不能再套一层正向代理
+            route.viaUdpxy -> {
+                val loggingClient = okHttpClient.newBuilder()
+                    .connectTimeout(settings.connectTimeoutMs.toLong(), TimeUnit.MILLISECONDS)
+                    .readTimeout(settings.readTimeoutMs.toLong(), TimeUnit.MILLISECONDS)
+                    .eventListener(udpxyEventListener)
+                    .build()
+                DefaultMediaSourceFactory(
+                    CountingDataSourceFactory(
+                        DefaultDataSource.Factory(context, OkHttpDataSource.Factory(loggingClient))
+                    )
+                )
+            }
+            // 普通 HTTP(S)/HLS：若该频道源绑定了启用中的代理，按代理重建数据源
             (lower.startsWith("http://") || lower.startsWith("https://")) && proxy != null -> {
                 val client = container.proxies.applyProxy(
                     okHttpClient,
@@ -445,13 +487,13 @@ class PlayerViewModel(
         TrafficStats.getUidRxBytes(Process.myUid())
     }.getOrDefault(0L)
 
-    private fun buildMediaItem(channel: Channel): MediaItem {
+    private fun buildMediaItem(channel: Channel, playUrl: String): MediaItem {
         val mime = when {
-            channel.streamUrl.contains(".m3u8", true) -> MimeTypes.APPLICATION_M3U8
-            channel.streamUrl.contains(".mpd", true) -> MimeTypes.APPLICATION_MPD
+            playUrl.contains(".m3u8", true) -> MimeTypes.APPLICATION_M3U8
+            playUrl.contains(".mpd", true) -> MimeTypes.APPLICATION_MPD
             else -> null
         }
-        val builder = MediaItem.Builder().setUri(channel.streamUrl)
+        val builder = MediaItem.Builder().setUri(playUrl)
         if (mime != null) builder.setMimeType(mime)
         builder.setMediaId(channel.id.toString())
         externalSubtitleUri?.let { uri ->
@@ -466,6 +508,17 @@ class PlayerViewModel(
             )
         }
         return builder.build()
+    }
+
+    /** udpxy 请求日志：记录 HTTP 状态码与失败原因，便于定位网关是否真的在转发组播 */
+    private val udpxyEventListener = object : EventListener() {
+        override fun responseHeadersEnd(call: Call, response: Response) {
+            Log.d(TAG, "udpxy HTTP ${response.code} ${call.request().url}")
+        }
+
+        override fun callFailed(call: Call, e: java.io.IOException) {
+            Log.e(TAG, "udpxy request failed ${call.request().url}", e)
+        }
     }
 
     private fun ensurePlayer(): ExoPlayer {
@@ -585,6 +638,12 @@ class PlayerViewModel(
         }
 
         override fun onPlayerError(error: PlaybackException) {
+            Log.e(
+                TAG,
+                "player error=${error.errorCodeName}(${error.errorCode}) " +
+                    "original=${currentRoute?.originalUrl} resolved=${currentRoute?.url}",
+                error
+            )
             _uiState.value = _uiState.value.copy(
                 errorMessage = "${error.errorCodeName} (${error.errorCode})",
                 isBuffering = false,
@@ -809,6 +868,7 @@ class PlayerViewModel(
     private var switchTimeoutJob: Job? = null
 
     private companion object {
+        const val TAG = "SIPTV-Playback"
         const val STATS_SAMPLE_MS = 1000L
         /** 统计窗口：3 秒，既能实时跳动，又不会因为单个采样毛刺抖成噪声 */
         const val STATS_WINDOW_MS = 3000L
@@ -1001,7 +1061,7 @@ class PlayerViewModel(
                     selectedSubtitleId = "external"
                 )
                 val player = ensurePlayer()
-                player.setMediaItem(buildMediaItem(channel))
+                player.setMediaItem(buildMediaItem(channel, currentRoute?.url ?: channel.streamUrl))
                 player.prepare()
                 player.playWhenReady = true
             }
