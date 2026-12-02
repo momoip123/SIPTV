@@ -30,6 +30,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -62,7 +63,7 @@ import coil.compose.AsyncImage
 import com.iptv.player.R
 import com.iptv.player.core.designsystem.theme.BrandBlueDeep
 import com.iptv.player.core.designsystem.theme.BrandBlueStart
-import com.iptv.player.core.designsystem.theme.FavoriteRed
+import com.iptv.player.core.designsystem.theme.LiveGreen
 import com.iptv.player.core.designsystem.theme.IptvRadius
 import com.iptv.player.core.designsystem.theme.IptvSpacing
 import com.iptv.player.core.designsystem.theme.IptvText
@@ -77,11 +78,9 @@ import com.iptv.player.ui.components.IptvPageBackground
 import com.iptv.player.ui.components.glassBorderColor
 import com.iptv.player.ui.components.glassSurfaceColor
 import com.iptv.player.ui.components.TimeFormat
-import java.util.Locale
 
 /**
- * 频道首页：品牌区 + 常驻搜索 + 频道 / 分组浏览。
- * 视觉上采用中性浅灰底、白卡、细边框，不用大面积蓝色渐变。
+ * 频道首页：品牌区 + 分组浏览。白卡浮在淡紫渐变背景上。
  */
 @Composable
 fun ChannelScreen(
@@ -96,8 +95,6 @@ fun ChannelScreen(
     LaunchedEffect(scrollToTopSignal) {
         if (scrollToTopSignal > 0) listState.animateScrollToItem(0)
     }
-
-    val lastPlayedId = state.recent.firstOrNull()?.channelId
 
     IptvPageBackground {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -184,14 +181,13 @@ fun ChannelScreen(
                         top = 8.dp,
                         bottom = IptvSpacing.contentBottomInset
                     ),
-                    verticalArrangement = Arrangement.spacedBy(9.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     items(state.visibleChannels, key = { it.id }) { channel ->
                         ChannelRow(
                             channel = channel,
                             now = state.epgNow[channel.id],
                             localLogoUrl = state.localLogos[channel.name.trim().lowercase()],
-                            isLastPlayed = channel.id == lastPlayedId,
                             onClick = { onPlayChannel(channel.id, channel.sourceId) },
                             onToggleFavorite = { viewModel.toggleFavorite(channel.id) }
                         )
@@ -386,57 +382,40 @@ private fun GroupChip(text: String, selected: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** 频道卡片：统一 54dp 台标、频道编号、当前节目、播放状态和收藏入口。 */
+/** 频道卡片：白卡 + 大圆角 + 淡紫投影，左侧圆角台标、右侧浅紫圆形收藏键。 */
 @Composable
 private fun ChannelRow(
     channel: Channel,
     now: EpgProgram?,
     localLogoUrl: String?,
-    isLastPlayed: Boolean,
     onClick: () -> Unit,
     onToggleFavorite: () -> Unit
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     IptvCard(onClick = onClick) {
         Row(
-            modifier = Modifier.padding(start = 12.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (isLastPlayed) {
-                Box(
-                    modifier = Modifier
-                        .width(3.dp)
-                        .height(52.dp)
-                        .clip(RoundedCornerShape(2.dp))
-                        .background(MaterialTheme.colorScheme.primary)
-                )
-                Spacer(modifier = Modifier.width(9.dp))
-            }
             ChannelLogo(
                 logoUrl = localLogoUrl ?: channel.logoUrl,
                 name = channel.name,
                 size = 54.dp,
                 withPlate = true
             )
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = channel.name,
-                        style = IptvText.cardTitle,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = String.format(Locale.US, "%03d", channel.orderIndex + 1),
-                        style = IptvText.badge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = channel.name,
+                    style = IptvText.cardTitle.copy(
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold
+                    ),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(modifier = Modifier.height(6.dp))
                 val subtitle = when {
                     now != null -> TimeFormat.time(context, now.startTime) + "–" +
                         TimeFormat.time(context, now.endTime) + "  " + now.title
@@ -444,15 +423,25 @@ private fun ChannelRow(
                     else -> channel.sourceName
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (isLastPlayed) {
-                        Box(
-                            modifier = Modifier
-                                .size(6.dp)
-                                .clip(RoundedCornerShape(3.dp))
-                                .background(MaterialTheme.colorScheme.primary)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                    }
+                    Box(
+                        modifier = Modifier
+                            .size(6.dp)
+                            .clip(CircleShape)
+                            .background(LiveGreen)
+                    )
+                    Spacer(modifier = Modifier.width(5.dp))
+                    Text(
+                        text = stringResource(R.string.channel_live_status),
+                        style = IptvText.badge.copy(fontWeight = FontWeight.SemiBold),
+                        color = LiveGreen
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "·",
+                        style = IptvText.caption,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = subtitle.orEmpty(),
                         style = IptvText.caption,
@@ -462,11 +451,12 @@ private fun ChannelRow(
                     )
                 }
             }
-            Spacer(modifier = Modifier.width(6.dp))
+            Spacer(modifier = Modifier.width(10.dp))
             Box(
                 modifier = Modifier
-                    .size(36.dp)
-                    .clip(RoundedCornerShape(10.dp))
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
                     .clickable(onClick = onToggleFavorite),
                 contentAlignment = Alignment.Center
             ) {
@@ -477,8 +467,8 @@ private fun ChannelRow(
                         if (channel.isFavorite) R.string.channel_favorite_remove
                         else R.string.channel_favorite_add
                     ),
-                    tint = if (channel.isFavorite) FavoriteRed
-                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                    tint = if (channel.isFavorite) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.primary.copy(alpha = 0.72f),
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -503,7 +493,7 @@ private fun ChannelSkeletonList(modifier: Modifier = Modifier) {
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = IptvSpacing.screenHorizontal, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(9.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         repeat(6) {
             Box(

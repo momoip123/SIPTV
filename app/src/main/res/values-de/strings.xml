@@ -25,6 +25,7 @@
     <string name="nav_favorites">Favoriten</string>
 
     <string name="channel_title">Live-Sender</string>
+    <string name="channel_live_status">Live</string>
     <string name="channel_search_hint">Sender oder Gruppe suchen</string>
     <string name="channel_empty_title">Noch keine Playlist</string>
     <string name="channel_empty_desc">Fügen Sie Ihre eigene M3U-/M3U8-Playlist hinzu, dann erscheinen die Sender hier. Diese App enthält keine Live-Inhalte.</string>

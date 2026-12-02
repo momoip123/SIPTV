@@ -54,7 +54,10 @@ val ErrorRed = Color(0xFFE5484D)
 val FavoriteRed = Color(0xFFE5484D)
 
 // ===== 阴影：轻、自然 =====
-val CardShadowColor = Color(0x0F151A24)
+val CardShadowColor = Color(0x247B6CFF)
+
+/** 直播状态：克制的绿色，只用于小圆点与状态文字。 */
+val LiveGreen = Color(0xFF21B573)
 val FloatingShadowColor = Color(0x24151A24)
 
 // ===== 深色模式 =====

@@ -25,6 +25,7 @@
     <string name="nav_favorites">Favoris</string>
 
     <string name="channel_title">Chaînes en direct</string>
+    <string name="channel_live_status">En direct</string>
     <string name="channel_search_hint">Rechercher une chaîne ou un groupe</string>
     <string name="channel_empty_title">Aucune liste pour le moment</string>
     <string name="channel_empty_desc">Ajoutez votre propre liste M3U / M3U8 et les chaînes apparaîtront ici. Cette application ne fournit aucun contenu en direct.</string>

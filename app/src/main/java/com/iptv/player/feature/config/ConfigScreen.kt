@@ -115,9 +115,9 @@ import com.iptv.player.ui.components.IptvDivider
 import com.iptv.player.ui.components.IptvTopBar
 import com.iptv.player.ui.components.glassBorderColor
 import com.iptv.player.ui.components.glassSurfaceColor
+import com.iptv.player.ui.components.elevatedCardColor
 import com.iptv.player.ui.components.PrimaryButton
 import com.iptv.player.ui.components.IptvIconButton
-import com.iptv.player.ui.components.InfoPill
 import com.iptv.player.ui.components.NetworkTestRow
 import com.iptv.player.ui.components.SectionHeader
 import com.iptv.player.ui.components.iptvPageGradient
@@ -529,12 +529,14 @@ private fun ConfigSectionRow(
     onSelect: (ConfigSection) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val shape = RoundedCornerShape(18.dp)
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .background(glassSurfaceColor())
-            .border(1.dp, glassBorderColor(), RoundedCornerShape(18.dp))
+            .cardShadow(shape)
+            .clip(shape)
+            .background(elevatedCardColor())
+            .border(1.dp, glassBorderColor().copy(alpha = 0.35f), shape)
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
@@ -562,17 +564,17 @@ private fun ConfigSectionItem(
 ) {
     Box(
         modifier = modifier
-            .height(36.dp)
-            .clip(RoundedCornerShape(9.dp))
+            .height(38.dp)
+            .clip(RoundedCornerShape(14.dp))
             .background(
-                if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+                if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
                 else Color.Transparent
             )
             .border(
                 width = if (selected) 1.dp else 0.dp,
-                color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.26f)
+                color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.24f)
                 else Color.Transparent,
-                shape = RoundedCornerShape(9.dp)
+                shape = RoundedCornerShape(14.dp)
             )
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
@@ -632,7 +634,7 @@ private fun SourceField(
 
 @Composable
 private fun ConfigEmptyCard(text: String, actionLabel: String, onAction: () -> Unit) {
-    IptvCard(shape = RoundedCornerShape(IptvRadius.cardTight)) {
+    IptvCard(shape = RoundedCornerShape(IptvRadius.card)) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -715,7 +717,7 @@ private fun SourceSection(
             )
         } else {
             sources.forEach { source ->
-                val shape = RoundedCornerShape(IptvRadius.cardTight)
+                val shape = RoundedCornerShape(IptvRadius.card)
                 val deleteWidthPx = with(LocalDensity.current) { 76.dp.toPx() }
                 val offsetX = remember(source.id) { Animatable(0f) }
                 var revealed by remember(source.id) { mutableStateOf(false) }
@@ -725,7 +727,7 @@ private fun SourceSection(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(bottom = 9.dp)
+                        .padding(bottom = 12.dp)
                         .longPressReorder(
                             id = source.id,
                             draggingId = { draggingId },
@@ -801,66 +803,72 @@ private fun SourceSection(
                         onClick = null,
                         shape = shape
                     ) {
-                    Column(modifier = Modifier.padding(start = 13.dp, end = 13.dp, top = 10.dp, bottom = 10.dp)) {
-                        Row(verticalAlignment = Alignment.Top) {
-                            if (source.isDefault) {
-                                Box(
-                                    modifier = Modifier
-                                        .padding(top = 3.dp, end = 8.dp)
-                                        .width(3.dp)
-                                        .height(16.dp)
-                                        .clip(RoundedCornerShape(2.dp))
-                                        .background(MaterialTheme.colorScheme.primary)
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            SourceTypeTile(type = source.type)
+                            Spacer(modifier = Modifier.width(14.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = source.name,
+                                    style = IptvText.cardTitle.copy(
+                                        fontSize = 17.sp,
+                                        fontWeight = FontWeight.Bold
+                                    ),
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
-                            }
-                            Text(
-                                text = source.name,
-                                style = IptvText.cardTitle.copy(fontWeight = FontWeight.SemiBold),
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Spacer(modifier = Modifier.width(10.dp))
-                            // 右上角：网络源可直接测延迟，旁边跟类型标签
-                            if (source.type == com.iptv.player.domain.model.SourceType.URL) {
-                                LatencyTag(latency = latency[source.id])
-                                Spacer(modifier = Modifier.width(6.dp))
-                            }
-                            InfoPill(
-                                text = when (source.type) {
-                                    com.iptv.player.domain.model.SourceType.LOCAL_FILE -> "本地文件"
-                                    com.iptv.player.domain.model.SourceType.TEXT -> "文本"
-                                    com.iptv.player.domain.model.SourceType.URL -> "网络"
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        text = sourceTypeLabel(source.type),
+                                        style = IptvText.badge.copy(fontWeight = FontWeight.SemiBold),
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = "·",
+                                        style = IptvText.caption,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = stringResource(R.string.config_source_channels, source.channelCount) +
+                                            " · " + stringResource(
+                                                R.string.config_source_updated,
+                                                TimeFormat.shortDateTime(source.updatedAt)
+                                            ),
+                                        style = IptvText.caption,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
+                            }
+                            Spacer(modifier = Modifier.width(10.dp))
+                            ActiveCheckButton(
+                                active = source.isDefault,
+                                contentDescription = stringResource(R.string.config_source_set_default),
+                                onClick = { onSetDefault(source) }
                             )
                         }
-                        Spacer(modifier = Modifier.height(3.dp))
-                        Text(
-                            text = stringResource(R.string.config_source_channels, source.channelCount) +
-                                " · " + stringResource(
-                                    R.string.config_source_updated,
-                                    TimeFormat.shortDateTime(source.updatedAt)
-                                ),
-                            style = IptvText.badge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
-                            maxLines = 1
-                        )
-                        Spacer(modifier = Modifier.height(9.dp))
+                        Spacer(modifier = Modifier.height(12.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (busySourceId == source.id) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(18.dp),
+                                    strokeWidth = 2.dp,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            } else if (source.type == com.iptv.player.domain.model.SourceType.URL) {
+                                LatencyTag(latency = latency[source.id])
+                            }
                             Spacer(modifier = Modifier.weight(1f))
                             Row(
-                                horizontalArrangement = Arrangement.spacedBy(13.dp),
+                                horizontalArrangement = Arrangement.spacedBy(14.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                if (busySourceId == source.id) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(19.dp),
-                                        strokeWidth = 2.dp,
-                                        color = BrandBlue
-                                    )
-                                } else if (source.type == com.iptv.player.domain.model.SourceType.URL) {
-                                    // 只有网络源需要重新拉取，本地文件/文本没有刷新概念
+                                if (source.type == com.iptv.player.domain.model.SourceType.URL) {
                                     CompactIconAction(
                                         icon = Icons.Filled.Refresh,
                                         contentDescription = stringResource(R.string.config_source_refresh),
@@ -873,12 +881,6 @@ private fun SourceSection(
                                     contentDescription = stringResource(R.string.config_edit_title),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     onClick = { onEdit(source) }
-                                )
-                                // 带圈对勾：点击即启用该频道列表（同时作为默认源）
-                                ActiveCheckButton(
-                                    active = source.isDefault,
-                                    contentDescription = stringResource(R.string.config_source_set_default),
-                                    onClick = { onSetDefault(source) }
                                 )
                                 CompactIconAction(
                                     icon = Icons.Filled.Delete,
@@ -959,12 +961,16 @@ private fun ActiveCheckButton(
 ) {
     Box(
         modifier = Modifier
-            .size(22.dp)
+            .size(38.dp)
             .clip(CircleShape)
-            .background(if (active) BrandBlue else Color.Transparent)
+            .background(
+                if (active) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
+            )
             .border(
-                width = 1.5.dp,
-                color = if (active) BrandBlue else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+                width = 1.dp,
+                color = if (active) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
                 shape = CircleShape
             )
             .clickable(onClick = onClick)
@@ -974,8 +980,42 @@ private fun ActiveCheckButton(
         Icon(
             imageVector = Icons.Filled.Check,
             contentDescription = null,
-            tint = if (active) Color.White else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
-            modifier = Modifier.size(14.dp)
+            tint = if (active) Color.White else MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(18.dp)
+        )
+    }
+}
+
+private fun sourceTypeLabel(type: com.iptv.player.domain.model.SourceType): String = when (type) {
+    com.iptv.player.domain.model.SourceType.LOCAL_FILE -> "本地文件"
+    com.iptv.player.domain.model.SourceType.TEXT -> "文本"
+    com.iptv.player.domain.model.SourceType.URL -> "网络源"
+}
+
+/** 源卡左侧圆角方形类型块，替代台标位。 */
+@Composable
+private fun SourceTypeTile(type: com.iptv.player.domain.model.SourceType) {
+    val label = when (type) {
+        com.iptv.player.domain.model.SourceType.LOCAL_FILE -> "FILE"
+        com.iptv.player.domain.model.SourceType.TEXT -> "TXT"
+        com.iptv.player.domain.model.SourceType.URL -> "URL"
+    }
+    TypeTile(label = label)
+}
+
+@Composable
+private fun TypeTile(label: String) {
+    Box(
+        modifier = Modifier
+            .size(50.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            style = IptvText.badge.copy(fontSize = 11.sp, fontWeight = FontWeight.Bold),
+            color = MaterialTheme.colorScheme.primary
         )
     }
 }
@@ -1046,7 +1086,7 @@ private fun EpgSection(
             sources.forEach { source ->
                 IptvCard(
                     modifier = Modifier
-                        .padding(bottom = 9.dp)
+                        .padding(bottom = 12.dp)
                         .longPressReorder(
                             id = source.id,
                             draggingId = { draggingId },
@@ -1055,56 +1095,71 @@ private fun EpgSection(
                             onDelta = onDragDelta,
                             onFinish = { draggingId = null; dragDelta = 0f }
                         ),
-                    shape = RoundedCornerShape(IptvRadius.cardTight),
+                    shape = RoundedCornerShape(IptvRadius.card),
                     onClick = { onEdit(source) }
                 ) {
-                    Column(
-                        modifier = Modifier.padding(start = 13.dp, end = 13.dp, top = 9.dp, bottom = 9.dp)
-                    ) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (source.isDefault) {
-                                Box(
-                                    modifier = Modifier
-                                        .padding(end = 8.dp)
-                                        .width(3.dp)
-                                        .height(16.dp)
-                                        .clip(RoundedCornerShape(2.dp))
-                                        .background(MaterialTheme.colorScheme.primary)
+                            TypeTile(label = "EPG")
+                            Spacer(modifier = Modifier.width(14.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = source.name,
+                                    style = IptvText.cardTitle.copy(
+                                        fontSize = 17.sp,
+                                        fontWeight = FontWeight.Bold
+                                    ),
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        text = "节目单",
+                                        style = IptvText.badge.copy(fontWeight = FontWeight.SemiBold),
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = "·",
+                                        style = IptvText.caption,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = stringResource(R.string.config_epg_programs, source.programCount) +
+                                            " · " + stringResource(
+                                                R.string.config_epg_updated,
+                                                TimeFormat.shortDateTime(source.updatedAt)
+                                            ),
+                                        style = IptvText.caption,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
                             }
-                            Text(
-                                text = source.name,
-                                style = IptvText.cardTitle.copy(fontWeight = FontWeight.SemiBold),
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f, fill = false)
+                            Spacer(modifier = Modifier.width(10.dp))
+                            ActiveCheckButton(
+                                active = source.isDefault,
+                                contentDescription = stringResource(R.string.config_epg_set_default),
+                                onClick = { onSetDefault(source) }
                             )
                         }
-                        Spacer(modifier = Modifier.height(3.dp))
-                        Text(
-                            text = stringResource(R.string.config_epg_programs, source.programCount) +
-                                " · " + stringResource(
-                                    R.string.config_epg_updated,
-                                    TimeFormat.shortDateTime(source.updatedAt)
-                                ),
-                            style = IptvText.badge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
-                            maxLines = 1
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(12.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             LatencyTag(latency = latency[source.id])
                             Spacer(modifier = Modifier.weight(1f))
                             Row(
-                                horizontalArrangement = Arrangement.spacedBy(13.dp),
+                                horizontalArrangement = Arrangement.spacedBy(14.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 if (busyEpgId == source.id) {
                                     CircularProgressIndicator(
-                                        modifier = Modifier.size(19.dp),
+                                        modifier = Modifier.size(18.dp),
                                         strokeWidth = 2.dp,
-                                        color = BrandBlue
+                                        color = MaterialTheme.colorScheme.primary
                                     )
                                 } else {
                                     CompactIconAction(
@@ -1114,11 +1169,6 @@ private fun EpgSection(
                                         onClick = { onRefresh(source) }
                                     )
                                 }
-                                ActiveCheckButton(
-                                    active = source.isDefault,
-                                    contentDescription = stringResource(R.string.config_epg_set_default),
-                                    onClick = { onSetDefault(source) }
-                                )
                                 CompactIconAction(
                                     icon = Icons.Filled.Delete,
                                     contentDescription = stringResource(R.string.action_delete),

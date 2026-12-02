@@ -25,6 +25,7 @@
     <string name="nav_favorites">Favorites</string>
 
     <string name="channel_title">Live channels</string>
+    <string name="channel_live_status">Live</string>
     <string name="channel_search_hint">Search channel or group</string>
     <string name="channel_empty_title">No playlist yet</string>
     <string name="channel_empty_desc">Add your own M3U / M3U8 playlist and channels will appear here. This app ships with no live content.</string>

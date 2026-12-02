@@ -28,6 +28,7 @@
 
     <!-- ===== 频道首页 ===== -->
     <string name="channel_title">直播频道</string>
+    <string name="channel_live_status">直播</string>
     <string name="channel_search_hint">搜索频道名称或分组</string>
     <string name="channel_empty_title">还没有直播源</string>
     <string name="channel_empty_desc">添加你自己的 M3U / M3U8 直播源后，频道会显示在这里。本应用不内置任何直播内容。</string>

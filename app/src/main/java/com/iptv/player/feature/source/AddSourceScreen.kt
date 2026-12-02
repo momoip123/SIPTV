@@ -86,6 +86,7 @@ import com.iptv.player.ui.components.cardShadow
 import com.iptv.player.ui.components.IptvTopBar
 import com.iptv.player.ui.components.glassBorderColor
 import com.iptv.player.ui.components.glassSurfaceColor
+import com.iptv.player.ui.components.elevatedCardColor
 import com.iptv.player.ui.components.iptvPageGradient
 import com.iptv.player.ui.components.NetworkTestRow
 import com.iptv.player.ui.components.InfoPill
@@ -398,13 +399,15 @@ private fun ImportTabRow(
     onSelect: (ImportTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val shape = RoundedCornerShape(20.dp)
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .background(glassSurfaceColor())
-            .border(1.dp, glassBorderColor(), RoundedCornerShape(18.dp))
-            .padding(4.dp),
+            .cardShadow(shape)
+            .clip(shape)
+            .background(elevatedCardColor())
+            .border(1.dp, glassBorderColor().copy(alpha = 0.35f), shape)
+            .padding(5.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         ImportTabItem(
@@ -437,17 +440,17 @@ private fun ImportTabItem(
 ) {
     Box(
         modifier = modifier
-            .height(36.dp)
-            .clip(RoundedCornerShape(9.dp))
+            .height(38.dp)
+            .clip(RoundedCornerShape(15.dp))
             .background(
-                if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+                if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
                 else Color.Transparent
             )
             .border(
                 width = if (selected) 1.dp else 0.dp,
-                color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.26f)
+                color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.24f)
                 else Color.Transparent,
-                shape = RoundedCornerShape(9.dp)
+                shape = RoundedCornerShape(15.dp)
             )
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center

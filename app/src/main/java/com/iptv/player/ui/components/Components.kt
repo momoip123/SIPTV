@@ -76,14 +76,15 @@ val BrandGradient: Brush
 @Composable
 fun Modifier.iptvPageGradient(): Modifier {
     val scheme = MaterialTheme.colorScheme
-    val top = lerp(scheme.background, scheme.primary, 0.10f)
-    val middle = scheme.background
-    val bottom = lerp(scheme.background, scheme.secondary, 0.07f)
+    val dark = scheme.background.luminance() < 0.5f
+    val top = if (dark) lerp(scheme.background, scheme.primary, 0.10f) else Color(0xFFFAF8FF)
+    val middle = if (dark) scheme.background else Color(0xFFF4F1FF)
+    val bottom = if (dark) lerp(scheme.background, scheme.secondary, 0.07f) else Color(0xFFEDE8FF)
     return this.drawBehind {
         drawRect(Brush.verticalGradient(listOf(top, middle, bottom)))
         drawCircle(
             brush = Brush.radialGradient(
-                listOf(scheme.primary.copy(alpha = 0.16f), Color.Transparent),
+                listOf(scheme.primary.copy(alpha = 0.11f), Color.Transparent),
                 center = Offset(size.width * 0.92f, size.height * 0.02f),
                 radius = size.width * 0.62f
             ),
@@ -92,7 +93,7 @@ fun Modifier.iptvPageGradient(): Modifier {
         )
         drawCircle(
             brush = Brush.radialGradient(
-                listOf(scheme.tertiary.copy(alpha = 0.10f), Color.Transparent),
+                listOf(scheme.tertiary.copy(alpha = 0.07f), Color.Transparent),
                 center = Offset(size.width * 0.02f, size.height * 0.92f),
                 radius = size.width * 0.55f
             ),
@@ -106,8 +107,9 @@ fun Modifier.iptvPageGradient(): Modifier {
 @Composable
 fun IptvPageBackground(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    val top = lerp(scheme.background, scheme.primary, 0.12f)
-    val bottom = lerp(scheme.background, scheme.secondary, 0.08f)
+    val dark = scheme.background.luminance() < 0.5f
+    val top = if (dark) lerp(scheme.background, scheme.primary, 0.12f) else Color(0xFFFAF8FF)
+    val bottom = if (dark) lerp(scheme.background, scheme.secondary, 0.08f) else Color(0xFFECE7FF)
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -120,7 +122,7 @@ fun IptvPageBackground(modifier: Modifier = Modifier, content: @Composable () ->
                 .size(340.dp)
                 .background(
                     Brush.radialGradient(
-                        listOf(scheme.primary.copy(alpha = 0.22f), Color.Transparent)
+                        listOf(scheme.primary.copy(alpha = 0.13f), Color.Transparent)
                     ),
                     CircleShape
                 )
@@ -132,7 +134,7 @@ fun IptvPageBackground(modifier: Modifier = Modifier, content: @Composable () ->
                 .size(300.dp)
                 .background(
                     Brush.radialGradient(
-                        listOf(scheme.tertiary.copy(alpha = 0.16f), Color.Transparent)
+                        listOf(scheme.tertiary.copy(alpha = 0.09f), Color.Transparent)
                     ),
                     CircleShape
                 )
@@ -174,7 +176,7 @@ fun Modifier.glassPlate(shape: Shape = RoundedCornerShape(IptvRadius.logo)): Mod
 @Composable
 fun Modifier.cardShadow(shape: Shape = RoundedCornerShape(IptvRadius.card)): Modifier =
     this.shadow(
-        elevation = 8.dp,
+        elevation = 14.dp,
         shape = shape,
         ambientColor = CardShadowColor,
         spotColor = CardShadowColor
@@ -272,7 +274,14 @@ fun IptvIconButton(
     }
 }
 
-/** 统一卡片：白 / 深色 surface，18dp 圆角，1dp 边框，2dp 轻阴影。 */
+/** 浮起白卡的底色：浅色模式纯白，深色模式保持深色 surface。 */
+@Composable
+fun elevatedCardColor(): Color {
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    return if (dark) MaterialTheme.colorScheme.surface else Color.White
+}
+
+/** 统一卡片：白卡 / 深色 surface，大圆角，淡蓝紫投影。 */
 @Composable
 fun IptvCard(
     modifier: Modifier = Modifier,
@@ -286,8 +295,13 @@ fun IptvCard(
             .fillMaxWidth()
             .cardShadow(shape)
             .clip(shape)
-            .background(container ?: glassSurfaceColor())
-            .border(1.dp, glassBorderColor(), shape)
+            .background(container ?: elevatedCardColor())
+            .border(
+                1.dp,
+                if (MaterialTheme.colorScheme.background.luminance() < 0.5f) glassBorderColor()
+                else Color.Transparent,
+                shape
+            )
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
     ) {
         content()

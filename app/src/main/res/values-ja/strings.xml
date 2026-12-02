@@ -25,6 +25,7 @@
     <string name="nav_favorites">お気に入り</string>
 
     <string name="channel_title">ライブチャンネル</string>
+    <string name="channel_live_status">ライブ</string>
     <string name="channel_search_hint">チャンネル名またはグループを検索</string>
     <string name="channel_empty_title">プレイリストがありません</string>
     <string name="channel_empty_desc">M3U / M3U8 プレイリストを追加すると、ここにチャンネルが表示されます。本アプリにライブコンテンツは含まれません。</string>
