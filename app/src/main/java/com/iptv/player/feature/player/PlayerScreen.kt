@@ -66,6 +66,7 @@ import com.iptv.player.core.cast.DlnaCastManager
 import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -80,12 +81,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
 import com.iptv.player.core.designsystem.theme.DividerLight
 import com.iptv.player.core.designsystem.theme.TextTertiary
 import com.iptv.player.ui.components.iptvPageGradient
@@ -147,6 +150,15 @@ fun PlayerScreen(
 
     val context = LocalContext.current
     val activity = context as? Activity
+    val view = LocalView.current
+    // 播放页始终是深色底，状态栏 / 导航栏图标固定为白色
+    SideEffect {
+        activity?.let {
+            val controller = WindowCompat.getInsetsController(it.window, view)
+            controller.isAppearanceLightStatusBars = false
+            controller.isAppearanceLightNavigationBars = false
+        }
+    }
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
@@ -400,7 +412,7 @@ fun PlayerScreen(
             .aspectRatio(16f / 9f)
     }
 
-    Box(modifier = Modifier.fillMaxSize().iptvPageGradient()) {
+    Box(modifier = Modifier.fillMaxSize().background(PlayerBg)) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -780,14 +792,14 @@ private fun PlayerTopBar(
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                 contentDescription = stringResource(R.string.action_back),
-                tint = TextPrimary,
+                tint = PlayerTextPrimary,
                 modifier = Modifier.size(22.dp)
             )
         }
         Text(
             text = title,
             style = IptvText.cardTitle.copy(fontWeight = FontWeight.SemiBold),
-            color = TextPrimary,
+            color = PlayerTextPrimary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
@@ -803,7 +815,7 @@ private fun PlayerTopBar(
             Icon(
                 imageVector = Icons.Filled.Cast,
                 contentDescription = "投屏",
-                tint = TextPrimary,
+                tint = PlayerTextPrimary,
                 modifier = Modifier.size(22.dp)
             )
         }
@@ -817,7 +829,7 @@ private fun PlayerTopBar(
             Icon(
                 imageVector = Icons.Filled.PlaylistPlay,
                 contentDescription = stringResource(R.string.player_channel_list),
-                tint = TextPrimary,
+                tint = PlayerTextPrimary,
                 modifier = Modifier.size(22.dp)
             )
         }
@@ -848,7 +860,7 @@ private fun PortraitStageBar(
     }
 }
 
-/** 竖屏播放控制条：独立深色卡片，上一/播放暂停/下一 + 字幕/清晰度/音轨/锁定，间距充足 */
+/** 竖屏播放控制条：上一首/播放/下一首一行，字幕/清晰度/音轨/全屏一行，避免 7 个图标挤在一排 */
 @Composable
 private fun PortraitControlBar(
     state: PlayerUiState,
@@ -860,69 +872,137 @@ private fun PortraitControlBar(
     onAudio: () -> Unit,
     onFullscreen: () -> Unit
 ) {
-    Row(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp)
             .clip(RoundedCornerShape(IptvRadius.card))
-            .background(Color.White)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
+            .background(PlayerCard)
+            .padding(horizontal = 14.dp, vertical = 10.dp)
     ) {
-        PortraitIconAction(
-            icon = Icons.Filled.SkipPrevious,
-            description = stringResource(R.string.player_prev_channel),
-            onClick = onPrev
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(42.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color.White.copy(alpha = 0.06f))
+                    .clickable(onClick = onPrev),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.SkipPrevious,
+                    contentDescription = stringResource(R.string.player_prev_channel),
+                    tint = PlayerTextPrimary,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+            Spacer(modifier = Modifier.weight(1f))
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(PlayerAccent)
+                    .clickable(onClick = onPlayPause),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                    contentDescription = stringResource(R.string.player_play_pause),
+                    tint = Color.White,
+                    modifier = Modifier.size(25.dp)
+                )
+            }
+            Spacer(modifier = Modifier.weight(1f))
+            Box(
+                modifier = Modifier
+                    .size(42.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color.White.copy(alpha = 0.06f))
+                    .clickable(onClick = onNext),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.SkipNext,
+                    contentDescription = stringResource(R.string.player_next_channel),
+                    tint = PlayerTextPrimary,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(8.dp))
         Box(
             modifier = Modifier
-                .size(40.dp)
-                .clip(CircleShape)
-                .background(Brush.linearGradient(listOf(BrandBlueStart, BrandBlueDeep)))
-                .clickable(onClick = onPlayPause),
-            contentAlignment = Alignment.Center
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(Color.White.copy(alpha = 0.08f))
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                imageVector = if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                contentDescription = stringResource(R.string.player_play_pause),
-                tint = Color.White,
-                modifier = Modifier.size(22.dp)
+            PortraitFunction(
+                icon = Icons.Filled.Subtitles,
+                label = stringResource(R.string.player_subtitle_track),
+                onClick = onSubtitles,
+                enabled = state.subtitleTracks.isNotEmpty(),
+                modifier = Modifier.weight(1f)
+            )
+            PortraitFunction(
+                icon = Icons.Filled.HighQuality,
+                label = stringResource(R.string.player_quality),
+                onClick = onQuality,
+                enabled = state.videoTracks.size > 1,
+                modifier = Modifier.weight(1f)
+            )
+            PortraitFunction(
+                icon = Icons.Filled.SurroundSound,
+                label = stringResource(R.string.player_audio_track),
+                onClick = onAudio,
+                enabled = state.audioTracks.size > 1,
+                modifier = Modifier.weight(1f)
+            )
+            PortraitFunction(
+                icon = Icons.Filled.Fullscreen,
+                label = stringResource(R.string.player_fullscreen),
+                onClick = onFullscreen,
+                modifier = Modifier.weight(1f)
             )
         }
-        PortraitIconAction(
-            icon = Icons.Filled.SkipNext,
-            description = stringResource(R.string.player_next_channel),
-            onClick = onNext
+    }
+}
+
+@Composable
+private fun PortraitFunction(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            tint = if (enabled) PlayerAccent else PlayerTextSecondary.copy(alpha = 0.35f),
+            modifier = Modifier.size(20.dp)
         )
-        Box(
-            modifier = Modifier
-                .size(1.dp)
-                .height(22.dp)
-                .background(DividerLight)
-        )
-        PortraitIconAction(
-            icon = Icons.Filled.Subtitles,
-            description = stringResource(R.string.player_subtitle_track),
-            onClick = onSubtitles,
-            enabled = state.subtitleTracks.isNotEmpty()
-        )
-        PortraitIconAction(
-            icon = Icons.Filled.HighQuality,
-            description = stringResource(R.string.player_quality),
-            onClick = onQuality,
-            enabled = state.videoTracks.size > 1
-        )
-        PortraitIconAction(
-            icon = Icons.Filled.SurroundSound,
-            description = stringResource(R.string.player_audio_track),
-            onClick = onAudio,
-            enabled = state.audioTracks.size > 1
-        )
-        PortraitIconAction(
-            icon = Icons.Filled.Fullscreen,
-            description = stringResource(R.string.player_fullscreen),
-            onClick = onFullscreen
+        Spacer(modifier = Modifier.height(3.dp))
+        Text(
+            text = label,
+            style = IptvText.badge,
+            color = if (enabled) PlayerTextSecondary else PlayerTextSecondary.copy(alpha = 0.35f),
+            maxLines = 1
         )
     }
 }
@@ -944,7 +1024,7 @@ private fun PortraitIconAction(
         Icon(
             imageVector = icon,
             contentDescription = description,
-            tint = if (enabled) BrandBlue else BrandBlue.copy(alpha = 0.32f),
+            tint = if (enabled) PlayerAccent else PlayerTextSecondary.copy(alpha = 0.35f),
             modifier = Modifier.size(21.dp)
         )
     }
@@ -1198,7 +1278,7 @@ private fun ChannelInfoRow(
             .fillMaxWidth()
             .padding(horizontal = 12.dp)
             .clip(RoundedCornerShape(IptvRadius.card))
-            .background(Color.White)
+            .background(PlayerCard)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -1208,7 +1288,7 @@ private fun ChannelInfoRow(
                 Text(
                     text = state.channel?.name ?: stringResource(R.string.player_no_channel),
                     style = IptvText.cardTitle,
-                    color = TextPrimary,
+                    color = PlayerTextPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -1217,7 +1297,7 @@ private fun ChannelInfoRow(
                     text = state.epgNow?.title?.takeIf { it.isNotBlank() }
                         ?: stringResource(R.string.player_epg_empty_desc),
                     style = IptvText.caption,
-                    color = TextTertiary,
+                    color = PlayerTextSecondary,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
@@ -1232,7 +1312,7 @@ private fun ChannelInfoRow(
                     Text(
                         text = line,
                         style = IptvText.caption,
-                        color = TextSecondary,
+                        color = PlayerTextSecondary,
                         softWrap = true
                     )
                 }
@@ -1309,7 +1389,7 @@ private fun EpgListPanel(
                 .padding(horizontal = 12.dp)
                 .weight(1f)
                 .clip(RoundedCornerShape(IptvRadius.card))
-                .background(Color.White)
+                .background(PlayerCard)
                 .padding(horizontal = 14.dp, vertical = 12.dp)
         ) {
             Row(
@@ -1321,7 +1401,7 @@ private fun EpgListPanel(
                 Text(
                     text = stringResource(R.string.player_epg_title),
                     style = IptvText.sectionTitle,
-                    color = TextPrimary,
+                    color = PlayerTextPrimary,
                     modifier = Modifier.weight(1f)
                 )
                 Spacer(modifier = Modifier.weight(1f))
@@ -1337,21 +1417,21 @@ private fun EpgListPanel(
                     Icon(
                         imageVector = Icons.Outlined.MenuBook,
                         contentDescription = null,
-                        tint = TextTertiary,
+                        tint = PlayerTextSecondary,
                         modifier = Modifier.size(34.dp)
                     )
                     Spacer(modifier = Modifier.height(10.dp))
                     Text(
                         text = stringResource(R.string.player_epg_empty_desc),
                         style = IptvText.caption,
-                        color = TextTertiary
+                        color = PlayerTextSecondary
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                     Box(
                         modifier = Modifier
                             .height(38.dp)
                             .clip(RoundedCornerShape(IptvRadius.chip))
-                            .background(BrandBlueSoft)
+                            .background(PlayerAccent.copy(alpha = 0.18f))
                             .clickable(onClick = onOpenConfig),
                         contentAlignment = Alignment.Center
                     ) {
@@ -1362,7 +1442,7 @@ private fun EpgListPanel(
                             Text(
                                 text = stringResource(R.string.player_go_config),
                                 style = IptvText.chip,
-                                color = BrandBlue
+                                color = PlayerAccent
                             )
                         }
                     }
@@ -1396,14 +1476,14 @@ private fun EpgListRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .background(if (isCurrent) BrandBlueSoft else Color.Transparent)
+            .background(if (isCurrent) Color.White.copy(alpha = 0.08f) else Color.Transparent)
             .padding(horizontal = 8.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             text = TimeFormat.shortDateTime(program.startTime).substringAfter(' '),
             style = IptvText.badge,
-            color = TextTertiary.copy(alpha = alpha),
+            color = PlayerTextSecondary.copy(alpha = alpha),
             modifier = Modifier.width(52.dp)
         )
         Spacer(modifier = Modifier.width(10.dp))
@@ -1412,7 +1492,7 @@ private fun EpgListRow(
                 text = program.title,
                 style = IptvText.chip.copy(fontSize = 13.sp),
                 fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
-                color = if (isCurrent) TextPrimary else TextPrimary.copy(alpha = alpha),
+                color = if (isCurrent) PlayerTextPrimary else PlayerTextPrimary.copy(alpha = alpha),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -1421,7 +1501,7 @@ private fun EpgListRow(
             Text(
                 text = stringResource(R.string.player_epg_now),
                 style = IptvText.badge,
-                color = BrandBlue
+                color = PlayerAccent
             )
         }
     }
