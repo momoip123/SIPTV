@@ -267,6 +267,8 @@ class AddSourceViewModel(private val container: AppContainer) : ViewModel() {
             _uiState.update { it.copy(isSaving = false) }
             when (result) {
                 is ImportResult.Success -> {
+                    // 新导入的源直接设为当前源，回到频道页即可看到它
+                    container.settings.setSelectedSourceId(result.sourceId)
                     _uiState.update { it.copy(savedCount = result.channelCount) }
                     emit(AddSourceEvent.Saved(state.name.trim(), result.channelCount))
                 }

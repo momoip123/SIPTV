@@ -364,8 +364,7 @@ fun PlayerScreen(
                     onNext = viewModel::playNext,
                     onSubtitles = { showSubtitleSheet = true },
                     onQuality = { showQualitySheet = true },
-                    onAudio = { showAudioSheet = true },
-                    onInfo = { showInfoSheet = true }
+                    onAudio = { showAudioSheet = true }
                 )
                 Spacer(modifier = Modifier.height(10.dp))
                 ChannelInfoRow(state = state)
@@ -591,8 +590,7 @@ private fun PortraitControlBar(
     onNext: () -> Unit,
     onSubtitles: () -> Unit,
     onQuality: () -> Unit,
-    onAudio: () -> Unit,
-    onInfo: () -> Unit
+    onAudio: () -> Unit
 ) {
     Row(
         modifier = Modifier
@@ -652,11 +650,6 @@ private fun PortraitControlBar(
             description = stringResource(R.string.player_audio_track),
             onClick = onAudio,
             enabled = state.audioTracks.size > 1
-        )
-        PortraitIconAction(
-            icon = Icons.Outlined.ErrorOutline,
-            description = stringResource(R.string.player_info),
-            onClick = onInfo
         )
     }
 }
@@ -975,6 +968,16 @@ private fun ChannelInfoRow(
     }
 }
 
+/** 声道数转成人能直接看懂的描述：2 → 立体声，6 → 5.1 环绕声 */
+private fun audioChannelLabel(channels: Int): String = when (channels) {
+    1 -> "单声道"
+    2 -> "立体声"
+    3 -> "2.1 环绕声"
+    6 -> "5.1 环绕声"
+    8 -> "7.1 环绕声"
+    else -> "$channels 声道"
+}
+
 /** 播放页信息卡里的真实流信息：分辨率/帧率/码率 一行，声道/编码 一行 */
 private fun videoInfoLines(info: VideoInfo?, buffering: Boolean): List<String> {
     if (info == null) return if (buffering) listOf("正在检测流信息…") else emptyList()
@@ -996,7 +999,7 @@ private fun videoInfoLines(info: VideoInfo?, buffering: Boolean): List<String> {
         StreamProbe.friendlyCodec(info.audioCodecs)
     ).distinct().joinToString(" / ")
     val second = buildList {
-        info.audioChannels?.takeIf { it > 0 }?.let { add("声道 $it") }
+        info.audioChannels?.takeIf { it > 0 }?.let { add("声道 ${audioChannelLabel(it)}") }
         if (codecs.isNotBlank()) add("编码 $codecs")
     }
     return listOfNotNull(
@@ -1042,13 +1045,7 @@ private fun EpgListPanel(
                     color = TextPrimary,
                     modifier = Modifier.weight(1f)
                 )
-                if (state.epgPrograms.isNotEmpty()) {
-                    Text(
-                        text = stringResource(R.string.action_more),
-                        style = IptvText.badge,
-                        color = TextTertiary
-                    )
-                }
+                Spacer(modifier = Modifier.weight(1f))
             }
 
             if (state.epgPrograms.isEmpty()) {

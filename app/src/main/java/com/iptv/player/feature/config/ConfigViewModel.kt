@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -128,7 +129,12 @@ class ConfigViewModel(
     }
 
     fun setDefaultSource(source: LiveSource) {
-        viewModelScope.launch { sourceRepository.setDefault(source.id) }
+        viewModelScope.launch {
+            // 默认源 = 当前正在使用的源：同时更新数据层的默认标记和「当前选中源」，
+            // 否则频道页会继续按旧的 selectedSourceId 过滤，看起来像切换无效。
+            sourceRepository.setDefault(source.id)
+            settings.setSelectedSourceId(source.id)
+        }
     }
 
     fun setSourceEnabled(source: LiveSource, enabled: Boolean) {
@@ -137,6 +143,9 @@ class ConfigViewModel(
 
     fun deleteSource(source: LiveSource) {
         viewModelScope.launch {
+            if (settings.selectedSourceId.first() == source.id) {
+                settings.setSelectedSourceId(null)
+            }
             sourceRepository.delete(source.id)
             _events.emit(ConfigEvent.SourceDeleted(source.name))
         }
