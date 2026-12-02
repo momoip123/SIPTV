@@ -548,7 +548,8 @@ private fun ConfigSectionItem(
         Text(
             text = label,
             style = IptvText.body15.copy(fontWeight = FontWeight.SemiBold),
-            color = if (selected) TextPrimary else TextSecondary,
+            // 选中项文字用品牌蓝，未选中保持深色，切换后颜色跟随选中状态
+            color = if (selected) BrandBlue else TextPrimary,
             maxLines = 1
         )
     }
