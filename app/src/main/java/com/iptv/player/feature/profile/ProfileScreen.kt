@@ -563,12 +563,14 @@ private fun MenuRow(
         onClick = if (enabled) onClick else null
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            modifier = Modifier
+                .height(76.dp)
+                .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier
-                    .size(42.dp)
+                    .size(44.dp)
                     .clip(RoundedCornerShape(14.dp))
                     .background(
                         if (enabled) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)

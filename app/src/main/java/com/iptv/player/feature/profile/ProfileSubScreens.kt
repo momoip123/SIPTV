@@ -42,7 +42,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.iptv.player.R
 import com.iptv.player.core.designsystem.theme.IptvSpacing
-import com.iptv.player.core.designsystem.theme.LiveGreen
 import com.iptv.player.core.designsystem.theme.IptvText
 import com.iptv.player.core.designsystem.theme.TextPrimary
 import com.iptv.player.core.designsystem.theme.TextTertiary
@@ -112,13 +111,13 @@ private fun FavoriteRow(item: FavoriteItem, onClick: () -> Unit, onRemove: () ->
     val channel = item.channel ?: return
     IptvCard(onClick = onClick) {
         Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            modifier = Modifier.height(76.dp).padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             ChannelLogo(
                 logoUrl = channel.logoUrl,
                 name = channel.name,
-                size = 54.dp,
+                size = 52.dp,
                 withPlate = true
             )
             Spacer(modifier = Modifier.width(14.dp))
@@ -131,34 +130,13 @@ private fun FavoriteRow(item: FavoriteItem, onClick: () -> Unit, onRemove: () ->
                     overflow = TextOverflow.Ellipsis
                 )
                 Spacer(modifier = Modifier.height(6.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(6.dp)
-                            .clip(CircleShape)
-                            .background(LiveGreen)
-                    )
-                    Spacer(modifier = Modifier.width(5.dp))
-                    Text(
-                        text = stringResource(R.string.channel_live_status),
-                        style = IptvText.badge.copy(fontWeight = FontWeight.SemiBold),
-                        color = LiveGreen
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = "·",
-                        style = IptvText.caption,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = channel.groupName ?: channel.sourceName,
-                        style = IptvText.caption,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+                Text(
+                    text = channel.groupName ?: channel.sourceName,
+                    style = IptvText.caption,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
             Spacer(modifier = Modifier.width(10.dp))
             Box(
@@ -242,13 +220,13 @@ fun HistoryScreen(
 private fun HistoryRow(record: PlaybackRecord, lastWatchedLabel: String, onClick: () -> Unit) {
     IptvCard(onClick = onClick) {
         Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            modifier = Modifier.height(76.dp).padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             ChannelLogo(
                 logoUrl = record.channelLogo,
                 name = record.channelName,
-                size = 54.dp,
+                size = 52.dp,
                 withPlate = true
             )
             Spacer(modifier = Modifier.width(14.dp))
@@ -261,34 +239,13 @@ private fun HistoryRow(record: PlaybackRecord, lastWatchedLabel: String, onClick
                     overflow = TextOverflow.Ellipsis
                 )
                 Spacer(modifier = Modifier.height(6.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(6.dp)
-                            .clip(CircleShape)
-                            .background(LiveGreen)
-                    )
-                    Spacer(modifier = Modifier.width(5.dp))
-                    Text(
-                        text = stringResource(R.string.channel_live_status),
-                        style = IptvText.badge.copy(fontWeight = FontWeight.SemiBold),
-                        color = LiveGreen
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = "·",
-                        style = IptvText.caption,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = lastWatchedLabel,
-                        style = IptvText.caption,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+                Text(
+                    text = lastWatchedLabel,
+                    style = IptvText.caption,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
             Spacer(modifier = Modifier.width(10.dp))
             Box(

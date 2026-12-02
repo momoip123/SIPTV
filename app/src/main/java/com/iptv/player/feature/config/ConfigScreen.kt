@@ -529,7 +529,7 @@ private fun ConfigSectionRow(
     onSelect: (ConfigSection) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val shape = RoundedCornerShape(18.dp)
+    val shape = RoundedCornerShape(16.dp)
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -565,7 +565,7 @@ private fun ConfigSectionItem(
     Box(
         modifier = modifier
             .height(38.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(12.dp))
             .background(
                 if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
                 else Color.Transparent
@@ -574,7 +574,7 @@ private fun ConfigSectionItem(
                 width = if (selected) 1.dp else 0.dp,
                 color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.24f)
                 else Color.Transparent,
-                shape = RoundedCornerShape(14.dp)
+                shape = RoundedCornerShape(12.dp)
             )
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
@@ -803,93 +803,82 @@ private fun SourceSection(
                         onClick = null,
                         shape = shape
                     ) {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            SourceTypeTile(type = source.type)
-                            Spacer(modifier = Modifier.width(14.dp))
-                            Column(modifier = Modifier.weight(1f)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(76.dp)
+                            .padding(horizontal = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        SourceTypeTile(type = source.type)
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = source.name,
+                                style = IptvText.cardTitle.copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                if (busySourceId == source.id) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(12.dp),
+                                        strokeWidth = 1.5.dp,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                    Spacer(modifier = Modifier.width(5.dp))
+                                } else if (source.type == com.iptv.player.domain.model.SourceType.URL) {
+                                    LatencyTag(latency = latency[source.id])
+                                    Spacer(modifier = Modifier.width(5.dp))
+                                }
                                 Text(
-                                    text = source.name,
-                                    style = IptvText.cardTitle.copy(
-                                        fontSize = 17.sp,
-                                        fontWeight = FontWeight.Bold
-                                    ),
-                                    color = MaterialTheme.colorScheme.onSurface,
+                                    text = sourceTypeLabel(source.type),
+                                    style = IptvText.badge.copy(fontWeight = FontWeight.SemiBold),
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                Spacer(modifier = Modifier.width(5.dp))
+                                Text(
+                                    text = "·",
+                                    style = IptvText.caption,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+                                )
+                                Spacer(modifier = Modifier.width(5.dp))
+                                Text(
+                                    text = stringResource(R.string.config_source_channels, source.channelCount) +
+                                        " · " + stringResource(
+                                            R.string.config_source_updated,
+                                            TimeFormat.shortDateTime(source.updatedAt)
+                                        ),
+                                    style = IptvText.caption,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
-                                Spacer(modifier = Modifier.height(6.dp))
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        text = sourceTypeLabel(source.type),
-                                        style = IptvText.badge.copy(fontWeight = FontWeight.SemiBold),
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(
-                                        text = "·",
-                                        style = IptvText.caption,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(
-                                        text = stringResource(R.string.config_source_channels, source.channelCount) +
-                                            " · " + stringResource(
-                                                R.string.config_source_updated,
-                                                TimeFormat.shortDateTime(source.updatedAt)
-                                            ),
-                                        style = IptvText.caption,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
                             }
-                            Spacer(modifier = Modifier.width(10.dp))
-                            ActiveCheckButton(
-                                active = source.isDefault,
-                                contentDescription = stringResource(R.string.config_source_set_default),
-                                onClick = { onSetDefault(source) }
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        if (source.type == com.iptv.player.domain.model.SourceType.URL) {
+                            CompactIconAction(
+                                icon = Icons.Filled.Refresh,
+                                contentDescription = stringResource(R.string.config_source_refresh),
+                                tint = MaterialTheme.colorScheme.primary,
+                                onClick = { onRefresh(source) }
                             )
                         }
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (busySourceId == source.id) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(18.dp),
-                                    strokeWidth = 2.dp,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                            } else if (source.type == com.iptv.player.domain.model.SourceType.URL) {
-                                LatencyTag(latency = latency[source.id])
-                            }
-                            Spacer(modifier = Modifier.weight(1f))
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                if (source.type == com.iptv.player.domain.model.SourceType.URL) {
-                                    CompactIconAction(
-                                        icon = Icons.Filled.Refresh,
-                                        contentDescription = stringResource(R.string.config_source_refresh),
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        onClick = { onRefresh(source) }
-                                    )
-                                }
-                                CompactIconAction(
-                                    icon = Icons.Filled.Edit,
-                                    contentDescription = stringResource(R.string.config_edit_title),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    onClick = { onEdit(source) }
-                                )
-                                CompactIconAction(
-                                    icon = Icons.Filled.Delete,
-                                    contentDescription = stringResource(R.string.action_delete),
-                                    tint = ErrorRed,
-                                    onClick = { onDelete(source) }
-                                )
-                            }
-                        }
+                        CompactIconAction(
+                            icon = Icons.Filled.Delete,
+                            contentDescription = stringResource(R.string.action_delete),
+                            tint = ErrorRed,
+                            onClick = { onDelete(source) }
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        ActiveCheckButton(
+                            active = source.isDefault,
+                            contentDescription = stringResource(R.string.config_source_set_default),
+                            onClick = { onSetDefault(source) }
+                        )
                     }
                 }
                 }
@@ -961,7 +950,7 @@ private fun ActiveCheckButton(
 ) {
     Box(
         modifier = Modifier
-            .size(38.dp)
+            .size(34.dp)
             .clip(CircleShape)
             .background(
                 if (active) MaterialTheme.colorScheme.primary
@@ -981,7 +970,7 @@ private fun ActiveCheckButton(
             imageVector = Icons.Filled.Check,
             contentDescription = null,
             tint = if (active) Color.White else MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(18.dp)
+            modifier = Modifier.size(16.dp)
         )
     }
 }
@@ -1007,8 +996,8 @@ private fun SourceTypeTile(type: com.iptv.player.domain.model.SourceType) {
 private fun TypeTile(label: String) {
     Box(
         modifier = Modifier
-            .size(50.dp)
-            .clip(RoundedCornerShape(18.dp))
+            .size(44.dp)
+            .clip(RoundedCornerShape(14.dp))
             .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
         contentAlignment = Alignment.Center
     ) {
@@ -1098,85 +1087,82 @@ private fun EpgSection(
                     shape = RoundedCornerShape(IptvRadius.card),
                     onClick = { onEdit(source) }
                 ) {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            TypeTile(label = "EPG")
-                            Spacer(modifier = Modifier.width(14.dp))
-                            Column(modifier = Modifier.weight(1f)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(76.dp)
+                            .padding(horizontal = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        TypeTile(label = "EPG")
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = source.name,
+                                style = IptvText.cardTitle.copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                if (busyEpgId == source.id) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(12.dp),
+                                        strokeWidth = 1.5.dp,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                    Spacer(modifier = Modifier.width(5.dp))
+                                } else {
+                                    LatencyTag(latency = latency[source.id])
+                                    Spacer(modifier = Modifier.width(5.dp))
+                                }
                                 Text(
-                                    text = source.name,
-                                    style = IptvText.cardTitle.copy(
-                                        fontSize = 17.sp,
-                                        fontWeight = FontWeight.Bold
-                                    ),
-                                    color = MaterialTheme.colorScheme.onSurface,
+                                    text = "节目单",
+                                    style = IptvText.badge.copy(fontWeight = FontWeight.SemiBold),
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                Spacer(modifier = Modifier.width(5.dp))
+                                Text(
+                                    text = "·",
+                                    style = IptvText.caption,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+                                )
+                                Spacer(modifier = Modifier.width(5.dp))
+                                Text(
+                                    text = stringResource(R.string.config_epg_programs, source.programCount) +
+                                        " · " + stringResource(
+                                            R.string.config_epg_updated,
+                                            TimeFormat.shortDateTime(source.updatedAt)
+                                        ),
+                                    style = IptvText.caption,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
-                                Spacer(modifier = Modifier.height(6.dp))
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        text = "节目单",
-                                        style = IptvText.badge.copy(fontWeight = FontWeight.SemiBold),
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(
-                                        text = "·",
-                                        style = IptvText.caption,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(
-                                        text = stringResource(R.string.config_epg_programs, source.programCount) +
-                                            " · " + stringResource(
-                                                R.string.config_epg_updated,
-                                                TimeFormat.shortDateTime(source.updatedAt)
-                                            ),
-                                        style = IptvText.caption,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
                             }
-                            Spacer(modifier = Modifier.width(10.dp))
-                            ActiveCheckButton(
-                                active = source.isDefault,
-                                contentDescription = stringResource(R.string.config_epg_set_default),
-                                onClick = { onSetDefault(source) }
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        if (busyEpgId != source.id) {
+                            CompactIconAction(
+                                icon = Icons.Filled.Refresh,
+                                contentDescription = stringResource(R.string.config_epg_update),
+                                tint = MaterialTheme.colorScheme.primary,
+                                onClick = { onRefresh(source) }
                             )
                         }
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            LatencyTag(latency = latency[source.id])
-                            Spacer(modifier = Modifier.weight(1f))
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                if (busyEpgId == source.id) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(18.dp),
-                                        strokeWidth = 2.dp,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                } else {
-                                    CompactIconAction(
-                                        icon = Icons.Filled.Refresh,
-                                        contentDescription = stringResource(R.string.config_epg_update),
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        onClick = { onRefresh(source) }
-                                    )
-                                }
-                                CompactIconAction(
-                                    icon = Icons.Filled.Delete,
-                                    contentDescription = stringResource(R.string.action_delete),
-                                    tint = ErrorRed,
-                                    onClick = { onDelete(source) }
-                                )
-                            }
-                        }
+                        CompactIconAction(
+                            icon = Icons.Filled.Delete,
+                            contentDescription = stringResource(R.string.action_delete),
+                            tint = ErrorRed,
+                            onClick = { onDelete(source) }
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        ActiveCheckButton(
+                            active = source.isDefault,
+                            contentDescription = stringResource(R.string.config_epg_set_default),
+                            onClick = { onSetDefault(source) }
+                        )
                     }
                 }
             }

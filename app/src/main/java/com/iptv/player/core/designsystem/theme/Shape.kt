@@ -5,8 +5,8 @@ import androidx.compose.material3.Shapes
 import androidx.compose.ui.unit.dp
 
 /**
- * 圆角规范：卡片 18dp、按钮 14dp、输入框 14dp、分类 Chip 999dp。
- * 不再把所有元素都做成胶囊。
+ * 圆角规范：卡片 16dp、按钮 16dp、输入框 14dp、分类 Chip 999dp。
+ * 卡片更矮后同步收紧圆角，避免显得笨重。
  */
 object IptvRadius {
     val xs = 8.dp
@@ -18,10 +18,10 @@ object IptvRadius {
 
     /** 标签 / 分类项 */
     val chip = 100.dp
-    /** 列表卡片：毛玻璃卡片用更大的圆角 */
-    val card = 24.dp
+    /** 列表卡片：统一 16dp，配合 76dp 紧凑卡高 */
+    val card = 16.dp
     /** 源卡 / 输入框 */
-    val cardTight = 18.dp
+    val cardTight = 14.dp
     /** 主按钮 */
     val button = 16.dp
     /** 个人中心头部 */

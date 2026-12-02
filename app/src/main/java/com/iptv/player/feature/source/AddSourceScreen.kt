@@ -399,7 +399,7 @@ private fun ImportTabRow(
     onSelect: (ImportTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val shape = RoundedCornerShape(20.dp)
+    val shape = RoundedCornerShape(16.dp)
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -441,7 +441,7 @@ private fun ImportTabItem(
     Box(
         modifier = modifier
             .height(38.dp)
-            .clip(RoundedCornerShape(15.dp))
+            .clip(RoundedCornerShape(12.dp))
             .background(
                 if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
                 else Color.Transparent
@@ -450,7 +450,7 @@ private fun ImportTabItem(
                 width = if (selected) 1.dp else 0.dp,
                 color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.24f)
                 else Color.Transparent,
-                shape = RoundedCornerShape(15.dp)
+                shape = RoundedCornerShape(12.dp)
             )
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center

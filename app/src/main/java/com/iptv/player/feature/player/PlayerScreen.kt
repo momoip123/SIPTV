@@ -114,7 +114,6 @@ import com.iptv.player.core.designsystem.theme.BrandBlueStart
 import com.iptv.player.core.designsystem.theme.IptvSpacing
 import com.iptv.player.core.designsystem.theme.IptvText
 import com.iptv.player.core.designsystem.theme.PlayerAccent
-import com.iptv.player.core.designsystem.theme.PlayerBg
 import com.iptv.player.core.designsystem.theme.PlayerCard
 import com.iptv.player.core.designsystem.theme.PlayerStageEnd
 import com.iptv.player.core.designsystem.theme.PlayerStageStart
@@ -152,16 +151,16 @@ fun PlayerScreen(
     val context = LocalContext.current
     val activity = context as? Activity
     val view = LocalView.current
-    // 播放页始终是深色底，状态栏 / 导航栏图标固定为白色
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    // 竖屏页面为淡紫底，状态栏图标用深色；横屏沉浸式沿用视频深色
     SideEffect {
         activity?.let {
             val controller = WindowCompat.getInsetsController(it.window, view)
-            controller.isAppearanceLightStatusBars = false
-            controller.isAppearanceLightNavigationBars = false
+            controller.isAppearanceLightStatusBars = !isLandscape
+            controller.isAppearanceLightNavigationBars = !isLandscape
         }
     }
-    val configuration = LocalConfiguration.current
-    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     val hdrTypes = remember(context) { displayHdrTypes(context) }
 
@@ -413,7 +412,7 @@ fun PlayerScreen(
             .aspectRatio(16f / 9f)
     }
 
-    Box(modifier = Modifier.fillMaxSize().background(PlayerBg)) {
+    Box(modifier = Modifier.fillMaxSize().iptvPageGradient()) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -793,14 +792,14 @@ private fun PlayerTopBar(
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                 contentDescription = stringResource(R.string.action_back),
-                tint = PlayerTextPrimary,
+                tint = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.size(22.dp)
             )
         }
         Text(
             text = title,
             style = IptvText.cardTitle.copy(fontWeight = FontWeight.SemiBold),
-            color = PlayerTextPrimary,
+            color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
@@ -816,7 +815,7 @@ private fun PlayerTopBar(
             Icon(
                 imageVector = Icons.Filled.Cast,
                 contentDescription = "投屏",
-                tint = PlayerTextPrimary,
+                tint = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.size(22.dp)
             )
         }
@@ -830,7 +829,7 @@ private fun PlayerTopBar(
             Icon(
                 imageVector = Icons.Filled.PlaylistPlay,
                 contentDescription = stringResource(R.string.player_channel_list),
-                tint = PlayerTextPrimary,
+                tint = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.size(22.dp)
             )
         }

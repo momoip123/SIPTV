@@ -63,7 +63,6 @@ import coil.compose.AsyncImage
 import com.iptv.player.R
 import com.iptv.player.core.designsystem.theme.BrandBlueDeep
 import com.iptv.player.core.designsystem.theme.BrandBlueStart
-import com.iptv.player.core.designsystem.theme.LiveGreen
 import com.iptv.player.core.designsystem.theme.IptvRadius
 import com.iptv.player.core.designsystem.theme.IptvSpacing
 import com.iptv.player.core.designsystem.theme.IptvText
@@ -108,14 +107,6 @@ fun ChannelScreen(
                 channelCount = state.channels.size,
                 onAddSource = onAddSource
             )
-
-            if (state.sources.size > 1) {
-                SourceRow(
-                    sources = state.sources,
-                    selectedId = state.selectedSource?.id,
-                    onSelect = { sourceId -> viewModel.onSourceSelect(sourceId) }
-                )
-            }
 
             if (!state.hasSources && !state.isLoading) {
                 EmptyState(
@@ -265,52 +256,6 @@ private fun ChannelHero(
     }
 }
 
-/** 多直播源切换：横向小标签，避免把源选择藏进配置页 */
-@Composable
-private fun SourceRow(
-    sources: List<com.iptv.player.domain.model.LiveSource>,
-    selectedId: Long?,
-    onSelect: (Long) -> Unit
-) {
-    LazyRow(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(bottom = 10.dp),
-        contentPadding = PaddingValues(horizontal = IptvSpacing.screenHorizontal),
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        items(sources, key = { it.id }) { source ->
-            val selected = source.id == selectedId
-            Box(
-                modifier = Modifier
-                    .height(30.dp)
-                    .clip(RoundedCornerShape(IptvRadius.chip))
-                    .background(
-                        if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
-                        else glassSurfaceColor()
-                    )
-                    .border(
-                        width = 1.dp,
-                        color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
-                        else glassBorderColor(),
-                        shape = RoundedCornerShape(IptvRadius.chip)
-                    )
-                    .clickable { onSelect(source.id) }
-                    .padding(horizontal = 12.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = source.name,
-                    style = IptvText.badge,
-                    color = if (selected) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1
-                )
-            }
-        }
-    }
-}
-
 /** 分组标签：横向滚动，选中为主色浅底 + 主色文字。 */
 @Composable
 private fun GroupRow(
@@ -394,13 +339,13 @@ private fun ChannelRow(
     val context = androidx.compose.ui.platform.LocalContext.current
     IptvCard(onClick = onClick) {
         Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            modifier = Modifier.height(76.dp).padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             ChannelLogo(
                 logoUrl = localLogoUrl ?: channel.logoUrl,
                 name = channel.name,
-                size = 54.dp,
+                size = 52.dp,
                 withPlate = true
             )
             Spacer(modifier = Modifier.width(14.dp))
@@ -422,34 +367,13 @@ private fun ChannelRow(
                     !channel.groupName.isNullOrBlank() -> channel.groupName
                     else -> channel.sourceName
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(6.dp)
-                            .clip(CircleShape)
-                            .background(LiveGreen)
-                    )
-                    Spacer(modifier = Modifier.width(5.dp))
-                    Text(
-                        text = stringResource(R.string.channel_live_status),
-                        style = IptvText.badge.copy(fontWeight = FontWeight.SemiBold),
-                        color = LiveGreen
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = "·",
-                        style = IptvText.caption,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = subtitle.orEmpty(),
-                        style = IptvText.caption,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+                Text(
+                    text = subtitle.orEmpty(),
+                    style = IptvText.caption,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
             Spacer(modifier = Modifier.width(10.dp))
             Box(
