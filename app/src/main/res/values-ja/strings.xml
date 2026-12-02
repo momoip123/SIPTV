@@ -310,4 +310,6 @@
     <string name="cast_warning_title">キャストの注意</string>
     <string name="cast_continue">それでもキャスト</string>
     <string name="cast_retry">再検索</string>
+    <string name="config_test_latency">速度テスト</string>
+    <string name="config_latency_timeout">タイムアウト</string>
 </resources>

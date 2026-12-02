@@ -310,4 +310,6 @@
     <string name="cast_warning_title">Aviso de transmisión</string>
     <string name="cast_continue">Transmitir igualmente</string>
     <string name="cast_retry">Buscar de nuevo</string>
+    <string name="config_test_latency">Probar</string>
+    <string name="config_latency_timeout">Tiempo agotado</string>
 </resources>

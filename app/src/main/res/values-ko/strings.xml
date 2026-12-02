@@ -310,4 +310,6 @@
     <string name="cast_warning_title">전송 알림</string>
     <string name="cast_continue">그대로 전송</string>
     <string name="cast_retry">다시 검색</string>
+    <string name="config_test_latency">속도 테스트</string>
+    <string name="config_latency_timeout">시간 초과</string>
 </resources>

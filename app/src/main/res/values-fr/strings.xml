@@ -310,4 +310,6 @@
     <string name="cast_warning_title">Avis de diffusion</string>
     <string name="cast_continue">Diffuser quand même</string>
     <string name="cast_retry">Rechercher à nouveau</string>
+    <string name="config_test_latency">Tester</string>
+    <string name="config_latency_timeout">Délai dépassé</string>
 </resources>

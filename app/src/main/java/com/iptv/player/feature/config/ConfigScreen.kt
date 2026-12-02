@@ -38,7 +38,6 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.outlined.CloudDownload
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -78,6 +77,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlin.math.roundToInt
@@ -236,6 +236,9 @@ fun ConfigScreen(
                 ConfigSection.SOURCES -> SourceSection(
                     sources = state.sources,
                     busySourceId = state.busySourceId,
+                    latency = state.channelLatency,
+                    testingId = state.testingChannelId,
+                    onTestLatency = viewModel::testSourceLatency,
                     onAdd = { showAddMenu = true },
                     onRefresh = viewModel::refreshSource,
                     onSetDefault = viewModel::setDefaultSource,
@@ -246,6 +249,9 @@ fun ConfigScreen(
                 ConfigSection.EPG -> EpgSection(
                     sources = state.epgSources,
                     busyEpgId = state.busyEpgId,
+                    latency = state.epgLatency,
+                    testingId = state.testingEpgId,
+                    onTestLatency = viewModel::testEpgLatency,
                     onAdd = { showAddMenu = true },
                     onRefresh = viewModel::refreshEpg,
                     onSetDefault = viewModel::setDefaultEpg,
@@ -539,7 +545,7 @@ private fun ConfigSectionItem(
 ) {
     Box(
         modifier = modifier
-            .height(46.dp)
+            .height(36.dp)
             .clip(RoundedCornerShape(percent = 50))
             .background(if (selected) Color(0xFFEEF1F5) else SurfaceWhite)
             .then(
@@ -601,6 +607,9 @@ private fun SourceField(
 private fun SourceSection(
     sources: List<LiveSource>,
     busySourceId: Long?,
+    latency: Map<Long, LatencyState>,
+    testingId: Long?,
+    onTestLatency: (LiveSource) -> Unit,
     onAdd: () -> Unit,
     onRefresh: (LiveSource) -> Unit,
     onSetDefault: (LiveSource) -> Unit,
@@ -712,7 +721,15 @@ private fun SourceSection(
                                 modifier = Modifier.weight(1f)
                             )
                             Spacer(modifier = Modifier.width(10.dp))
-                            // 类型标签统一挪到卡片右上角
+                            // 右上角：网络源可直接测延迟，旁边跟类型标签
+                            if (source.type == com.iptv.player.domain.model.SourceType.URL) {
+                                LatencyChip(
+                                    latency = latency[source.id],
+                                    testing = testingId == source.id,
+                                    onClick = { onTestLatency(source) }
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                            }
                             InfoPill(
                                 text = when (source.type) {
                                     com.iptv.player.domain.model.SourceType.LOCAL_FILE -> "本地文件"
@@ -766,6 +783,49 @@ private fun SourceSection(
                 }
                 }
             }
+        }
+    }
+}
+
+/** 延迟测试胶囊：未测为「测速」，测中显示进度，成功显示毫秒，失败显示「超时」 */
+@Composable
+private fun LatencyChip(
+    latency: LatencyState?,
+    testing: Boolean,
+    onClick: () -> Unit
+) {
+    val text = when {
+        testing -> null
+        latency is LatencyState.Success -> "${latency.millis}ms"
+        latency is LatencyState.Timeout -> stringResource(R.string.config_latency_timeout)
+        else -> stringResource(R.string.config_test_latency)
+    }
+    val color = when (latency) {
+        is LatencyState.Timeout -> ErrorRed
+        is LatencyState.Success -> BrandBlue
+        else -> TextSecondary
+    }
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(percent = 50))
+            .background(Color(0xFFF3F6FB))
+            .clickable(enabled = !testing, onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 3.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (testing) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(11.dp),
+                strokeWidth = 1.5.dp,
+                color = BrandBlue
+            )
+        } else {
+            Text(
+                text = text ?: "",
+                style = IptvText.badge.copy(fontSize = 11.sp),
+                color = color,
+                maxLines = 1
+            )
         }
     }
 }
@@ -828,6 +888,9 @@ private fun CompactIconAction(
 private fun EpgSection(
     sources: List<EpgSource>,
     busyEpgId: Long?,
+    latency: Map<Long, LatencyState>,
+    testingId: Long?,
+    onTestLatency: (EpgSource) -> Unit,
     onAdd: () -> Unit,
     onRefresh: (EpgSource) -> Unit,
     onSetDefault: (EpgSource) -> Unit,
@@ -851,45 +914,52 @@ private fun EpgSection(
             sources.forEach { source ->
                 IptvCard(
                     modifier = Modifier.padding(bottom = 9.dp),
-                    shape = RoundedCornerShape(IptvRadius.cardTight)
+                    shape = RoundedCornerShape(IptvRadius.cardTight),
+                    onClick = { onEdit(source) }
                 ) {
-                    Row(
-                        modifier = Modifier.padding(start = 13.dp, end = 13.dp, top = 10.dp, bottom = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                    Column(
+                        modifier = Modifier.padding(start = 13.dp, end = 13.dp, top = 9.dp, bottom = 9.dp)
                     ) {
-                        EpgIconTile()
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    text = source.name,
-                                    style = IptvText.cardTitle.copy(fontWeight = FontWeight.ExtraBold),
-                                    color = TextPrimary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f, fill = false)
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                if (source.isDefault) {
-                                    InfoPill(
-                                        text = stringResource(R.string.config_source_default),
-                                        highlighted = true
-                                    )
-                                }
-                            }
-                            Spacer(modifier = Modifier.height(3.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                text = stringResource(R.string.config_epg_programs, source.programCount) +
-                                    " · " + stringResource(
-                                        R.string.config_epg_updated,
-                                        TimeFormat.shortDateTime(source.updatedAt)
-                                    ),
-                                style = IptvText.badge,
-                                color = TextTertiary,
-                                maxLines = 1
+                                text = source.name,
+                                style = IptvText.cardTitle.copy(fontWeight = FontWeight.ExtraBold),
+                                color = TextPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false)
                             )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(13.dp)) {
+                            Spacer(modifier = Modifier.width(8.dp))
+                            if (source.isDefault) {
+                                InfoPill(
+                                    text = stringResource(R.string.config_source_default),
+                                    highlighted = true
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(3.dp))
+                        Text(
+                            text = stringResource(R.string.config_epg_programs, source.programCount) +
+                                " · " + stringResource(
+                                    R.string.config_epg_updated,
+                                    TimeFormat.shortDateTime(source.updatedAt)
+                                ),
+                            style = IptvText.badge,
+                            color = TextTertiary,
+                            maxLines = 1
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            LatencyChip(
+                                latency = latency[source.id],
+                                testing = testingId == source.id,
+                                onClick = { onTestLatency(source) }
+                            )
+                            Spacer(modifier = Modifier.weight(1f))
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(13.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
                                 if (busyEpgId == source.id) {
                                     CircularProgressIndicator(
                                         modifier = Modifier.size(19.dp),
@@ -904,12 +974,6 @@ private fun EpgSection(
                                         onClick = { onRefresh(source) }
                                     )
                                 }
-                                CompactIconAction(
-                                    icon = Icons.Filled.Edit,
-                                    contentDescription = stringResource(R.string.action_edit),
-                                    tint = TextTertiary,
-                                    onClick = { onEdit(source) }
-                                )
                                 if (!source.isDefault) {
                                     CompactIconAction(
                                         icon = Icons.Outlined.StarBorder,
@@ -930,25 +994,6 @@ private fun EpgSection(
                 }
             }
         }
-    }
-}
-
-/** EPG 卡左侧 33dp 浅蓝图标底 */
-@Composable
-private fun EpgIconTile() {
-    Box(
-        modifier = Modifier
-            .size(33.dp)
-            .clip(RoundedCornerShape(IptvRadius.tile))
-            .background(BrandBlueSoft),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            imageVector = Icons.Outlined.CloudDownload,
-            contentDescription = null,
-            tint = BrandBlue,
-            modifier = Modifier.size(18.dp)
-        )
     }
 }
 

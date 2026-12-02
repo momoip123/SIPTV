@@ -310,4 +310,6 @@
     <string name="cast_warning_title">投射提醒</string>
     <string name="cast_continue">仍要投射</string>
     <string name="cast_retry">重新搜尋</string>
+    <string name="config_test_latency">測速</string>
+    <string name="config_latency_timeout">逾時</string>
 </resources>

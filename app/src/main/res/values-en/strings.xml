@@ -310,4 +310,6 @@
     <string name="cast_warning_title">Cast notice</string>
     <string name="cast_continue">Cast anyway</string>
     <string name="cast_retry">Search again</string>
+    <string name="config_test_latency">Test</string>
+    <string name="config_latency_timeout">Timeout</string>
 </resources>

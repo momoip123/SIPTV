@@ -21,7 +21,17 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import java.util.concurrent.TimeUnit
+
+sealed interface LatencyState {
+    data class Success(val millis: Long) : LatencyState
+    data object Timeout : LatencyState
+}
 
 data class ConfigUiState(
     val sources: List<LiveSource> = emptyList(),
@@ -29,7 +39,13 @@ data class ConfigUiState(
     val playerSettings: PlayerSettings = PlayerSettings(),
     val subtitleStyle: SubtitleStyle = SubtitleStyle(),
     val busySourceId: Long? = null,
-    val busyEpgId: Long? = null
+    val busyEpgId: Long? = null,
+    /** 频道源测速结果，key 为源 id */
+    val channelLatency: Map<Long, LatencyState> = emptyMap(),
+    /** 节目单源测速结果，key 为源 id */
+    val epgLatency: Map<Long, LatencyState> = emptyMap(),
+    val testingChannelId: Long? = null,
+    val testingEpgId: Long? = null
 )
 
 sealed interface ConfigEvent {
@@ -58,7 +74,9 @@ class ConfigViewModel(
 
     private data class BusyState(
         val sourceId: Long? = null,
-        val epgId: Long? = null
+        val epgId: Long? = null,
+        val testKey: String? = null,
+        val latency: Map<String, LatencyState> = emptyMap()
     )
 
     val uiState: StateFlow<ConfigUiState> = combine(
@@ -74,13 +92,76 @@ class ConfigViewModel(
             playerSettings = playerSettings,
             subtitleStyle = subtitleStyle,
             busySourceId = busyState.sourceId,
-            busyEpgId = busyState.epgId
+            busyEpgId = busyState.epgId,
+            channelLatency = busyState.latency
+                .filterKeys { it.startsWith("channel:") }
+                .mapKeys { it.key.removePrefix("channel:").toLong() },
+            epgLatency = busyState.latency
+                .filterKeys { it.startsWith("epg:") }
+                .mapKeys { it.key.removePrefix("epg:").toLong() },
+            testingChannelId = busyState.testKey?.takeIf { it.startsWith("channel:") }
+                ?.removePrefix("channel:")?.toLongOrNull(),
+            testingEpgId = busyState.testKey?.takeIf { it.startsWith("epg:") }
+                ?.removePrefix("epg:")?.toLongOrNull()
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = ConfigUiState()
     )
+
+    // ===== 测速 =====
+
+    private val latencyClient = OkHttpClient.Builder()
+        .connectTimeout(8, TimeUnit.SECONDS)
+        .readTimeout(8, TimeUnit.SECONDS)
+        .followRedirects(true)
+        .retryOnConnectionFailure(false)
+        .build()
+
+    /**
+     * 测链接延迟：先 HEAD，服务器不支持 HEAD 时退回带 Range 的 GET，
+     * 只统计到「收到响应头」为止的耗时，不下载正文。失败/超时统一记为 [LatencyState.Timeout]。
+     */
+    fun testLatency(key: String, url: String?) {
+        if (url.isNullOrBlank() || !url.startsWith("http", ignoreCase = true)) return
+        if (busy.value.testKey == key) return
+        viewModelScope.launch {
+            busy.value = busy.value.copy(testKey = key)
+            val state = withContext(Dispatchers.IO) { measure(url) }
+            busy.value = busy.value.copy(
+                testKey = null,
+                latency = busy.value.latency + (key to state)
+            )
+        }
+    }
+
+    private fun measure(url: String): LatencyState {
+        val start = System.currentTimeMillis()
+        return try {
+            var response = latencyClient.newCall(
+                Request.Builder().url(url).head().build()
+            ).execute()
+            if (response.code == 405 || response.code == 501 || response.code == 403) {
+                response.close()
+                response = latencyClient.newCall(
+                    Request.Builder().url(url).header("Range", "bytes=0-0").get().build()
+                ).execute()
+            }
+            val elapsed = System.currentTimeMillis() - start
+            val ok = response.isSuccessful || response.code in 300..399
+            response.close()
+            if (ok) LatencyState.Success(elapsed) else LatencyState.Timeout
+        } catch (_: Exception) {
+            LatencyState.Timeout
+        }
+    }
+
+    fun testSourceLatency(source: LiveSource) =
+        testLatency("channel:${source.id}", source.url)
+
+    fun testEpgLatency(source: EpgSource) =
+        testLatency("epg:${source.id}", source.url)
 
     // ===== 节目源 =====
 

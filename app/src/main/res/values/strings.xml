@@ -319,4 +319,6 @@
     <string name="cast_warning_title">投屏提醒</string>
     <string name="cast_continue">仍然投屏</string>
     <string name="cast_retry">重新搜索</string>
+    <string name="config_test_latency">测速</string>
+    <string name="config_latency_timeout">超时</string>
 </resources>

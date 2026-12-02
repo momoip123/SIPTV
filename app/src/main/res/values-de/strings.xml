@@ -310,4 +310,6 @@
     <string name="cast_warning_title">Übertragungshinweis</string>
     <string name="cast_continue">Trotzdem übertragen</string>
     <string name="cast_retry">Erneut suchen</string>
+    <string name="config_test_latency">Testen</string>
+    <string name="config_latency_timeout">Zeitüberschreitung</string>
 </resources>
