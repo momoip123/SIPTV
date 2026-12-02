@@ -112,6 +112,7 @@ import com.iptv.player.domain.model.SubtitleStyle
 import com.iptv.player.feature.channel.ChannelLogo
 import com.iptv.player.ui.components.TimeFormat
 import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
 import kotlin.math.abs
 
 /**
@@ -981,17 +982,17 @@ private fun audioChannelLabel(channels: Int): String = when (channels) {
 /** 播放页信息卡里的真实流信息：分辨率/帧率/码率 一行，声道/编码 一行 */
 private fun videoInfoLines(info: VideoInfo?, buffering: Boolean): List<String> {
     if (info == null) return if (buffering) listOf("正在检测流信息…") else emptyList()
+    // 只显示结果，不带「分辨率/帧率/码率」这类标签
     val first = buildList {
         if (info.width != null && info.height != null && info.width > 0 && info.height > 0) {
-            add("分辨率 ${info.width}×${info.height}")
+            add("${info.width}×${info.height}")
         }
         info.frameRate?.takeIf { it > 0f }?.let { fps ->
-            val text = if (fps % 1f == 0f) fps.toInt().toString() else "%.2f".format(fps)
-            add("帧率 $text fps")
+            // 帧率只保留整数
+            add("${fps.roundToInt()}帧")
         }
         info.bitrate?.takeIf { it > 0 }?.let { bps ->
-            val text = if (bps >= 1_000_000) "%.2f Mbps".format(bps / 1_000_000f) else "${bps / 1000} kbps"
-            add("码率 $text")
+            add(if (bps >= 1_000_000) "%.2f Mbps".format(bps / 1_000_000f) else "${bps / 1000} kbps")
         }
     }
     val codecs = listOfNotNull(
@@ -999,8 +1000,8 @@ private fun videoInfoLines(info: VideoInfo?, buffering: Boolean): List<String> {
         StreamProbe.friendlyCodec(info.audioCodecs)
     ).distinct().joinToString(" / ")
     val second = buildList {
-        info.audioChannels?.takeIf { it > 0 }?.let { add("声道 ${audioChannelLabel(it)}") }
-        if (codecs.isNotBlank()) add("编码 $codecs")
+        info.audioChannels?.takeIf { it > 0 }?.let { add(audioChannelLabel(it)) }
+        if (codecs.isNotBlank()) add(codecs)
     }
     return listOfNotNull(
         first.takeIf { it.isNotEmpty() }?.joinToString(" · "),
