@@ -334,7 +334,7 @@
     <string name="proxy_desc">只有启用并绑定频道源后才会生效。HTTP 是正向代理，只代理 HTTP/HTTPS；udpxy 是组播网关，不要把网关当正向代理。SOCKS5 只代理 TCP，不代理 UDP 组播。</string>
     <string name="proxy_protocol_title">协议说明</string>
     <string name="proxy_protocol_desc">HTTP：正向代理，用于 HTTP/HTTPS、HLS、DASH 及分片/密钥请求。</string>
-    <string name="proxy_protocol_desc_socks">SOCKS5：支持无认证与用户名密码认证，域名由代理远程解析；UDP/组播不保证支持。</string>
+    <string name="proxy_protocol_desc_socks">SOCKS5：无认证 TCP 代理，域名由代理远程解析；UDP/组播不保证支持。</string>
     <string name="proxy_protocol_desc_udpxy">udpxy：把 udp://239.x.x.x:端口 直接填入频道源，由网关转为 HTTP；不要配置成 HTTP 正向代理。</string>
     <string name="proxy_test">测试连接</string>
     <string name="proxy_testing">测试中…</string>

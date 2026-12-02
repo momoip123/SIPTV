@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONArray
@@ -111,7 +112,13 @@ class ProxyStore(private val settings: SettingsDataStore) {
      * 能正常拿到 2xx 即视为成功。不通过代理本身转发，避免测试结果被目标网站左右。
      * SOCKS5 暂不提供测试。
      */
-    suspend fun testConnection(profile: ProxyProfile, connectMs: Int = 8000): ProxyTestResult {
+    suspend fun testConnection(profile: ProxyProfile, connectMs: Int = 8000): ProxyTestResult =
+        withContext(Dispatchers.IO) {
+            testConnectionBlocking(profile, connectMs)
+        }
+
+    /** OkHttp 的 execute() 是阻塞调用，必须在 IO 线程执行，否则 Android 会抛 NetworkOnMainThreadException */
+    private fun testConnectionBlocking(profile: ProxyProfile, connectMs: Int): ProxyTestResult {
         if (profile.type != ProxyType.HTTP) {
             return ProxyTestResult(false, "SOCKS5 暂不支持连接测试", ProxyFailureReason.UNKNOWN)
         }

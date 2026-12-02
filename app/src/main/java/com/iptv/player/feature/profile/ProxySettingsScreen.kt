@@ -40,7 +40,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -334,8 +333,6 @@ private fun ProxyEditorDialog(
     var name by remember(initial) { mutableStateOf(initial?.name.orEmpty()) }
     var host by remember(initial) { mutableStateOf(initial?.host.orEmpty()) }
     var port by remember(initial) { mutableStateOf(initial?.port?.takeIf { it > 0 }?.toString().orEmpty()) }
-    var username by remember(initial) { mutableStateOf(initial?.username.orEmpty()) }
-    var password by remember(initial) { mutableStateOf(initial?.password.orEmpty()) }
     var type by remember(initial) { mutableStateOf(initial?.type ?: ProxyType.HTTP) }
     var selectedSources by remember(initial) {
         mutableStateOf(initial?.sourceIds ?: emptySet<Long>())
@@ -357,8 +354,10 @@ private fun ProxyEditorDialog(
             type = type,
             host = cleanHost,
             port = parsedPort,
-            username = username.trim().takeIf { it.isNotBlank() },
-            password = password.takeIf { it.isNotBlank() },
+            // UI 已不再提供账号密码输入；仅编辑既有 SOCKS5 配置时保留其历史凭据。
+            // HTTP 配置即使旧版本存过密码，也不会串到 SOCKS5 上。
+            username = initial?.username?.takeIf { initial?.type == ProxyType.SOCKS5 },
+            password = initial?.password?.takeIf { initial?.type == ProxyType.SOCKS5 },
             enabled = initial?.enabled ?: true,
             sourceIds = selectedSources
         )
@@ -418,25 +417,6 @@ private fun ProxyEditorDialog(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth()
                 )
-                if (type == ProxyType.SOCKS5) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = username,
-                        onValueChange = { username = it },
-                        label = { Text(stringResource(R.string.proxy_username)) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = password,
-                        onValueChange = { password = it },
-                        label = { Text(stringResource(R.string.proxy_password)) },
-                        singleLine = true,
-                        visualTransformation = PasswordVisualTransformation(),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
                 if (type == ProxyType.HTTP) {
                     Spacer(modifier = Modifier.height(8.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
