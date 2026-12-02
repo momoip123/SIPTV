@@ -151,7 +151,6 @@ fun ConfigScreen(
 
     var editTarget by remember { mutableStateOf<LiveSource?>(null) }
     var deleteSourceTarget by remember { mutableStateOf<LiveSource?>(null) }
-    var assignEpgTarget by remember { mutableStateOf<LiveSource?>(null) }
     var showAddEpg by remember { mutableStateOf(false) }
     var editEpgTarget by remember { mutableStateOf<EpgSource?>(null) }
     var deleteEpgTarget by remember { mutableStateOf<EpgSource?>(null) }
@@ -233,8 +232,7 @@ fun ConfigScreen(
                     onRefresh = viewModel::refreshSource,
                     onSetDefault = viewModel::setDefaultSource,
                     onEdit = { editTarget = it },
-                    onDelete = { deleteSourceTarget = it },
-                    onAssignEpg = { assignEpgTarget = it }
+                    onDelete = { deleteSourceTarget = it }
                 )
 
                 ConfigSection.EPG -> EpgSection(
@@ -351,37 +349,6 @@ fun ConfigScreen(
                         deleteSourceTarget = null
                     },
                     primaryTone = PillTone.DANGER
-                )
-            }
-        )
-    }
-
-    assignEpgTarget?.let { source ->
-        AlertDialog(
-            onDismissRequest = { assignEpgTarget = null },
-            title = { Text(stringResource(R.string.config_source_assign_epg)) },
-            text = {
-                Column {
-                    val options = listOf(
-                        null to stringResource(R.string.config_epg_not_selected)
-                    ) + state.epgSources.map { it.id to it.name }
-                    options.forEach { (id, label) ->
-                        PillOptionButton(
-                            text = label,
-                            selected = source.epgSourceId == id,
-                            onClick = {
-                                viewModel.assignEpgToSource(source.id, id)
-                                assignEpgTarget = null
-                            }
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                    }
-                }
-            },
-            confirmButton = {
-                PillDialogButton(
-                    text = stringResource(R.string.action_close),
-                    onClick = { assignEpgTarget = null }
                 )
             }
         )
@@ -613,8 +580,7 @@ private fun SourceSection(
     onRefresh: (LiveSource) -> Unit,
     onSetDefault: (LiveSource) -> Unit,
     onEdit: (LiveSource) -> Unit,
-    onDelete: (LiveSource) -> Unit,
-    onAssignEpg: (LiveSource) -> Unit
+    onDelete: (LiveSource) -> Unit
 ) {
     Column(modifier = Modifier.padding(horizontal = IptvSpacing.screenHorizontal)) {
         SectionHeader(
@@ -705,7 +671,7 @@ private fun SourceSection(
                                         onEdit(source)
                                     }
                                 },
-                                onLongClick = { onAssignEpg(source) }
+                                onLongClick = null
                             ),
                         onClick = null,
                         shape = shape
