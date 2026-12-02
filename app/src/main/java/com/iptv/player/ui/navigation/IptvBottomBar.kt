@@ -23,10 +23,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material.icons.outlined.LiveTv
-import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.LiveTv
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.iptv.player.R
 import com.iptv.player.core.designsystem.theme.BrandBlue
+import com.iptv.player.core.designsystem.theme.BrandBlueDeep
 import com.iptv.player.core.designsystem.theme.BrandBlueStart
 import com.iptv.player.core.designsystem.theme.IptvRadius
 import com.iptv.player.core.designsystem.theme.IptvText
@@ -81,22 +82,25 @@ fun IptvBottomBar(
                 .height(66.dp)
                 .shadow(
                     elevation = 12.dp,
-                    shape = RoundedCornerShape(IptvRadius.bar),
+                    shape = RoundedCornerShape(33.dp),
                     ambientColor = com.iptv.player.core.designsystem.theme.FloatingShadowColor,
                     spotColor = com.iptv.player.core.designsystem.theme.FloatingShadowColor
                 )
-                .clip(RoundedCornerShape(IptvRadius.bar))
+                .clip(RoundedCornerShape(33.dp))
                 .background(
                     Brush.verticalGradient(
-                        listOf(Color.White.copy(alpha = 0.90f), Color.White.copy(alpha = 0.82f))
+                        listOf(
+                            Color.White.copy(alpha = 0.78f),
+                            Color.White.copy(alpha = 0.66f)
+                        )
                     )
                 )
                 .border(
                     width = 1.dp,
                     brush = Brush.verticalGradient(
-                        listOf(Color.White.copy(alpha = 0.95f), Color.White.copy(alpha = 0.35f))
+                        listOf(Color.White.copy(alpha = 0.96f), Color.White.copy(alpha = 0.42f))
                     ),
-                    shape = RoundedCornerShape(IptvRadius.bar)
+                    shape = RoundedCornerShape(33.dp)
                 )
                 .padding(horizontal = 6.dp)
         ) {
@@ -106,7 +110,7 @@ fun IptvBottomBar(
             ) {
                 NavItem(
                     label = stringResource(R.string.nav_channel),
-                    icon = Icons.Outlined.LiveTv,
+                    icon = Icons.Filled.LiveTv,
                     selected = currentRoute == Routes.CHANNEL,
                     modifier = Modifier.weight(1f),
                     onClick = { onSelect(Routes.CHANNEL) },
@@ -114,21 +118,21 @@ fun IptvBottomBar(
                 )
                 NavItem(
                     label = stringResource(R.string.nav_config),
-                    icon = Icons.Outlined.Tune,
+                    icon = Icons.Filled.Tune,
                     selected = currentRoute == Routes.CONFIG,
                     modifier = Modifier.weight(1f),
                     onClick = { onSelect(Routes.CONFIG) }
                 )
                 NavItem(
                     label = stringResource(R.string.nav_profile),
-                    icon = Icons.Outlined.Person,
+                    icon = Icons.Filled.Person,
                     selected = currentRoute == Routes.PROFILE,
                     modifier = Modifier.weight(1f),
                     onClick = { onSelect(Routes.PROFILE) }
                 )
                 NavItem(
                     label = stringResource(R.string.nav_favorites),
-                    icon = Icons.Outlined.FavoriteBorder,
+                    icon = Icons.Filled.Favorite,
                     selected = currentRoute == Routes.FAVORITES,
                     modifier = Modifier.weight(1f),
                     onClick = { onSelect(Routes.FAVORITES) }
@@ -183,29 +187,67 @@ private fun NavItem(
     onClick: () -> Unit,
     onDoubleClick: (() -> Unit)? = null
 ) {
-    val tint = if (selected) BrandBlue else com.iptv.player.core.designsystem.theme.TextTertiary
+    // 参考图口径：选中项是「胶囊里再套一层浅色胶囊」，图标坐在蓝色渐变圆角方块里；
+    // 未选中是深灰实心图标 + 深灰文字，整体不要额外底色。
+    val unselectedColor = Color(0xFF3C4148)
+    val labelColor = if (selected) BrandBlue else unselectedColor
+    val labelWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
+
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(18.dp))
+            .padding(horizontal = 2.dp)
+            .clip(RoundedCornerShape(19.dp))
+            .then(
+                if (selected) {
+                    Modifier
+                        .background(Color.White.copy(alpha = 0.82f))
+                        .border(
+                            width = 1.dp,
+                            color = Color.White.copy(alpha = 0.60f),
+                            shape = RoundedCornerShape(19.dp)
+                        )
+                } else {
+                    Modifier
+                }
+            )
             .combinedClickable(
                 onClick = onClick,
                 onDoubleClick = onDoubleClick
             )
-            .padding(vertical = 6.dp),
+            .padding(vertical = 5.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = label,
-            tint = tint,
-            modifier = Modifier.size(22.dp)
-        )
+        if (selected) {
+            // 蓝色渐变圆角方块：玻璃态选中态的核心视觉
+            Box(
+                modifier = Modifier
+                    .size(32.dp)
+                    .clip(RoundedCornerShape(11.dp))
+                    .background(Brush.linearGradient(listOf(BrandBlueStart, BrandBlueDeep))),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = label,
+                    tint = Color.White,
+                    modifier = Modifier.size(19.dp)
+                )
+            }
+        } else {
+            Icon(
+                imageVector = icon,
+                contentDescription = label,
+                tint = unselectedColor,
+                modifier = Modifier.size(22.dp)
+            )
+        }
         Spacer(modifier = Modifier.height(3.dp))
         Text(
             text = label,
             style = IptvText.navLabel,
-            color = tint
+            color = labelColor,
+            fontWeight = labelWeight
         )
     }
 }
