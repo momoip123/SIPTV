@@ -2,8 +2,10 @@ package com.iptv.player.ui.navigation
 
 import android.content.Context
 import android.content.Intent
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -87,11 +89,13 @@ fun MainScreen(
                 navController = navController,
                 startDestination = requestedTab?.takeIf { it in Routes.topLevel } ?: Routes.CHANNEL,
                 modifier = Modifier.fillMaxSize(),
-                // 页面切换不做任何淡入淡出 / 位移过渡，直接瞬时切换
-                enterTransition = { EnterTransition.None },
-                exitTransition = { ExitTransition.None },
-                popEnterTransition = { EnterTransition.None },
-                popExitTransition = { ExitTransition.None }
+                // 页面切换只做很轻的淡入 + 8% 横向位移，保持干脆、不拖沓
+                enterTransition = {
+                    fadeIn(tween(220)) + slideInHorizontally(tween(240)) { it / 12 }
+                },
+                exitTransition = { fadeOut(tween(160)) },
+                popEnterTransition = { fadeIn(tween(200)) },
+                popExitTransition = { fadeOut(tween(140)) }
             ) {
                 composable(Routes.CHANNEL) {
                     ChannelScreen(

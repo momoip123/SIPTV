@@ -4,13 +4,18 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.iptv.player.core.util.findActivity
+import androidx.core.view.WindowCompat
 
 /**
  * 间距规范：所有页面统一使用，保证视觉节奏一致。
@@ -48,7 +53,7 @@ private val LightColors = lightColorScheme(
     onBackground = TextPrimary,
     surface = SurfaceWhite,
     onSurface = TextPrimary,
-    surfaceVariant = SurfaceWhite,
+    surfaceVariant = SurfaceMist,
     onSurfaceVariant = TextSecondary,
     surfaceContainer = SurfaceWhite,
     surfaceContainerHigh = SurfaceBlueWhiteAlt,
@@ -59,10 +64,10 @@ private val LightColors = lightColorScheme(
 )
 
 private val DarkColors = darkColorScheme(
-    primary = BrandBlueStart,
-    onPrimary = SurfaceWhite,
-    primaryContainer = BrandBlueDeep,
-    onPrimaryContainer = BrandBlue,
+    primary = Color(0xFF9AA9FF),
+    onPrimary = Color(0xFF10162A),
+    primaryContainer = Color(0xFF1D2740),
+    onPrimaryContainer = Color(0xFFC3CCFF),
     secondary = BrandBlueStart,
     onSecondary = SurfaceWhite,
     secondaryContainer = DarkSurfaceAlt,
@@ -70,9 +75,9 @@ private val DarkColors = darkColorScheme(
     tertiary = BrandBlueLight,
     background = DarkSurface,
     onBackground = DarkTextPrimary,
-    surface = DarkSurface,
+    surface = DarkSurfaceElevated,
     onSurface = DarkTextPrimary,
-    surfaceVariant = DarkSurfaceElevated,
+    surfaceVariant = DarkSurfaceAlt,
     onSurfaceVariant = DarkTextSecondary,
     surfaceContainer = DarkSurfaceElevated,
     surfaceContainerHigh = DarkSurfaceAlt,
@@ -94,6 +99,13 @@ fun IptvTheme(
         ThemeMode.LIGHT -> false
         ThemeMode.DARK -> true
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
+    }
+    val view = LocalView.current
+    SideEffect {
+        val activity = view.context.findActivity() ?: return@SideEffect
+        val controller = WindowCompat.getInsetsController(activity.window, view)
+        controller.isAppearanceLightStatusBars = !darkTheme
+        controller.isAppearanceLightNavigationBars = !darkTheme
     }
     MaterialTheme(
         colorScheme = if (darkTheme) DarkColors else LightColors,

@@ -18,10 +18,10 @@ object IptvText {
     /** 页面大标题：24sp / ExtraBold */
     val pageTitle = TextStyle(
         fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.ExtraBold,
-        fontSize = 24.sp,
-        lineHeight = 30.sp,
-        letterSpacing = 0.5.sp
+        fontWeight = FontWeight.Bold,
+        fontSize = 28.sp,
+        lineHeight = 34.sp,
+        letterSpacing = (-0.4).sp
     )
 
     /** 频道页品牌标题：24sp / ExtraBold */
@@ -31,16 +31,16 @@ object IptvText {
     val subtitle = TextStyle(
         fontFamily = FontFamily.Default,
         fontWeight = FontWeight.Normal,
-        fontSize = 12.sp,
-        lineHeight = 17.sp
+        fontSize = 13.sp,
+        lineHeight = 18.sp
     )
 
     /** 分组标题：16sp / ExtraBold */
     val sectionTitle = TextStyle(
         fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.ExtraBold,
-        fontSize = 16.sp,
-        lineHeight = 22.sp
+        fontWeight = FontWeight.Bold,
+        fontSize = 18.sp,
+        lineHeight = 24.sp
     )
 
     /** 列表正文：15sp */
@@ -63,16 +63,16 @@ object IptvText {
     val caption = TextStyle(
         fontFamily = FontFamily.Default,
         fontWeight = FontWeight.Normal,
-        fontSize = 12.sp,
-        lineHeight = 17.sp
+        fontSize = 13.sp,
+        lineHeight = 18.sp
     )
 
     /** 卡片主标题：15sp / Bold */
     val cardTitle = TextStyle(
         fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Bold,
-        fontSize = 15.sp,
-        lineHeight = 20.sp
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 16.sp,
+        lineHeight = 21.sp
     )
 
     /** 按钮文字：16sp / Bold */
@@ -102,9 +102,9 @@ object IptvText {
     /** 统计数字：19sp / ExtraBold（主色） */
     val statValue = TextStyle(
         fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.ExtraBold,
-        fontSize = 19.sp,
-        lineHeight = 23.sp
+        fontWeight = FontWeight.Bold,
+        fontSize = 20.sp,
+        lineHeight = 24.sp
     )
 
     /** 统计标签：11sp */
@@ -118,7 +118,7 @@ object IptvText {
     /** 空态标题：20sp / ExtraBold */
     val emptyTitle = TextStyle(
         fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.ExtraBold,
+        fontWeight = FontWeight.SemiBold,
         fontSize = 20.sp,
         lineHeight = 26.sp
     )

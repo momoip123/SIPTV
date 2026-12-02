@@ -36,6 +36,7 @@
     <string name="channel_group_favorites">收藏</string>
     <string name="channel_group_recent">最近观看</string>
     <string name="channel_no_result">没有找到匹配的频道</string>
+    <string name="channel_no_result_desc">换个关键词，或切换到其他分组试试。</string>
     <string name="channel_source_switcher">切换直播源</string>
     <string name="channel_tab_all">全部频道</string>
     <string name="channel_tab_favorite">我的收藏</string>
@@ -91,13 +92,16 @@
 
     <!-- ===== 配置页 ===== -->
     <string name="config_title">配置</string>
+    <string name="config_subtitle">管理直播源、节目单与播放偏好</string>
+    <string name="config_add_source_action">添加直播源</string>
+    <string name="config_add_epg_action">添加 EPG 源</string>
     <string name="config_tab_sources">频道源</string>
     <string name="config_tab_epg">节目单</string>
     <string name="config_add_menu_title">添加</string>
     <string name="config_section_sources">频道源</string>
     <string name="config_section_epg">EPG 节目单</string>
     <string name="config_section_player">播放器设置</string>
-    <string name="config_sources_empty">还没有节目源，点击右上角添加</string>
+    <string name="config_sources_empty">还没有直播源。添加 M3U / M3U8 链接或本地文件，频道就会出现在首页。</string>
     <string name="config_source_channels">%1$d 个频道</string>
     <string name="config_source_updated">最后更新：%1$s</string>
     <string name="config_source_default">默认</string>
@@ -121,7 +125,7 @@
     <string name="config_source_saved">已保存 %1$s（%2$d 个频道）</string>
     <string name="config_delete_source_title">删除节目源</string>
     <string name="config_delete_source_desc">删除「%1$s」会同时删除其下所有频道、收藏与播放记录，操作不可撤销。</string>
-    <string name="config_epg_empty">还没有 EPG 源，点击右上角添加</string>
+    <string name="config_epg_empty">还没有节目单源。添加 XMLTV 地址后，频道会自动匹配节目单。</string>
     <string name="config_epg_programs">%1$d 个节目</string>
     <string name="config_epg_updated">最后更新：%1$s</string>
     <string name="config_epg_add">添加 EPG 源</string>
@@ -156,6 +160,9 @@
 
     <!-- ===== 我的 ===== -->
     <string name="profile_title">我的</string>
+    <string name="profile_section_general">通用设置</string>
+    <string name="profile_section_playback">播放与内容</string>
+    <string name="profile_section_about">关于与支持</string>
     <string name="profile_guest">未登录</string>
     <string name="profile_guest_desc">无需登录即可使用全部本地功能</string>
     <string name="profile_login">登录</string>

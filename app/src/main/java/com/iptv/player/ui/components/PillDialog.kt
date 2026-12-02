@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -35,13 +36,11 @@ import com.iptv.player.core.designsystem.theme.SurfaceMist
 import com.iptv.player.core.designsystem.theme.TextPrimary
 import com.iptv.player.core.designsystem.theme.TextTertiary
 
-/** 弹窗按钮配色：浅灰深字 / 浅红红字 / 蓝色渐变白字 */
+/** 弹窗按钮配色：浅灰深字 / 浅红红字 / 品牌实心白字 */
 enum class PillTone { NEUTRAL, DANGER, BRAND }
 
-private val PillNeutralBackground = Color(0xFFEEF1F5)
-private val PillDangerBackground = Color(0xFFFFECEC)
+/** 弹窗按钮（取消 / 关闭 / 保存 / 编辑 / 删除 / 确定），14dp 圆角 */
 
-/** 弹窗里的胶囊按钮（取消 / 关闭 / 保存 / 编辑 / 删除 / 确定） */
 @Composable
 fun PillDialogButton(
     text: String,
@@ -50,16 +49,16 @@ fun PillDialogButton(
     tone: PillTone = PillTone.NEUTRAL,
     enabled: Boolean = true
 ) {
-    val shape = RoundedCornerShape(percent = 50)
+    val shape = RoundedCornerShape(14.dp)
     val background = when (tone) {
-        PillTone.NEUTRAL -> Brush.linearGradient(listOf(PillNeutralBackground, PillNeutralBackground))
-        PillTone.DANGER -> Brush.linearGradient(listOf(PillDangerBackground, PillDangerBackground))
-        PillTone.BRAND -> Brush.linearGradient(listOf(BrandBlueStart, BrandBlueDeep))
+        PillTone.NEUTRAL -> MaterialTheme.colorScheme.surfaceVariant
+        PillTone.DANGER -> MaterialTheme.colorScheme.error.copy(alpha = 0.12f)
+        PillTone.BRAND -> MaterialTheme.colorScheme.primary
     }
     val contentColor = when (tone) {
-        PillTone.NEUTRAL -> TextPrimary
-        PillTone.DANGER -> FavoriteRed
-        PillTone.BRAND -> Color.White
+        PillTone.NEUTRAL -> MaterialTheme.colorScheme.onSurface
+        PillTone.DANGER -> MaterialTheme.colorScheme.error
+        PillTone.BRAND -> MaterialTheme.colorScheme.onPrimary
     }
     Row(
         modifier = modifier
@@ -109,7 +108,7 @@ fun PillDialogButtonRow(
     }
 }
 
-/** 弹窗里的选项卡（字幕 / 清晰度 / 音轨 / 语言 / 主题 / 节目单等），选中为浅蓝胶囊 */
+/** 弹窗里的选项（字幕 / 清晰度 / 音轨 / 语言 / 主题 / 节目单等），选中为主色浅底 */
 @Composable
 fun PillOptionButton(
     text: String,
@@ -119,14 +118,17 @@ fun PillOptionButton(
     selected: Boolean = false,
     enabled: Boolean = true
 ) {
-    val shape = RoundedCornerShape(percent = 50)
+    val shape = RoundedCornerShape(12.dp)
     val alpha = if (enabled) 1f else 0.45f
     Row(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 44.dp)
             .clip(shape)
-            .background(if (selected) BrandBlueSoft else SurfaceMist)
+            .background(
+                if (selected) MaterialTheme.colorScheme.primaryContainer
+                else MaterialTheme.colorScheme.surfaceVariant
+            )
             .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 18.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -134,7 +136,8 @@ fun PillOptionButton(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = text,
-                color = (if (selected) BrandBlue else TextPrimary).copy(alpha = alpha),
+                color = (if (selected) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.onSurface).copy(alpha = alpha),
                 fontSize = 14.sp,
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                 maxLines = 2,
@@ -144,7 +147,7 @@ fun PillOptionButton(
                 Spacer(modifier = Modifier.height(3.dp))
                 Text(
                     text = detail,
-                    color = TextTertiary.copy(alpha = alpha),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha),
                     fontSize = 12.sp,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
@@ -156,7 +159,7 @@ fun PillOptionButton(
             Icon(
                 imageVector = Icons.Filled.Check,
                 contentDescription = null,
-                tint = BrandBlue,
+                tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.height(16.dp)
             )
         }
