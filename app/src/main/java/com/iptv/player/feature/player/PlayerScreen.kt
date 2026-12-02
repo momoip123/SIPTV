@@ -365,7 +365,8 @@ fun PlayerScreen(
                     onNext = viewModel::playNext,
                     onSubtitles = { showSubtitleSheet = true },
                     onQuality = { showQualitySheet = true },
-                    onAudio = { showAudioSheet = true }
+                    onAudio = { showAudioSheet = true },
+                    onFullscreen = { toggleFullscreen(activity, false) }
                 )
                 Spacer(modifier = Modifier.height(10.dp))
                 ChannelInfoRow(state = state)
@@ -591,7 +592,8 @@ private fun PortraitControlBar(
     onNext: () -> Unit,
     onSubtitles: () -> Unit,
     onQuality: () -> Unit,
-    onAudio: () -> Unit
+    onAudio: () -> Unit,
+    onFullscreen: () -> Unit
 ) {
     Row(
         modifier = Modifier
@@ -651,6 +653,11 @@ private fun PortraitControlBar(
             description = stringResource(R.string.player_audio_track),
             onClick = onAudio,
             enabled = state.audioTracks.size > 1
+        )
+        PortraitIconAction(
+            icon = Icons.Filled.Fullscreen,
+            description = stringResource(R.string.player_fullscreen),
+            onClick = onFullscreen
         )
     }
 }
@@ -1003,9 +1010,9 @@ private fun videoInfoLines(info: VideoInfo?, buffering: Boolean): List<String> {
         info.audioChannels?.takeIf { it > 0 }?.let { add(audioChannelLabel(it)) }
         if (codecs.isNotBlank()) add(codecs)
     }
+    // 分辨率/帧率/码率/声道/编码 全部并到同一行
     return listOfNotNull(
-        first.takeIf { it.isNotEmpty() }?.joinToString(" · "),
-        second.takeIf { it.isNotEmpty() }?.joinToString(" · ")
+        (first + second).takeIf { it.isNotEmpty() }?.joinToString(" · ")
     )
 }
 
