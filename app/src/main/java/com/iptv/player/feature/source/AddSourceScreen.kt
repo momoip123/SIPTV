@@ -200,6 +200,13 @@ fun AddSourceScreen(
                 )
             }
 
+            Spacer(modifier = Modifier.height(IptvSpacing.md))
+            UserAgentField(
+                value = state.userAgent,
+                onValueChange = viewModel::onUserAgentChange,
+                modifier = Modifier.padding(horizontal = IptvSpacing.screenHorizontal)
+            )
+
             Spacer(modifier = Modifier.height(IptvSpacing.lg))
 
             if (state.previewChannels != null) {
@@ -448,8 +455,12 @@ private fun ImportTabItem(
 
 /** 小标题在上、输入框在下的字段块 */
 @Composable
-private fun FieldBlock(title: String, content: @Composable () -> Unit) {
-    Column(modifier = Modifier.fillMaxWidth()) {
+private fun FieldBlock(
+    title: String,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    Column(modifier = modifier.fillMaxWidth()) {
         Text(
             text = title,
             style = IptvText.caption.copy(fontWeight = FontWeight.SemiBold),
@@ -472,6 +483,38 @@ private fun NameField(value: String, onNameChange: (String) -> Unit) {
             placeholder = {
                 Text(
                     text = stringResource(R.string.add_source_name_hint),
+                    style = IptvText.body15,
+                    color = TextTertiary
+                )
+            },
+            singleLine = true,
+            shape = RoundedCornerShape(IptvRadius.cardTight),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = SurfaceWhite,
+                unfocusedContainerColor = SurfaceWhite,
+                focusedBorderColor = BrandBlue,
+                unfocusedBorderColor = DividerLight
+            )
+        )
+    }
+}
+
+@Composable
+private fun UserAgentField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    FieldBlock(title = "User-Agent", modifier = modifier) {
+        OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(46.dp),
+            placeholder = {
+                Text(
+                    text = stringResource(R.string.add_user_agent_hint),
                     style = IptvText.body15,
                     color = TextTertiary
                 )

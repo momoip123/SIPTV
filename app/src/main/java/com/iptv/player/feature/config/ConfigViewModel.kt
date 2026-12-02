@@ -103,10 +103,16 @@ class ConfigViewModel(
     }
 
     /** 编辑已导入的节目源：名称必填，链接/内容按类型可选（为 null 表示沿用原内容） */
-    fun updateSource(source: LiveSource, name: String, url: String?, content: String?) {
+    fun updateSource(
+        source: LiveSource,
+        name: String,
+        url: String?,
+        content: String?,
+        fileName: String? = null
+    ) {
         viewModelScope.launch {
             busy.value = busy.value.copy(sourceId = source.id)
-            when (val result = sourceRepository.updateSource(source.id, name, url, content)) {
+            when (val result = sourceRepository.updateSource(source.id, name, url, content, fileName)) {
                 is ImportResult.Success ->
                     _events.emit(ConfigEvent.SourceUpdated(name.trim(), result.channelCount))
                 is ImportResult.Duplicate -> _events.emit(ConfigEvent.Duplicate)

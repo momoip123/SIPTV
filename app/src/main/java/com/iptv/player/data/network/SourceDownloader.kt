@@ -26,8 +26,12 @@ class SourceDownloader {
         private const val MAX_TEXT_BYTES = 40L * 1024 * 1024 // 40MB
         /** EPG 流式读取上限：解压后常见的全量节目单可达数百 MB，留足空间同时防炸弹 */
         private const val MAX_STREAM_BYTES = 600L * 1024 * 1024 // 600MB
-        private const val USER_AGENT =
+        const val DEFAULT_USER_AGENT =
             "IPTVPlayer/1.0 (Android; +https://github.com/momoip123/SIPTV)"
+
+        /** 用户未填写 UA 时使用的默认值 */
+        fun normalizeUserAgent(value: String?): String =
+            value?.trim()?.takeIf { it.isNotEmpty() } ?: DEFAULT_USER_AGENT
     }
 
     class DownloadException(message: String, cause: Throwable? = null) : Exception(message, cause)
@@ -59,13 +63,14 @@ class SourceDownloader {
     suspend fun openStream(
         url: String,
         connectTimeoutMs: Int = 15_000,
-        readTimeoutMs: Int = 30_000
+        readTimeoutMs: Int = 30_000,
+        userAgent: String? = null
     ): InputStream = withContext(Dispatchers.IO) {
         var attempt = 0
         var firstError: DownloadException? = null
         while (true) {
             try {
-                return@withContext executeStream(url, connectTimeoutMs, readTimeoutMs)
+                return@withContext executeStream(url, connectTimeoutMs, readTimeoutMs, userAgent)
             } catch (e: DownloadException) {
                 if (firstError == null) firstError = e
                 // 5xx / 超时 / 连接失败 允许重试一次，其余错误直接抛出
@@ -91,9 +96,10 @@ class SourceDownloader {
     private fun executeStream(
         url: String,
         connectTimeoutMs: Int,
-        readTimeoutMs: Int
+        readTimeoutMs: Int,
+        userAgent: String?
     ): InputStream {
-        val request = buildGetRequest(url)
+        val request = buildGetRequest(url, userAgent)
         val response = try {
             clientWith(connectTimeoutMs, readTimeoutMs).newCall(request).execute()
         } catch (e: java.net.SocketTimeoutException) {
@@ -122,25 +128,28 @@ class SourceDownloader {
     suspend fun downloadText(
         url: String,
         connectTimeoutMs: Int = 8000,
-        readTimeoutMs: Int = 8000
+        readTimeoutMs: Int = 8000,
+        userAgent: String? = null
     ): String = withContext(Dispatchers.IO) {
-        val text = readAllBytes(url, connectTimeoutMs, readTimeoutMs, MAX_TEXT_BYTES)
+        val text = readAllBytes(url, connectTimeoutMs, readTimeoutMs, MAX_TEXT_BYTES, userAgent)
         decodeText(text)
     }
 
     suspend fun downloadBytes(
         url: String,
         connectTimeoutMs: Int = 8000,
-        readTimeoutMs: Int = 8000
-    ): ByteArray = readAllBytes(url, connectTimeoutMs, readTimeoutMs, MAX_TEXT_BYTES)
+        readTimeoutMs: Int = 8000,
+        userAgent: String? = null
+    ): ByteArray = readAllBytes(url, connectTimeoutMs, readTimeoutMs, MAX_TEXT_BYTES, userAgent)
 
     private suspend fun readAllBytes(
         url: String,
         connectTimeoutMs: Int,
         readTimeoutMs: Int,
-        maxBytes: Long
+        maxBytes: Long,
+        userAgent: String? = null
     ): ByteArray = withContext(Dispatchers.IO) {
-        openStream(url, connectTimeoutMs, readTimeoutMs).use { input ->
+        openStream(url, connectTimeoutMs, readTimeoutMs, userAgent).use { input ->
             val out = ByteArrayOutputStream()
             val chunk = ByteArray(8 * 1024)
             var total = 0L
@@ -161,14 +170,14 @@ class SourceDownloader {
         }
     }
 
-    private fun buildGetRequest(url: String): Request {
+    private fun buildGetRequest(url: String, userAgent: String?): Request {
         if (url.isBlank()) throw DownloadException("链接为空")
         if (!url.startsWith("http://", true) && !url.startsWith("https://", true)) {
             throw DownloadException("链接必须以 http:// 或 https:// 开头")
         }
         return Request.Builder()
             .url(url)
-            .header("User-Agent", USER_AGENT)
+            .header("User-Agent", normalizeUserAgent(userAgent))
             .header("Accept", "*/*")
             .header("Accept-Encoding", "gzip")
             .get()

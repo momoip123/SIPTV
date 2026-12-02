@@ -295,4 +295,7 @@
     <string name="channel_category_satellite">위성</string>
     <string name="channel_category_local">지역</string>
     <string name="channel_category_movie">영화·드라마</string>
+    <string name="config_replace_file">파일 교체</string>
+    <string name="config_edit_file_name">현재 파일</string>
+    <string name="add_user_agent_hint">비워 두면 기본 User-Agent 사용</string>
 </resources>

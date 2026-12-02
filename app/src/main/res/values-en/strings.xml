@@ -295,4 +295,7 @@
     <string name="channel_category_satellite">Satellite</string>
     <string name="channel_category_local">Local</string>
     <string name="channel_category_movie">Movies &amp; series</string>
+    <string name="config_replace_file">Replace file</string>
+    <string name="config_edit_file_name">Current file</string>
+    <string name="add_user_agent_hint">Leave empty to use the default User-Agent</string>
 </resources>

@@ -42,6 +42,7 @@ data class AddSourceUiState(
     val name: String = "",
     val url: String = "",
     val content: String = "",
+    val userAgent: String = "",
     val fileName: String? = null,
     val previewChannels: Int? = null,
     val previewGroups: Int? = null,
@@ -70,6 +71,8 @@ class AddSourceViewModel(private val container: AppContainer) : ViewModel() {
     fun onNameChange(value: String) {
         _uiState.update { it.copy(name = value) }
     }
+
+    fun onUserAgentChange(value: String) = _uiState.update { it.copy(userAgent = value) }
 
     fun onUrlChange(value: String) {
         _uiState.update {
@@ -182,7 +185,7 @@ class AddSourceViewModel(private val container: AppContainer) : ViewModel() {
         }
         viewModelScope.launch {
             _uiState.update { it.copy(isParsing = true) }
-            val downloaded = runCatching { downloader.downloadText(trimmed, 8000, 8000) }
+            val downloaded = runCatching { downloader.downloadText(trimmed, 8000, 8000, _uiState.value.userAgent) }
             downloaded.onSuccess { content ->
                 runCatching { parser.parse(content) }
                     .onSuccess { playlist ->
@@ -257,9 +260,13 @@ class AddSourceViewModel(private val container: AppContainer) : ViewModel() {
                         return@launch
                     }
                     if (state.content.isNotBlank()) {
-                        repository.importFromUrlWithContent(state.name, url, state.content)
+                        repository.importFromUrlWithContent(
+                            state.name, url, state.content, state.userAgent
+                        )
                     } else {
-                        repository.importFromUrl(state.name, url)
+                        repository.importFromUrl(
+                            state.name, url, userAgent = state.userAgent
+                        )
                     }
                 }
             }

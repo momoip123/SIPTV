@@ -26,7 +26,8 @@ internal fun LiveSourceEntity.toDomain(): LiveSource = LiveSource(
     enabled = enabled,
     isDefault = isDefault,
     epgSourceId = epgSourceId,
-    updatedAt = updatedAt
+    updatedAt = updatedAt,
+    userAgent = userAgent
 )
 
 internal fun ChannelGroupEntity.toDomain(): ChannelGroup = ChannelGroup(

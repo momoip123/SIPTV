@@ -32,6 +32,8 @@ data class LiveSourceEntity(
     @ColumnInfo(name = "is_default") val isDefault: Boolean = false,
     /** 关联的 EPG 源，用于节目单展示 */
     @ColumnInfo(name = "epg_source_id") val epgSourceId: Long? = null,
+    /** 拉取该源时使用的 User-Agent；为空表示使用默认 UA */
+    @ColumnInfo(name = "user_agent") val userAgent: String? = null,
     @ColumnInfo(name = "created_at") val createdAt: Long = System.currentTimeMillis(),
     @ColumnInfo(name = "updated_at") val updatedAt: Long = System.currentTimeMillis()
 )

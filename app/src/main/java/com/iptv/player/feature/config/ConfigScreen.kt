@@ -3,6 +3,8 @@ package com.iptv.player.feature.config
 import android.content.Context
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
@@ -62,6 +64,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.graphics.Brush
@@ -262,8 +266,11 @@ fun ConfigScreen(
         var name by remember(source.id) { mutableStateOf(source.name) }
         var url by remember(source.id) { mutableStateOf(source.url.orEmpty()) }
         var content by remember(source.id) { mutableStateOf("") }
+        var fileContent by remember(source.id) { mutableStateOf<String?>(null) }
+        var fileName by remember(source.id) { mutableStateOf(source.fileName) }
         val isUrl = source.type == SourceType.URL
         val isText = source.type == SourceType.TEXT
+        val isFile = source.type == SourceType.LOCAL_FILE
 
         // 文本源：打开时回显已保存的原始内容
         if (isText) {
@@ -305,7 +312,15 @@ fun ConfigScreen(
                             height = 150.dp
                         )
                     }
-                    if (!isUrl && !isText) {
+                    if (isFile) {
+                        Spacer(modifier = Modifier.height(IptvSpacing.md))
+                        ReplaceFilePicker(
+                            fileName = fileName,
+                            onPicked = { name, raw ->
+                                fileName = name
+                                fileContent = raw
+                            }
+                        )
                         Spacer(modifier = Modifier.height(IptvSpacing.sm))
                         Text(
                             text = stringResource(R.string.config_edit_file_tip),
@@ -325,7 +340,12 @@ fun ConfigScreen(
                             source = source,
                             name = name,
                             url = if (isUrl) url else null,
-                            content = if (isText) content.ifBlank { null } else null
+                            content = when {
+                                isText -> content.ifBlank { null }
+                                isFile -> fileContent
+                                else -> null
+                            },
+                            fileName = if (isFile) fileName else null
                         )
                         editTarget = null
                     }
@@ -1003,3 +1023,61 @@ private fun languageLabel(tag: String): String = when (tag) {
     "es" -> "Español"
     else -> tag
 }
+
+/** 本地文件源：选择新文件后读取内容，保存时整体替换频道 */
+@Composable
+private fun ReplaceFilePicker(
+    fileName: String?,
+    onPicked: (String, String) -> Unit
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val launcher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val displayName = queryDisplayName(context, uri) ?: "playlist.m3u"
+            val raw = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                }.getOrNull()
+            }
+            if (!raw.isNullOrBlank()) onPicked(displayName, raw)
+        }
+    }
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(R.string.config_edit_file_name),
+                style = IptvText.badge,
+                color = TextTertiary
+            )
+            Text(
+                text = fileName ?: stringResource(R.string.unknown),
+                style = IptvText.caption,
+                color = TextPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Spacer(modifier = Modifier.width(10.dp))
+        PillDialogButton(
+            text = stringResource(R.string.config_replace_file),
+            onClick = { launcher.launch(arrayOf("*/*")) },
+            tone = PillTone.NEUTRAL
+        )
+    }
+}
+
+private fun queryDisplayName(context: android.content.Context, uri: android.net.Uri): String? =
+    runCatching {
+        context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+            val index = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+            if (index >= 0 && cursor.moveToFirst()) cursor.getString(index) else null
+        }
+    }.getOrNull()

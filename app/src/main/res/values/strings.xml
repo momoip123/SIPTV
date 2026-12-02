@@ -304,4 +304,7 @@
     <string name="channel_category_satellite">卫视</string>
     <string name="channel_category_local">地方</string>
     <string name="channel_category_movie">影视频道</string>
+    <string name="config_replace_file">替换文件</string>
+    <string name="config_edit_file_name">当前文件</string>
+    <string name="add_user_agent_hint">留空则使用默认 User-Agent</string>
 </resources>

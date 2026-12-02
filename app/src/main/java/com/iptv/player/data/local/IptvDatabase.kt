@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import com.iptv.player.data.local.dao.AppSettingsDao
 import com.iptv.player.data.local.dao.ChannelDao
 import com.iptv.player.data.local.dao.ChannelGroupDao
@@ -35,7 +37,7 @@ import com.iptv.player.data.local.entity.PlaybackHistoryEntity
         PlaybackHistoryEntity::class,
         AppSettingsEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = true
 )
 abstract class IptvDatabase : RoomDatabase() {
@@ -61,8 +63,16 @@ abstract class IptvDatabase : RoomDatabase() {
                 instance ?: build(context.applicationContext).also { instance = it }
             }
 
+        /** 1 → 2：节目源新增自定义 User-Agent 列 */
+        private val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE live_source ADD COLUMN user_agent TEXT")
+            }
+        }
+
         private fun build(context: Context): IptvDatabase =
             Room.databaseBuilder(context, IptvDatabase::class.java, DB_NAME)
+                .addMigrations(MIGRATION_1_2)
                 // 版本升级时禁止破坏性迁移，必须补充 Migration，保证用户数据不丢失
                 .build()
     }

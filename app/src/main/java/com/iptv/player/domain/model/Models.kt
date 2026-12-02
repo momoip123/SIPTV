@@ -28,7 +28,9 @@ data class LiveSource(
     val enabled: Boolean,
     val isDefault: Boolean,
     val epgSourceId: Long?,
-    val updatedAt: Long
+    val updatedAt: Long,
+    /** 拉取/刷新该源时使用的 User-Agent，空表示默认 */
+    val userAgent: String? = null
 )
 
 data class ChannelGroup(

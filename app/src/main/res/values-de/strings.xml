@@ -295,4 +295,7 @@
     <string name="channel_category_satellite">Satellit</string>
     <string name="channel_category_local">Regional</string>
     <string name="channel_category_movie">Film und Serie</string>
+    <string name="config_replace_file">Datei ersetzen</string>
+    <string name="config_edit_file_name">Aktuelle Datei</string>
+    <string name="add_user_agent_hint">Leer lassen für Standard-User-Agent</string>
 </resources>

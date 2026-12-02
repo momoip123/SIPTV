@@ -295,4 +295,7 @@
     <string name="channel_category_satellite">衛視</string>
     <string name="channel_category_local">地方</string>
     <string name="channel_category_movie">影視頻道</string>
+    <string name="config_replace_file">替換檔案</string>
+    <string name="config_edit_file_name">目前檔案</string>
+    <string name="add_user_agent_hint">留空則使用預設 User-Agent</string>
 </resources>

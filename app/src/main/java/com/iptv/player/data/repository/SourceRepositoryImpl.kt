@@ -87,7 +87,8 @@ class SourceRepositoryImpl(
         name: String,
         url: String,
         connectTimeoutMs: Int,
-        readTimeoutMs: Int
+        readTimeoutMs: Int,
+        userAgent: String?
     ): ImportResult {
         val trimmedUrl = url.trim()
         if (trimmedUrl.isEmpty()) return ImportResult.Failure("链接不能为空")
@@ -99,7 +100,7 @@ class SourceRepositoryImpl(
         }
 
         val content = try {
-            downloader.downloadText(trimmedUrl, connectTimeoutMs, readTimeoutMs)
+            downloader.downloadText(trimmedUrl, connectTimeoutMs, readTimeoutMs, userAgent)
         } catch (e: SourceDownloader.DownloadException) {
             val message = if (e.message == "timeout") "请求超时，请检查网络或链接" else (e.message ?: "下载失败")
             return ImportResult.Failure(message)
@@ -118,14 +119,16 @@ class SourceRepositoryImpl(
             url = trimmedUrl,
             fileName = null,
             content = content,
-            playlist = playlist
+            playlist = playlist,
+            userAgent = userAgent
         )
     }
 
     override suspend fun importFromUrlWithContent(
         name: String,
         url: String,
-        content: String
+        content: String,
+        userAgent: String?
     ): ImportResult {
         val trimmedUrl = url.trim()
         if (trimmedUrl.isEmpty()) return ImportResult.Failure("链接不能为空")
@@ -145,7 +148,8 @@ class SourceRepositoryImpl(
             url = trimmedUrl,
             fileName = null,
             content = content,
-            playlist = playlist
+            playlist = playlist,
+            userAgent = userAgent
         )
     }
 
@@ -155,7 +159,8 @@ class SourceRepositoryImpl(
         url: String?,
         fileName: String?,
         content: String,
-        playlist: ParsedPlaylist
+        playlist: ParsedPlaylist,
+        userAgent: String? = null
     ): ImportResult = runCatching {
         val sourceId = db.withTransaction {
             val hasDefault = sourceDao.findDefault() != null
@@ -168,6 +173,7 @@ class SourceRepositoryImpl(
                 channelCount = 0,
                 enabled = true,
                 isDefault = !hasDefault,
+                userAgent = userAgent?.trim()?.takeIf { it.isNotEmpty() },
                 createdAt = System.currentTimeMillis(),
                 updatedAt = System.currentTimeMillis()
             )
@@ -283,7 +289,7 @@ class SourceRepositoryImpl(
             SourceType.URL.name -> {
                 val url = source.url ?: return ImportResult.Failure("该源没有可用链接")
                 try {
-                    downloader.downloadText(url, connectTimeoutMs, readTimeoutMs)
+                    downloader.downloadText(url, connectTimeoutMs, readTimeoutMs, source.userAgent)
                 } catch (e: SourceDownloader.DownloadException) {
                     val message = if (e.message == "timeout") "请求超时" else (e.message ?: "下载失败")
                     return ImportResult.Failure(message)
@@ -318,17 +324,40 @@ class SourceRepositoryImpl(
         id: Long,
         name: String,
         url: String?,
-        content: String?
+        content: String?,
+        fileName: String?
     ): ImportResult {
         val source = sourceDao.getById(id) ?: return ImportResult.Failure("节目源不存在")
         val newName = name.trim().ifEmpty { source.name }
 
         return when (source.type) {
-            SourceType.LOCAL_FILE.name -> runCatching {
-                // 本地文件源内容来自所选文件，这里只允许改名称
-                sourceDao.update(source.copy(name = newName, updatedAt = System.currentTimeMillis()))
-                ImportResult.Success(id, channelDao.countBySource(id), groupDao.getBySource(id).size)
-            }.getOrElse { ImportResult.Failure(it.message ?: "保存失败") }
+            SourceType.LOCAL_FILE.name -> {
+                // 没有新文件内容时只改名称；有内容说明用户替换了文件，重新解析并替换频道
+                if (content == null) {
+                    return runCatching {
+                        sourceDao.update(source.copy(name = newName, updatedAt = System.currentTimeMillis()))
+                        ImportResult.Success(id, channelDao.countBySource(id), groupDao.getBySource(id).size)
+                    }.getOrElse { ImportResult.Failure(it.message ?: "保存失败") }
+                }
+                if (content.isBlank()) return ImportResult.Failure("文件内容为空")
+                val playlist = try {
+                    parser.parse(content)
+                } catch (e: ParseException) {
+                    return ImportResult.Failure(e.message ?: "解析失败")
+                }
+                runCatching {
+                    persistPlaylist(id, playlist)
+                    sourceDao.update(
+                        source.copy(
+                            name = newName,
+                            fileName = fileName?.takeIf { it.isNotBlank() } ?: source.fileName,
+                            content = content,
+                            updatedAt = System.currentTimeMillis()
+                        )
+                    )
+                    ImportResult.Success(id, channelDao.countBySource(id), playlist.groups.size)
+                }.getOrElse { ImportResult.Failure(it.message ?: "保存失败") }
+            }
 
             SourceType.TEXT.name -> {
                 val payload = content
@@ -349,11 +378,7 @@ class SourceRepositoryImpl(
                             updatedAt = System.currentTimeMillis()
                         )
                     )
-                    ImportResult.Success(
-                        id,
-                        channelDao.countBySource(id),
-                        playlist.groups.size
-                    )
+                    ImportResult.Success(id, channelDao.countBySource(id), playlist.groups.size)
                 }.getOrElse { ImportResult.Failure(it.message ?: "保存失败") }
             }
 
@@ -366,10 +391,9 @@ class SourceRepositoryImpl(
                 if (targetUrl != source.url && sourceDao.findByUrl(targetUrl) != null) {
                     return ImportResult.Duplicate
                 }
-                // 链接没变且已有内容时直接复用，不重复下载
                 val raw = if (targetUrl == source.url) source.content else null
                 val downloaded = raw ?: try {
-                    downloader.downloadText(targetUrl)
+                    downloader.downloadText(targetUrl, 8000, 8000, source.userAgent)
                 } catch (e: SourceDownloader.DownloadException) {
                     val message = if (e.message == "timeout") "请求超时，请检查网络或链接" else (e.message ?: "下载失败")
                     return ImportResult.Failure(message)
@@ -389,11 +413,7 @@ class SourceRepositoryImpl(
                             updatedAt = System.currentTimeMillis()
                         )
                     )
-                    ImportResult.Success(
-                        id,
-                        channelDao.countBySource(id),
-                        playlist.groups.size
-                    )
+                    ImportResult.Success(id, channelDao.countBySource(id), playlist.groups.size)
                 }.getOrElse { ImportResult.Failure(it.message ?: "保存失败") }
             }
 

@@ -295,4 +295,7 @@
     <string name="channel_category_satellite">衛星</string>
     <string name="channel_category_local">ローカル</string>
     <string name="channel_category_movie">映画・ドラマ</string>
+    <string name="config_replace_file">ファイルを置き換え</string>
+    <string name="config_edit_file_name">現在のファイル</string>
+    <string name="add_user_agent_hint">空欄の場合は既定の User-Agent を使用</string>
 </resources>

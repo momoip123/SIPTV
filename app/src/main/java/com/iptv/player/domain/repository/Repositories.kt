@@ -35,14 +35,16 @@ interface SourceRepository {
         name: String,
         url: String,
         connectTimeoutMs: Int = 8000,
-        readTimeoutMs: Int = 8000
+        readTimeoutMs: Int = 8000,
+        userAgent: String? = null
     ): ImportResult
 
     /** 使用已经下载好的内容导入网络源，避免重复下载 */
     suspend fun importFromUrlWithContent(
         name: String,
         url: String,
-        content: String
+        content: String,
+        userAgent: String? = null
     ): ImportResult
 
     suspend fun refreshSource(
@@ -59,7 +61,8 @@ interface SourceRepository {
         id: Long,
         name: String,
         url: String? = null,
-        content: String? = null
+        content: String? = null,
+        fileName: String? = null
     ): ImportResult
 
     /** 读取已保存的原始内容（文本导入 / 本地导入 / 网络源下载内容），用于编辑框回显 */
