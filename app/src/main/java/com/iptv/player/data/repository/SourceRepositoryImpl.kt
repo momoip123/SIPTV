@@ -23,6 +23,12 @@ class SourceRepositoryImpl(
 ) : SourceRepository {
 
     private val sourceDao get() = db.liveSourceDao()
+
+    override suspend fun reorderSources(orderedIds: List<Long>) {
+        orderedIds.forEachIndexed { index, id ->
+            sourceDao.updateSortTime(id, index.toLong())
+        }
+    }
     private val channelDao get() = db.channelDao()
     private val groupDao get() = db.channelGroupDao()
 

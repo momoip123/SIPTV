@@ -28,6 +28,12 @@ class EpgRepositoryImpl(
 ) : EpgRepository {
 
     private val epgSourceDao get() = db.epgSourceDao()
+
+    override suspend fun reorderSources(orderedIds: List<Long>) {
+        orderedIds.forEachIndexed { index, id ->
+            epgSourceDao.updateSortTime(id, index.toLong())
+        }
+    }
     private val epgChannelDao get() = db.epgChannelDao()
     private val epgProgramDao get() = db.epgProgramDao()
     private val liveSourceDao get() = db.liveSourceDao()

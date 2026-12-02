@@ -11,16 +11,16 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface LiveSourceDao {
 
-    @Query("SELECT * FROM live_source ORDER BY is_default DESC, created_at ASC")
+    @Query("SELECT * FROM live_source ORDER BY created_at ASC")
     fun observeAll(): Flow<List<LiveSourceEntity>>
 
-    @Query("SELECT * FROM live_source WHERE enabled = 1 ORDER BY is_default DESC, created_at ASC")
+    @Query("SELECT * FROM live_source WHERE enabled = 1 ORDER BY created_at ASC")
     fun observeEnabled(): Flow<List<LiveSourceEntity>>
 
     @Query("SELECT * FROM live_source WHERE id = :id")
     suspend fun getById(id: Long): LiveSourceEntity?
 
-    @Query("SELECT * FROM live_source ORDER BY is_default DESC, created_at ASC")
+    @Query("SELECT * FROM live_source ORDER BY created_at ASC")
     suspend fun getAllOnce(): List<LiveSourceEntity>
 
     @Query("SELECT * FROM live_source WHERE id = :id")
@@ -70,6 +70,9 @@ interface LiveSourceDao {
 
     @Query("UPDATE live_source SET name = :name WHERE id = :id")
     suspend fun rename(id: Long, name: String)
+
+    @Query("UPDATE live_source SET created_at = :time WHERE id = :id")
+    suspend fun updateSortTime(id: Long, time: Long)
 
     @Query("UPDATE live_source SET epg_source_id = :epgSourceId WHERE id = :id")
     suspend fun setEpgSource(id: Long, epgSourceId: Long?)

@@ -226,6 +226,14 @@ class ConfigViewModel(
         viewModelScope.launch { sourceRepository.rename(source.id, newName) }
     }
 
+    /** 长按拖动排序：先本地换位即时刷新，再写库 */
+    fun moveSource(from: Int, to: Int) {
+        val list = uiState.value.sources.toMutableList()
+        if (from !in list.indices || to !in list.indices || from == to) return
+        list.add(to, list.removeAt(from))
+        viewModelScope.launch { sourceRepository.reorderSources(list.map { it.id }) }
+    }
+
     fun setDefaultSource(source: LiveSource) {
         viewModelScope.launch {
             // 默认源 = 当前正在使用的源：同时更新数据层的默认标记和「当前选中源」，
@@ -287,6 +295,13 @@ class ConfigViewModel(
             }
             busy.value = busy.value.copy(epgId = null)
         }
+    }
+
+    fun moveEpg(from: Int, to: Int) {
+        val list = uiState.value.epgSources.toMutableList()
+        if (from !in list.indices || to !in list.indices || from == to) return
+        list.add(to, list.removeAt(from))
+        viewModelScope.launch { epgRepository.reorderSources(list.map { it.id }) }
     }
 
     fun setDefaultEpg(source: EpgSource) {

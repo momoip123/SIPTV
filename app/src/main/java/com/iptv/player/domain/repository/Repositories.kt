@@ -29,6 +29,9 @@ interface SourceRepository {
     suspend fun getSource(id: Long): LiveSource?
     suspend fun getDefaultSource(): LiveSource?
 
+    /** 按传入顺序持久化配置页卡片排序 */
+    suspend fun reorderSources(orderedIds: List<Long>)
+
     suspend fun importFromText(name: String, content: String): ImportResult
     suspend fun importFromFile(name: String, fileName: String, content: String): ImportResult
     suspend fun importFromUrl(
@@ -109,6 +112,9 @@ interface EpgRepository {
     ): ImportResult
 
     suspend fun updateSource(id: Long, name: String, url: String)
+
+    /** 按传入顺序持久化配置页节目单卡片排序 */
+    suspend fun reorderSources(orderedIds: List<Long>)
     suspend fun deleteSource(id: Long)
     suspend fun setDefault(id: Long)
     suspend fun setEnabled(id: Long, enabled: Boolean)

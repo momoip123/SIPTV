@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface EpgSourceDao {
 
-    @Query("SELECT * FROM epg_source ORDER BY is_default DESC, created_at ASC")
+    @Query("SELECT * FROM epg_source ORDER BY created_at ASC")
     fun observeAll(): Flow<List<EpgSourceEntity>>
 
     @Query("SELECT * FROM epg_source WHERE id = :id")
@@ -44,6 +44,9 @@ interface EpgSourceDao {
 
     @Query("UPDATE epg_source SET enabled = :enabled WHERE id = :id")
     suspend fun setEnabled(id: Long, enabled: Boolean)
+
+    @Query("UPDATE epg_source SET created_at = :time WHERE id = :id")
+    suspend fun updateSortTime(id: Long, time: Long)
 
     @Query("DELETE FROM epg_source WHERE id = :id")
     suspend fun deleteById(id: Long)

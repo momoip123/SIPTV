@@ -7,6 +7,12 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.zIndex
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -249,7 +255,8 @@ fun ConfigScreen(
                     onRefresh = viewModel::refreshSource,
                     onSetDefault = viewModel::setDefaultSource,
                     onEdit = { editTarget = it },
-                    onDelete = { deleteSourceTarget = it }
+                    onDelete = { deleteSourceTarget = it },
+                    onMove = viewModel::moveSource
                 )
 
                 ConfigSection.EPG -> EpgSection(
@@ -260,7 +267,8 @@ fun ConfigScreen(
                     onRefresh = viewModel::refreshEpg,
                     onSetDefault = viewModel::setDefaultEpg,
                     onDelete = { deleteEpgTarget = it },
-                    onEdit = { editEpgTarget = it }
+                    onEdit = { editEpgTarget = it },
+                    onMove = viewModel::moveEpg
                 )
             }
 
@@ -616,8 +624,23 @@ private fun SourceSection(
     onRefresh: (LiveSource) -> Unit,
     onSetDefault: (LiveSource) -> Unit,
     onEdit: (LiveSource) -> Unit,
-    onDelete: (LiveSource) -> Unit
+    onDelete: (LiveSource) -> Unit,
+    onMove: (Int, Int) -> Unit
 ) {
+    var draggingId by remember { mutableStateOf<Long?>(null) }
+    var dragDelta by remember { mutableFloatStateOf(0f) }
+    val latestSources = rememberUpdatedState(sources)
+    val thresholdPx = with(LocalDensity.current) { 58.dp.toPx() }
+    val onDragDelta: (Float) -> Unit = { dy ->
+        dragDelta += dy
+        val list = latestSources.value
+        val idx = list.indexOfFirst { it.id == draggingId }
+        if (dragDelta > thresholdPx && idx in 0 until list.lastIndex) {
+            onMove(idx, idx + 1); dragDelta = 0f
+        } else if (dragDelta < -thresholdPx && idx > 0) {
+            onMove(idx, idx - 1); dragDelta = 0f
+        }
+    }
     Column(modifier = Modifier.padding(horizontal = IptvSpacing.screenHorizontal)) {
         SectionHeader(
             title = stringResource(R.string.config_section_sources)
@@ -645,6 +668,14 @@ private fun SourceSection(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(bottom = 9.dp)
+                        .longPressReorder(
+                            id = source.id,
+                            draggingId = { draggingId },
+                            offset = { dragDelta },
+                            onStart = { draggingId = source.id; dragDelta = 0f },
+                            onDelta = onDragDelta,
+                            onFinish = { draggingId = null; dragDelta = 0f }
+                        )
                         .clip(shape)
                 ) {
                     Box(
@@ -785,6 +816,31 @@ private fun SourceSection(
     }
 }
 
+/** 长按后上下拖动排序：跨过半张卡高度即与相邻项交换，松手结束 */
+private fun Modifier.longPressReorder(
+    id: Long,
+    draggingId: () -> Long?,
+    offset: () -> Float,
+    onStart: () -> Unit,
+    onDelta: (Float) -> Unit,
+    onFinish: () -> Unit
+): Modifier = this
+    .zIndex(if (draggingId() == id) 1f else 0f)
+    .graphicsLayer {
+        translationY = if (draggingId() == id) offset() else 0f
+    }
+    .pointerInput(id) {
+        detectDragGesturesAfterLongPress(
+            onDragStart = { onStart() },
+            onDragEnd = { onFinish() },
+            onDragCancel = { onFinish() },
+            onDrag = { change, dragAmount ->
+                change.consume()
+                onDelta(dragAmount.y)
+            }
+        )
+    }
+
 /** 延迟实时显示：自动测速结果，只读不点击；测中显示进度，失败显示「超时」 */
 @Composable
 private fun LatencyTag(latency: LatencyState?) {
@@ -873,8 +929,23 @@ private fun EpgSection(
     onRefresh: (EpgSource) -> Unit,
     onSetDefault: (EpgSource) -> Unit,
     onDelete: (EpgSource) -> Unit,
-    onEdit: (EpgSource) -> Unit
+    onEdit: (EpgSource) -> Unit,
+    onMove: (Int, Int) -> Unit
 ) {
+    var draggingId by remember { mutableStateOf<Long?>(null) }
+    var dragDelta by remember { mutableFloatStateOf(0f) }
+    val latestEpg = rememberUpdatedState(sources)
+    val thresholdPx = with(LocalDensity.current) { 58.dp.toPx() }
+    val onDragDelta: (Float) -> Unit = { dy ->
+        dragDelta += dy
+        val list = latestEpg.value
+        val idx = list.indexOfFirst { it.id == draggingId }
+        if (dragDelta > thresholdPx && idx in 0 until list.lastIndex) {
+            onMove(idx, idx + 1); dragDelta = 0f
+        } else if (dragDelta < -thresholdPx && idx > 0) {
+            onMove(idx, idx - 1); dragDelta = 0f
+        }
+    }
     Column(modifier = Modifier.padding(horizontal = IptvSpacing.screenHorizontal)) {
         SectionHeader(
             title = stringResource(R.string.config_section_epg)
@@ -891,7 +962,16 @@ private fun EpgSection(
         } else {
             sources.forEach { source ->
                 IptvCard(
-                    modifier = Modifier.padding(bottom = 9.dp),
+                    modifier = Modifier
+                        .padding(bottom = 9.dp)
+                        .longPressReorder(
+                            id = source.id,
+                            draggingId = { draggingId },
+                            offset = { dragDelta },
+                            onStart = { draggingId = source.id; dragDelta = 0f },
+                            onDelta = onDragDelta,
+                            onFinish = { draggingId = null; dragDelta = 0f }
+                        ),
                     shape = RoundedCornerShape(IptvRadius.cardTight),
                     onClick = { onEdit(source) }
                 ) {
