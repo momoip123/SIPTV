@@ -1,6 +1,7 @@
 package com.iptv.player.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -51,8 +52,8 @@ fun PillDialogButton(
 ) {
     val shape = RoundedCornerShape(14.dp)
     val background = when (tone) {
-        PillTone.NEUTRAL -> MaterialTheme.colorScheme.surfaceVariant
-        PillTone.DANGER -> MaterialTheme.colorScheme.error.copy(alpha = 0.12f)
+        PillTone.NEUTRAL -> glassSurfaceColor()
+        PillTone.DANGER -> MaterialTheme.colorScheme.error.copy(alpha = 0.14f)
         PillTone.BRAND -> MaterialTheme.colorScheme.primary
     }
     val contentColor = when (tone) {
@@ -65,6 +66,7 @@ fun PillDialogButton(
             .heightIn(min = 46.dp)
             .clip(shape)
             .background(background)
+            .border(1.dp, if (tone == PillTone.BRAND) Color.Transparent else glassBorderColor(), shape)
             .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 18.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.Center,
@@ -118,7 +120,7 @@ fun PillOptionButton(
     selected: Boolean = false,
     enabled: Boolean = true
 ) {
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(16.dp)
     val alpha = if (enabled) 1f else 0.45f
     Row(
         modifier = modifier
@@ -126,9 +128,10 @@ fun PillOptionButton(
             .heightIn(min = 44.dp)
             .clip(shape)
             .background(
-                if (selected) MaterialTheme.colorScheme.primaryContainer
-                else MaterialTheme.colorScheme.surfaceVariant
+                if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+                else glassSurfaceColor()
             )
+            .border(1.dp, glassBorderColor(), shape)
             .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 18.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically

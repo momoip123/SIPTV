@@ -113,6 +113,8 @@ import com.iptv.player.ui.components.IptvCard
 import com.iptv.player.ui.components.cardShadow
 import com.iptv.player.ui.components.IptvDivider
 import com.iptv.player.ui.components.IptvTopBar
+import com.iptv.player.ui.components.glassBorderColor
+import com.iptv.player.ui.components.glassSurfaceColor
 import com.iptv.player.ui.components.PrimaryButton
 import com.iptv.player.ui.components.IptvIconButton
 import com.iptv.player.ui.components.InfoPill
@@ -530,8 +532,9 @@ private fun ConfigSectionRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .clip(RoundedCornerShape(18.dp))
+            .background(glassSurfaceColor())
+            .border(1.dp, glassBorderColor(), RoundedCornerShape(18.dp))
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
@@ -562,11 +565,13 @@ private fun ConfigSectionItem(
             .height(36.dp)
             .clip(RoundedCornerShape(9.dp))
             .background(
-                if (selected) MaterialTheme.colorScheme.surface else Color.Transparent
+                if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+                else Color.Transparent
             )
             .border(
                 width = if (selected) 1.dp else 0.dp,
-                color = if (selected) MaterialTheme.colorScheme.outlineVariant else Color.Transparent,
+                color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.26f)
+                else Color.Transparent,
                 shape = RoundedCornerShape(9.dp)
             )
             .clickable(onClick = onClick),
@@ -615,10 +620,10 @@ private fun SourceField(
             singleLine = singleLine,
             shape = RoundedCornerShape(IptvRadius.cardTight),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                focusedBorderColor = MaterialTheme.colorScheme.primary,
-                unfocusedBorderColor = Color.Transparent
+                focusedContainerColor = glassSurfaceColor(),
+                unfocusedContainerColor = glassSurfaceColor(),
+                focusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.55f),
+                unfocusedBorderColor = glassBorderColor()
             )
         )
     }
@@ -637,8 +642,9 @@ private fun ConfigEmptyCard(text: String, actionLabel: String, onAction: () -> U
             Box(
                 modifier = Modifier
                     .size(54.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.primaryContainer),
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f))
+                    .border(1.dp, glassBorderColor(), RoundedCornerShape(20.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(

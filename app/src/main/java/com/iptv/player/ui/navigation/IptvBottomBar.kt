@@ -45,6 +45,8 @@ import com.iptv.player.R
 import com.iptv.player.core.designsystem.theme.IptvRadius
 import com.iptv.player.core.designsystem.theme.IptvSpacing
 import com.iptv.player.core.designsystem.theme.IptvText
+import com.iptv.player.ui.components.glassBorderColor
+import com.iptv.player.ui.components.glassSurfaceColor
 
 /**
  * 底部导航：实心 surface + 1dp 边框 + 轻阴影，4 个 tab 与「+」在同一容器内。
@@ -64,10 +66,10 @@ fun IptvBottomBar(
             .navigationBarsPadding()
             .padding(horizontal = 16.dp, vertical = 10.dp)
             .height(66.dp)
-            .shadow(8.dp, RoundedCornerShape(IptvRadius.bar), ambientColor = Color(0x1A151A24), spotColor = Color(0x1A151A24))
+            .shadow(14.dp, RoundedCornerShape(IptvRadius.bar), ambientColor = Color(0x22000000), spotColor = Color(0x22000000))
             .clip(RoundedCornerShape(IptvRadius.bar))
-            .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(IptvRadius.bar))
+            .background(glassSurfaceColor())
+            .border(1.dp, glassBorderColor(), RoundedCornerShape(IptvRadius.bar))
             .padding(horizontal = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -152,7 +154,7 @@ private fun NavItem(
                 .size(32.dp)
                 .clip(RoundedCornerShape(10.dp))
                 .background(
-                    if (selected) MaterialTheme.colorScheme.primaryContainer
+                    if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
                     else Color.Transparent
                 ),
             contentAlignment = Alignment.Center

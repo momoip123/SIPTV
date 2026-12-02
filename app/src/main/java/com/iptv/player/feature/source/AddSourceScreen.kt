@@ -84,6 +84,8 @@ import com.iptv.player.di.AppViewModels
 import com.iptv.player.ui.components.IptvCard
 import com.iptv.player.ui.components.cardShadow
 import com.iptv.player.ui.components.IptvTopBar
+import com.iptv.player.ui.components.glassBorderColor
+import com.iptv.player.ui.components.glassSurfaceColor
 import com.iptv.player.ui.components.iptvPageGradient
 import com.iptv.player.ui.components.NetworkTestRow
 import com.iptv.player.ui.components.InfoPill
@@ -399,8 +401,9 @@ private fun ImportTabRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .clip(RoundedCornerShape(18.dp))
+            .background(glassSurfaceColor())
+            .border(1.dp, glassBorderColor(), RoundedCornerShape(18.dp))
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
@@ -437,11 +440,13 @@ private fun ImportTabItem(
             .height(36.dp)
             .clip(RoundedCornerShape(9.dp))
             .background(
-                if (selected) MaterialTheme.colorScheme.surface else Color.Transparent
+                if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+                else Color.Transparent
             )
             .border(
                 width = if (selected) 1.dp else 0.dp,
-                color = if (selected) MaterialTheme.colorScheme.outlineVariant else Color.Transparent,
+                color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.26f)
+                else Color.Transparent,
                 shape = RoundedCornerShape(9.dp)
             )
             .clickable(onClick = onClick),
@@ -494,10 +499,10 @@ private fun NameField(value: String, onNameChange: (String) -> Unit) {
             singleLine = true,
             shape = RoundedCornerShape(IptvRadius.cardTight),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                focusedBorderColor = MaterialTheme.colorScheme.primary,
-                unfocusedBorderColor = Color.Transparent
+                focusedContainerColor = glassSurfaceColor(),
+                unfocusedContainerColor = glassSurfaceColor(),
+                focusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.55f),
+                unfocusedBorderColor = glassBorderColor()
             )
         )
     }
@@ -526,10 +531,10 @@ private fun UserAgentField(
             singleLine = true,
             shape = RoundedCornerShape(IptvRadius.cardTight),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                focusedBorderColor = MaterialTheme.colorScheme.primary,
-                unfocusedBorderColor = Color.Transparent
+                focusedContainerColor = glassSurfaceColor(),
+                unfocusedContainerColor = glassSurfaceColor(),
+                focusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.55f),
+                unfocusedBorderColor = glassBorderColor()
             )
         )
     }
@@ -546,8 +551,8 @@ private fun FileTab(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(IptvRadius.lg))
-                .background(MaterialTheme.colorScheme.surface)
-                .dashedBorder(MaterialTheme.colorScheme.outlineVariant, 1.5.dp, IptvRadius.lg)
+                .background(glassSurfaceColor())
+                .dashedBorder(MaterialTheme.colorScheme.primary.copy(alpha = 0.42f), 1.5.dp, IptvRadius.lg)
                 .clickable(onClick = onPick)
         ) {
             Column(
@@ -633,10 +638,10 @@ private fun TextTab(
             },
             shape = RoundedCornerShape(IptvRadius.cardTight),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                focusedBorderColor = MaterialTheme.colorScheme.primary,
-                unfocusedBorderColor = Color.Transparent
+                focusedContainerColor = glassSurfaceColor(),
+                unfocusedContainerColor = glassSurfaceColor(),
+                focusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.55f),
+                unfocusedBorderColor = glassBorderColor()
             )
         )
         }
@@ -665,10 +670,10 @@ private fun UrlTab(
                 imeAction = ImeAction.Go
             ),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                focusedBorderColor = MaterialTheme.colorScheme.primary,
-                unfocusedBorderColor = Color.Transparent
+                focusedContainerColor = glassSurfaceColor(),
+                unfocusedContainerColor = glassSurfaceColor(),
+                focusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.55f),
+                unfocusedBorderColor = glassBorderColor()
             )
         )
         }
@@ -694,7 +699,8 @@ private fun SecondaryAction(
         modifier = modifier
             .height(46.dp)
             .clip(RoundedCornerShape(IptvRadius.button))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .background(glassSurfaceColor())
+            .border(1.dp, glassBorderColor(), RoundedCornerShape(IptvRadius.button))
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {

@@ -18,22 +18,22 @@ object IptvRadius {
 
     /** 标签 / 分类项 */
     val chip = 100.dp
-    /** 列表卡片 */
-    val card = 18.dp
+    /** 列表卡片：毛玻璃卡片用更大的圆角 */
+    val card = 24.dp
     /** 源卡 / 输入框 */
-    val cardTight = 14.dp
+    val cardTight = 18.dp
     /** 主按钮 */
-    val button = 14.dp
+    val button = 16.dp
     /** 个人中心头部 */
-    val hero = 24.dp
+    val hero = 28.dp
     /** 底部导航 */
-    val bar = 20.dp
+    val bar = 26.dp
     /** 徽章 / 小标签 */
-    val badge = 8.dp
+    val badge = 9.dp
     /** 收藏按钮 / 小图标底 */
-    val tile = 10.dp
+    val tile = 14.dp
     /** 频道 logo */
-    val logo = 14.dp
+    val logo = 16.dp
 }
 
 val IptvShapes = Shapes(

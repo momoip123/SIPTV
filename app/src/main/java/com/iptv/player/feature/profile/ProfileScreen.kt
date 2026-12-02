@@ -2,6 +2,7 @@ package com.iptv.player.feature.profile
 
 import android.os.Build
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -94,6 +95,8 @@ import com.iptv.player.domain.model.ThemeModeOption
 import com.iptv.player.ui.components.IptvCard
 import com.iptv.player.ui.components.IptvDivider
 import com.iptv.player.ui.components.IptvTopBar
+import com.iptv.player.ui.components.glassBorderColor
+import com.iptv.player.ui.components.glassSurfaceColor
 import com.iptv.player.ui.components.InfoPill
 import com.iptv.player.ui.components.SecondaryButton
 import com.iptv.player.ui.components.SectionHeader
@@ -441,8 +444,9 @@ private fun ProfileHeader(versionName: String, onLogin: () -> Unit) {
                 Box(
                     modifier = Modifier
                         .size(52.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(MaterialTheme.colorScheme.primaryContainer),
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f))
+                        .border(1.dp, glassBorderColor(), RoundedCornerShape(18.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -574,11 +578,12 @@ private fun MenuRow(
         Box(
             modifier = Modifier
                 .size(34.dp)
-                .clip(RoundedCornerShape(10.dp))
+                .clip(RoundedCornerShape(12.dp))
                 .background(
-                    if (enabled) MaterialTheme.colorScheme.primaryContainer
-                    else MaterialTheme.colorScheme.surfaceVariant
-                ),
+                    if (enabled) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                    else glassSurfaceColor()
+                )
+                .border(1.dp, glassBorderColor(), RoundedCornerShape(12.dp)),
             contentAlignment = Alignment.Center
         ) {
             Icon(

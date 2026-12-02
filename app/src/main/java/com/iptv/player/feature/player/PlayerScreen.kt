@@ -10,6 +10,7 @@ import android.view.WindowManager
 import androidx.annotation.OptIn
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -877,7 +878,8 @@ private fun PortraitControlBar(
             .fillMaxWidth()
             .padding(horizontal = 12.dp)
             .clip(RoundedCornerShape(IptvRadius.card))
-            .background(PlayerCard)
+            .background(PlayerCard.copy(alpha = 0.82f))
+            .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(IptvRadius.card))
             .padding(horizontal = 14.dp, vertical = 10.dp)
     ) {
         Row(
@@ -1278,7 +1280,8 @@ private fun ChannelInfoRow(
             .fillMaxWidth()
             .padding(horizontal = 12.dp)
             .clip(RoundedCornerShape(IptvRadius.card))
-            .background(PlayerCard)
+            .background(PlayerCard.copy(alpha = 0.82f))
+            .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(IptvRadius.card))
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -1389,7 +1392,8 @@ private fun EpgListPanel(
                 .padding(horizontal = 12.dp)
                 .weight(1f)
                 .clip(RoundedCornerShape(IptvRadius.card))
-                .background(PlayerCard)
+                .background(PlayerCard.copy(alpha = 0.82f))
+                .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(IptvRadius.card))
                 .padding(horizontal = 14.dp, vertical = 12.dp)
         ) {
             Row(

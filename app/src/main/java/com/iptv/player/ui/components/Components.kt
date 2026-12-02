@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -42,8 +44,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -66,25 +72,95 @@ val BrandGradient: Brush
         end = androidx.compose.ui.geometry.Offset(500f, 500f)
     )
 
-/** 页面背景：干净的实体浅灰 / 深色，不再铺大面积蓝色渐变。 */
+/** 页面底色：极浅的蓝紫洗色，给毛玻璃卡片提供可透出的层次。 */
 @Composable
-fun Modifier.iptvPageGradient(): Modifier = this.background(MaterialTheme.colorScheme.background)
+fun Modifier.iptvPageGradient(): Modifier {
+    val scheme = MaterialTheme.colorScheme
+    val top = lerp(scheme.background, scheme.primary, 0.10f)
+    val middle = scheme.background
+    val bottom = lerp(scheme.background, scheme.secondary, 0.07f)
+    return this.drawBehind {
+        drawRect(Brush.verticalGradient(listOf(top, middle, bottom)))
+        drawCircle(
+            brush = Brush.radialGradient(
+                listOf(scheme.primary.copy(alpha = 0.16f), Color.Transparent),
+                center = Offset(size.width * 0.92f, size.height * 0.02f),
+                radius = size.width * 0.62f
+            ),
+            radius = size.width * 0.62f,
+            center = Offset(size.width * 0.92f, size.height * 0.02f)
+        )
+        drawCircle(
+            brush = Brush.radialGradient(
+                listOf(scheme.tertiary.copy(alpha = 0.10f), Color.Transparent),
+                center = Offset(size.width * 0.02f, size.height * 0.92f),
+                radius = size.width * 0.55f
+            ),
+            radius = size.width * 0.55f,
+            center = Offset(size.width * 0.02f, size.height * 0.92f)
+        )
+    }
+}
 
+/** 页面背景：洗色渐变 + 两团柔和光斑，毛玻璃卡片压在上面时会有真实透光感。 */
 @Composable
 fun IptvPageBackground(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val top = lerp(scheme.background, scheme.primary, 0.12f)
+    val bottom = lerp(scheme.background, scheme.secondary, 0.08f)
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-    ) { content() }
+            .background(Brush.verticalGradient(listOf(top, scheme.background, bottom)))
+    ) {
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .offset(x = 120.dp, y = (-90).dp)
+                .size(340.dp)
+                .background(
+                    Brush.radialGradient(
+                        listOf(scheme.primary.copy(alpha = 0.22f), Color.Transparent)
+                    ),
+                    CircleShape
+                )
+        )
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .offset(x = (-100).dp, y = 110.dp)
+                .size(300.dp)
+                .background(
+                    Brush.radialGradient(
+                        listOf(scheme.tertiary.copy(alpha = 0.16f), Color.Transparent)
+                    ),
+                    CircleShape
+                )
+        )
+        content()
+    }
+}
+
+/** 卡片 / 输入框的玻璃底色：浅色模式偏白半透明，深色模式偏深半透明。 */
+@Composable
+fun glassSurfaceColor(): Color {
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    return MaterialTheme.colorScheme.surface.copy(alpha = if (dark) 0.56f else 0.76f)
+}
+
+/** 玻璃高光边：浅色模式接近白边，深色模式只用极细白线勾边。 */
+@Composable
+fun glassBorderColor(): Color {
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    return Color.White.copy(alpha = if (dark) 0.14f else 0.72f)
 }
 
 /** 轻量图标底 / 小控件底：surfaceVariant + 细边，替代毛玻璃。 */
 @Composable
 fun Modifier.glassPill(shape: Shape = RoundedCornerShape(IptvRadius.tile)): Modifier = this
     .clip(shape)
-    .background(MaterialTheme.colorScheme.surfaceVariant)
-    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
+    .background(glassSurfaceColor())
+    .border(1.dp, glassBorderColor(), shape)
 
 /** 台标底板：保留深色底，保证白色台标在浅色/深色模式下都能看清。 */
 @Composable
@@ -98,7 +174,7 @@ fun Modifier.glassPlate(shape: Shape = RoundedCornerShape(IptvRadius.logo)): Mod
 @Composable
 fun Modifier.cardShadow(shape: Shape = RoundedCornerShape(IptvRadius.card)): Modifier =
     this.shadow(
-        elevation = 2.dp,
+        elevation = 8.dp,
         shape = shape,
         ambientColor = CardShadowColor,
         spotColor = CardShadowColor
@@ -181,9 +257,9 @@ fun IptvIconButton(
     Box(
         modifier = modifier
             .size(40.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(16.dp))
+            .background(glassSurfaceColor())
+            .border(1.dp, glassBorderColor(), RoundedCornerShape(16.dp))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
@@ -210,8 +286,8 @@ fun IptvCard(
             .fillMaxWidth()
             .cardShadow(shape)
             .clip(shape)
-            .background(container ?: MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
+            .background(container ?: glassSurfaceColor())
+            .border(1.dp, glassBorderColor(), shape)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
     ) {
         content()
@@ -364,10 +440,10 @@ fun SearchInput(
             imeAction = androidx.compose.ui.text.input.ImeAction.Search
         ),
         colors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-            focusedBorderColor = Color.Transparent,
-            unfocusedBorderColor = Color.Transparent,
+            focusedContainerColor = glassSurfaceColor(),
+            unfocusedContainerColor = glassSurfaceColor(),
+            focusedBorderColor = glassBorderColor(),
+            unfocusedBorderColor = glassBorderColor(),
             cursorColor = MaterialTheme.colorScheme.primary
         )
     )
@@ -393,8 +469,9 @@ fun EmptyState(
         Box(
             modifier = Modifier
                 .size(76.dp)
-                .clip(RoundedCornerShape(22.dp))
-                .background(MaterialTheme.colorScheme.primaryContainer),
+                .clip(RoundedCornerShape(24.dp))
+                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f))
+                .border(1.dp, glassBorderColor(), RoundedCornerShape(24.dp)),
             contentAlignment = Alignment.Center
         ) {
             Icon(

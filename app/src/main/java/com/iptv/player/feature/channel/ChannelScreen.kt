@@ -74,6 +74,8 @@ import com.iptv.player.ui.components.EmptyState
 import com.iptv.player.ui.components.IptvCard
 import com.iptv.player.ui.components.IptvIconButton
 import com.iptv.player.ui.components.IptvPageBackground
+import com.iptv.player.ui.components.glassBorderColor
+import com.iptv.player.ui.components.glassSurfaceColor
 import com.iptv.player.ui.components.SearchInput
 import com.iptv.player.ui.components.TimeFormat
 import java.util.Locale
@@ -307,13 +309,13 @@ private fun SourceRow(
                     .height(30.dp)
                     .clip(RoundedCornerShape(IptvRadius.chip))
                     .background(
-                        if (selected) MaterialTheme.colorScheme.primaryContainer
-                        else MaterialTheme.colorScheme.surface
+                        if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+                        else glassSurfaceColor()
                     )
                     .border(
                         width = 1.dp,
-                        color = if (selected) Color.Transparent
-                        else MaterialTheme.colorScheme.outlineVariant,
+                        color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
+                        else glassBorderColor(),
                         shape = RoundedCornerShape(IptvRadius.chip)
                     )
                     .clickable { onSelect(source.id) }
@@ -342,8 +344,9 @@ private fun ChannelTabRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .clip(RoundedCornerShape(18.dp))
+            .background(glassSurfaceColor())
+            .border(1.dp, glassBorderColor(), RoundedCornerShape(18.dp))
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
@@ -359,12 +362,12 @@ private fun ChannelTabRow(
                     .height(34.dp)
                     .clip(RoundedCornerShape(9.dp))
                     .background(
-                        if (selected == tab) MaterialTheme.colorScheme.surface
+                        if (selected == tab) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
                         else Color.Transparent
                     )
                     .border(
                         width = if (selected == tab) 1.dp else 0.dp,
-                        color = if (selected == tab) MaterialTheme.colorScheme.outlineVariant
+                        color = if (selected == tab) MaterialTheme.colorScheme.primary.copy(alpha = 0.26f)
                         else Color.Transparent,
                         shape = RoundedCornerShape(9.dp)
                     )
@@ -431,12 +434,13 @@ private fun GroupChip(text: String, selected: Boolean, onClick: () -> Unit) {
             .height(34.dp)
             .clip(RoundedCornerShape(IptvRadius.chip))
             .background(
-                if (selected) MaterialTheme.colorScheme.primaryContainer
-                else MaterialTheme.colorScheme.surface
+                if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+                else glassSurfaceColor()
             )
             .border(
                 width = 1.dp,
-                color = if (selected) Color.Transparent else MaterialTheme.colorScheme.outlineVariant,
+                color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.26f)
+                else glassBorderColor(),
                 shape = RoundedCornerShape(IptvRadius.chip)
             )
             .clickable(onClick = onClick)
