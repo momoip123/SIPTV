@@ -267,19 +267,21 @@ private fun ProxyCard(
                     maxLines = 1,
                     modifier = Modifier.weight(1f)
                 )
-                Text(
-                    text = stringResource(
-                        if (testing) R.string.proxy_testing else R.string.proxy_test
-                    ),
-                    style = IptvText.badge.copy(fontWeight = FontWeight.SemiBold),
-                    color = if (testing) TextTertiary else BrandBlue,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .clickable(enabled = !testing, onClick = onTest)
-                        .padding(horizontal = 6.dp, vertical = 2.dp)
-                )
+                if (profile.type == ProxyType.HTTP) {
+                    Text(
+                        text = stringResource(
+                            if (testing) R.string.proxy_testing else R.string.proxy_test
+                        ),
+                        style = IptvText.badge.copy(fontWeight = FontWeight.SemiBold),
+                        color = if (testing) TextTertiary else BrandBlue,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable(enabled = !testing, onClick = onTest)
+                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                    )
+                }
             }
-            testResult?.let { result ->
+            testResult?.takeIf { profile.type == ProxyType.HTTP }?.let { result ->
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = stringResource(
@@ -389,13 +391,13 @@ private fun ProxyEditorDialog(
                     PillOptionButton(
                         text = "HTTP",
                         selected = type == ProxyType.HTTP,
-                        onClick = { type = ProxyType.HTTP },
+                        onClick = { type = ProxyType.HTTP; testResult = null },
                         modifier = Modifier.weight(1f)
                     )
                     PillOptionButton(
                         text = "SOCKS5",
                         selected = type == ProxyType.SOCKS5,
-                        onClick = { type = ProxyType.SOCKS5 },
+                        onClick = { type = ProxyType.SOCKS5; testResult = null },
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -416,63 +418,61 @@ private fun ProxyEditorDialog(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth()
                 )
-                Spacer(modifier = Modifier.height(8.dp))
-                OutlinedTextField(
-                    value = username,
-                    onValueChange = { username = it },
-                    label = { Text(stringResource(R.string.proxy_username)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                OutlinedTextField(
-                    value = password,
-                    onValueChange = { password = it },
-                    label = { Text(stringResource(R.string.proxy_password)) },
-                    singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Text(
-                    text = stringResource(R.string.proxy_auth_hint),
-                    style = IptvText.badge,
-                    color = TextTertiary,
-                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    PillOptionButton(
-                        text = stringResource(
-                            if (testing) R.string.proxy_testing else R.string.proxy_test
-                        ),
-                        selected = false,
-                        onClick = {
-                            if (testing) return@PillOptionButton
-                            val draft = buildDraft()
-                            if (draft == null) {
-                                error = invalidMessage
-                            } else {
-                                error = null
-                                scope.launch {
-                                    testing = true
-                                    testResult = container.proxies.testConnection(draft)
-                                    testing = false
-                                }
-                            }
-                        },
-                        modifier = Modifier.weight(1f)
+                if (type == ProxyType.SOCKS5) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = username,
+                        onValueChange = { username = it },
+                        label = { Text(stringResource(R.string.proxy_username)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = password,
+                        onValueChange = { password = it },
+                        label = { Text(stringResource(R.string.proxy_password)) },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
-                testResult?.let { result ->
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = stringResource(
-                            if (result.success) R.string.proxy_test_ok else R.string.proxy_test_fail,
-                            result.message
-                        ),
-                        style = IptvText.badge,
-                        color = if (result.success) BrandBlue else ErrorRed
-                    )
+                if (type == ProxyType.HTTP) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        PillOptionButton(
+                            text = stringResource(
+                                if (testing) R.string.proxy_testing else R.string.proxy_test
+                            ),
+                            selected = false,
+                            onClick = {
+                                if (testing) return@PillOptionButton
+                                val draft = buildDraft()
+                                if (draft == null) {
+                                    error = invalidMessage
+                                } else {
+                                    error = null
+                                    scope.launch {
+                                        testing = true
+                                        testResult = container.proxies.testConnection(draft)
+                                        testing = false
+                                    }
+                                }
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    testResult?.let { result ->
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = stringResource(
+                                if (result.success) R.string.proxy_test_ok else R.string.proxy_test_fail,
+                                result.message
+                            ),
+                            style = IptvText.badge,
+                            color = if (result.success) BrandBlue else ErrorRed
+                        )
+                    }
                 }
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(

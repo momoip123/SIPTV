@@ -106,50 +106,45 @@ class ProxyStore(private val settings: SettingsDataStore) {
     fun applyProxy(base: OkHttpClient, profile: ProxyProfile, connectMs: Int, readMs: Int): OkHttpClient =
         buildClient(base, profile, connectMs, readMs)
 
-    /** 代理连通性测试：真实走一遍代理请求，不验证目标内容，只看链路是否建立 */
+    /**
+     * HTTP 代理连通性测试：直接访问代理自身地址的 `/status` 页面（udpxy 等网关都提供该页），
+     * 能正常拿到 2xx 即视为成功。不通过代理本身转发，避免测试结果被目标网站左右。
+     * SOCKS5 暂不提供测试。
+     */
     suspend fun testConnection(profile: ProxyProfile, connectMs: Int = 8000): ProxyTestResult {
+        if (profile.type != ProxyType.HTTP) {
+            return ProxyTestResult(false, "SOCKS5 暂不支持连接测试", ProxyFailureReason.UNKNOWN)
+        }
         if (profile.host.isBlank() || profile.port !in 1..65535) {
             return ProxyTestResult(false, "代理地址或端口不合法", ProxyFailureReason.UNKNOWN)
         }
+        val testUrl = statusTestUrl(profile)
+            ?: return ProxyTestResult(false, "代理地址或端口不合法", ProxyFailureReason.UNKNOWN)
         val started = System.currentTimeMillis()
-        Log.d(
-            LOG_TAG,
-            "test proxy ${profile.type} ${profile.host}:${profile.port} " +
-                "auth=${!profile.username.isNullOrBlank()} remoteDns=${profile.type == ProxyType.SOCKS5}"
-        )
+        Log.d(LOG_TAG, "test http proxy status url=$testUrl auth=${!profile.username.isNullOrBlank()}")
         return try {
-            val client = buildClient(testBaseClient, profile, connectMs, connectMs, LOG_TAG)
-            client.newCall(
-                Request.Builder()
-                    .url(TEST_URL)
-                    .head()
-                    .build()
-            ).execute().use { response ->
+            val client = testBaseClient.newBuilder()
+                .connectTimeout(connectMs.toLong(), TimeUnit.MILLISECONDS)
+                .readTimeout(connectMs.toLong(), TimeUnit.MILLISECONDS)
+                .retryOnConnectionFailure(false)
+                .build()
+            client.newCall(Request.Builder().url(testUrl).get().build()).execute().use { response ->
                 val elapsed = System.currentTimeMillis() - started
-                if (response.code == 407) {
-                    ProxyTestResult(
-                        false,
-                        "认证失败（HTTP 407）",
-                        ProxyFailureReason.AUTH_FAILED,
-                        elapsed
-                    )
+                if (response.code in 200..299) {
+                    ProxyTestResult(true, "代理可用 · HTTP ${response.code} · ${elapsed}ms", null, elapsed)
                 } else {
                     ProxyTestResult(
-                        true,
-                        "代理可用 · HTTP ${response.code} · ${elapsed}ms",
-                        null,
+                        false,
+                        "访问 /status 失败 · HTTP ${response.code}",
+                        ProxyFailureReason.PROXY_PROTOCOL_ERROR,
                         elapsed
                     )
                 }
             }
-        } catch (e: ProxyConnectException) {
-            val elapsed = System.currentTimeMillis() - started
-            Log.w(LOG_TAG, "proxy test failed reason=${e.reason}", e)
-            ProxyTestResult(false, failureText(e.reason, e.message), e.reason, elapsed)
         } catch (e: Exception) {
             val elapsed = System.currentTimeMillis() - started
             val mapped = ProxyDialer.mapFailure(e)
-            Log.w(LOG_TAG, "proxy test failed reason=${mapped.reason}", e)
+            Log.w(LOG_TAG, "http proxy status test failed reason=${mapped.reason} url=$testUrl", e)
             ProxyTestResult(false, failureText(mapped.reason, mapped.message), mapped.reason, elapsed)
         }
     }
@@ -234,6 +229,15 @@ class ProxyStore(private val settings: SettingsDataStore) {
         /** 代理选择规则：启用 + 绑定该源，多条命中取列表靠前的一条。纯函数，便于单测。 */
         fun activeForSource(profiles: List<ProxyProfile>, sourceId: Long): ProxyProfile? =
             profiles.firstOrNull { it.enabled && sourceId in it.sourceIds }
+
+        /** HTTP 代理测试地址：代理自身 host:port + /status；SOCKS5 或地址非法返回 null */
+        fun statusTestUrl(profile: ProxyProfile): String? {
+            if (profile.type != ProxyType.HTTP) return null
+            val host = normalizeHost(profile.host)
+            if (host.isBlank() || profile.port !in 1..65535) return null
+            val authority = if (host.contains(':')) "[$host]:${profile.port}" else "$host:${profile.port}"
+            return "http://$authority/status"
+        }
 
         /** 把用户误填的 http://host:port/ 之类整理成纯 host，兼容 IPv6 方括号 */
         fun normalizeHost(raw: String): String {

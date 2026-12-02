@@ -336,7 +336,6 @@
     <string name="proxy_protocol_desc">HTTP：正向代理，用于 HTTP/HTTPS、HLS、DASH 及分片/密钥请求。</string>
     <string name="proxy_protocol_desc_socks">SOCKS5：支持无认证与用户名密码认证，域名由代理远程解析；UDP/组播不保证支持。</string>
     <string name="proxy_protocol_desc_udpxy">udpxy：把 udp://239.x.x.x:端口 直接填入频道源，由网关转为 HTTP；不要配置成 HTTP 正向代理。</string>
-    <string name="proxy_auth_hint">留空表示代理无需认证</string>
     <string name="proxy_test">测试连接</string>
     <string name="proxy_testing">测试中…</string>
     <string name="proxy_test_ok">测试成功：%1$s</string>

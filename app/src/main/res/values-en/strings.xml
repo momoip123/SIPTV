@@ -327,7 +327,6 @@
     <string name="proxy_protocol_desc">HTTP: forward proxy for HTTP/HTTPS, HLS, DASH and segment/key requests.</string>
     <string name="proxy_protocol_desc_socks">SOCKS5: no-auth and username/password auth; domain names are resolved remotely by the proxy. UDP/multicast is not guaranteed.</string>
     <string name="proxy_protocol_desc_udpxy">udpxy: put udp://239.x.x.x:port directly in the channel source; the gateway converts it to HTTP. Do not configure it as an HTTP forward proxy.</string>
-    <string name="proxy_auth_hint">Leave empty if the proxy requires no authentication</string>
     <string name="proxy_test">Test</string>
     <string name="proxy_testing">Testing…</string>
     <string name="proxy_test_ok">Success: %1$s</string>
