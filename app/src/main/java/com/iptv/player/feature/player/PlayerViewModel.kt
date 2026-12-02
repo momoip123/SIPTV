@@ -23,6 +23,7 @@ import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.rtsp.RtspMediaSource
+import javax.net.SocketFactory
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.extractor.DefaultExtractorsFactory
@@ -37,8 +38,12 @@ import com.iptv.player.data.local.SettingsDataStore
 import com.iptv.player.data.playback.CountingDataSourceFactory
 import com.iptv.player.data.playback.StreamMetrics
 import com.iptv.player.data.playback.UdpTsDataSource
+import com.iptv.player.data.proxy.HttpConnectSocketFactory
+import com.iptv.player.data.proxy.ProxyStore
 import com.iptv.player.data.proxy.ProxyProfile
+import com.iptv.player.data.proxy.ProxyProtocolPolicy
 import com.iptv.player.data.proxy.ProxyType
+import com.iptv.player.data.proxy.Socks5SocketFactory
 import com.iptv.player.di.AppContainer
 import com.iptv.player.domain.model.Channel
 import com.iptv.player.domain.model.DecoderMode
@@ -173,6 +178,8 @@ class PlayerViewModel(
     private var currentChannel: Channel? = null
     /** 当前实际播放路由，便于错误日志里还原原始地址与转换后地址 */
     private var currentRoute: PlaybackRoute? = null
+    /** 当前频道实际使用的代理；外部字幕重载等二次请求必须继续走同一代理 */
+    private var currentProxy: ProxyProfile? = null
     private var externalSubtitleUri: String? = null
     private var externalSubtitleMime: String? = null
     private var externalSubtitleLabel: String? = null
@@ -271,11 +278,14 @@ class PlayerViewModel(
         // udpxy 场景：绑定了启用中的 HTTP 代理且源地址是 udp/rtp 时，改写成网关 HTTP 地址
         val route = resolveRoute(channel.streamUrl, proxy)
         currentRoute = route
+        currentProxy = proxy
+        val protocol = channel.streamUrl.substringBefore("://").lowercase()
         Log.d(
             TAG,
-            "startPlayback channel=${channel.name} original=${route.originalUrl} " +
-                "resolved=${route.url} viaUdpxy=${route.viaUdpxy} " +
-                "proxy=${proxy?.let { "${it.type} ${it.host}:${it.port}" } ?: "none"}"
+            "startPlayback channel=${channel.name} protocol=$protocol " +
+                "original=${route.originalUrl} resolved=${route.url} viaUdpxy=${route.viaUdpxy} " +
+                "proxy=${proxy?.let { "${it.name}(${it.type}) ${it.host}:${it.port}" } ?: "none"} " +
+                "remoteDns=${ProxyProtocolPolicy.usesRemoteDns(protocol, proxy)}"
         )
         // 播放初始化失败（而非网络失败）不应该让整个 App 崩溃，转成页面内的错误提示
         runCatching {
@@ -319,9 +329,18 @@ class PlayerViewModel(
         val lower = route.url.lowercase()
         val settings = playerSettingsValue
         val factory = when {
-            lower.startsWith("rtsp://") -> rtspSourceFactory
-            // 没有绑定 HTTP 网关时保持原有 UDP/RTP 直连数据源
-            lower.startsWith("udp://") || lower.startsWith("rtp://") -> udpSourceFactory
+            lower.startsWith("rtsp://") -> buildRtspFactory(settings, proxy)
+            // 没有绑定可用的 UDP 网关时保持原有 UDP/RTP 直连；
+            // 普通 SOCKS5 只保证 TCP，不承诺代理 UDP 组播，日志里明确提示。
+            lower.startsWith("udp://") || lower.startsWith("rtp://") -> {
+                if (ProxyProtocolPolicy.udpStaysDirect(ProxyProtocolPolicy.schemeOf(route.url), proxy) && proxy != null) {
+                    Log.w(
+                        TAG,
+                        "UDP/RTP 直连：${proxy.type} 不保证 UDP 组播；如需代理请配置 udpxy 网关"
+                    )
+                }
+                udpSourceFactory
+            }
             // udpxy 转出来的 HTTP 地址：普通 OkHttp 播放，绝不能再套一层正向代理
             route.viaUdpxy -> {
                 val loggingClient = okHttpClient.newBuilder()
@@ -329,19 +348,26 @@ class PlayerViewModel(
                     .readTimeout(settings.readTimeoutMs.toLong(), TimeUnit.MILLISECONDS)
                     .eventListener(udpxyEventListener)
                     .build()
+                Log.d(TAG, "udpxy playback url=${route.url} (udp/rtp -> http gateway)")
                 DefaultMediaSourceFactory(
                     CountingDataSourceFactory(
                         DefaultDataSource.Factory(context, OkHttpDataSource.Factory(loggingClient))
                     )
                 )
             }
-            // 普通 HTTP(S)/HLS：若该频道源绑定了启用中的代理，按代理重建数据源
-            (lower.startsWith("http://") || lower.startsWith("https://")) && proxy != null -> {
-                val client = container.proxies.applyProxy(
+            // HTTP(S)/HLS/DASH：按代理实例构建独立 DataSource；HLS 分片与密钥沿用同一 Factory
+            ProxyProtocolPolicy.usesForwardProxy(route.url, proxy) && proxy != null -> {
+                val client = container.proxies.buildClient(
                     okHttpClient,
                     proxy,
                     settings.connectTimeoutMs,
-                    settings.readTimeoutMs
+                    settings.readTimeoutMs,
+                    TAG
+                )
+                Log.d(
+                    TAG,
+                    "HTTP playback via ${proxy.type} ${proxy.host}:${proxy.port} " +
+                        "remoteDns=${ProxyProtocolPolicy.usesRemoteDns(ProxyProtocolPolicy.schemeOf(route.url), proxy)}"
                 )
                 DefaultMediaSourceFactory(
                     CountingDataSourceFactory(
@@ -352,6 +378,47 @@ class PlayerViewModel(
             else -> defaultSourceFactory
         } ?: throw IllegalStateException("播放源未初始化")
         return factory.createMediaSource(item)
+    }
+
+    /**
+     * RTSP 工厂：
+     * - 绑定代理时强制 RTP-over-RTSP（TCP），否则 UDP 媒体流会绕过代理，形成“控制面代理、媒体面直连”的假象；
+     * - SOCKS5 用自定义 SocketFactory 走 TCP 隧道；HTTP 代理用 CONNECT 隧道（部分代理限制 554 端口）；
+     * - 未绑定代理时遵循用户设置里的 RTSP TCP 开关。
+     */
+    private fun buildRtspFactory(
+        settings: PlayerSettings,
+        proxy: ProxyProfile?
+    ): MediaSource.Factory {
+        val forceTcp = ProxyProtocolPolicy.rtspForceTcp(settings.rtspForceTcp, proxy)
+        val factory = RtspMediaSource.Factory()
+            .setTimeoutMs(settings.readTimeoutMs.toLong())
+            .setUserAgent("IPTVPlayer/1.0")
+            .setForceUseRtpTcp(forceTcp)
+        Log.d(
+            TAG,
+            "RTSP factory forceTcp=$forceTcp proxy=${proxy?.let { "${it.type} ${it.host}:${it.port}" } ?: "none"}"
+        )
+        if (proxy != null) {
+            val socketFactory: SocketFactory? = when (proxy.type) {
+                ProxyType.SOCKS5 -> Socks5SocketFactory(
+                    proxyHost = ProxyStore.normalizeHost(proxy.host),
+                    proxyPort = proxy.port,
+                    username = proxy.username,
+                    password = proxy.password,
+                    timeoutMs = settings.connectTimeoutMs
+                )
+                ProxyType.HTTP -> HttpConnectSocketFactory(
+                    proxyHost = ProxyStore.normalizeHost(proxy.host),
+                    proxyPort = proxy.port,
+                    username = proxy.username,
+                    password = proxy.password,
+                    timeoutMs = settings.connectTimeoutMs
+                )
+            }
+            socketFactory?.let(factory::setSocketFactory)
+        }
+        return factory
     }
 
     /**
@@ -559,6 +626,7 @@ class PlayerViewModel(
         rtspSourceFactory = RtspMediaSource.Factory()
             .setTimeoutMs(settings.readTimeoutMs.toLong())
             .setUserAgent("IPTVPlayer/1.0")
+            .setForceUseRtpTcp(settings.rtspForceTcp)
 
         // 注意：setBufferDurationsMs 的参数顺序是
         // (minBufferMs, maxBufferMs, bufferForPlaybackMs, bufferForPlaybackAfterRebufferMs)，
@@ -1061,7 +1129,8 @@ class PlayerViewModel(
                     selectedSubtitleId = "external"
                 )
                 val player = ensurePlayer()
-                player.setMediaItem(buildMediaItem(channel, currentRoute?.url ?: channel.streamUrl))
+                val route = currentRoute ?: resolveRoute(channel.streamUrl, currentProxy)
+                player.setMediaSource(createMediaSource(buildMediaItem(channel, route.url), route, currentProxy))
                 player.prepare()
                 player.playWhenReady = true
             }

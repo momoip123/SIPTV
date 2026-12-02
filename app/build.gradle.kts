@@ -87,6 +87,10 @@ android {
         freeCompilerArgs += listOf("-Xjvm-default=all")
     }
 
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true

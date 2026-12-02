@@ -56,10 +56,13 @@ import com.iptv.player.core.designsystem.theme.TextPrimary
 import com.iptv.player.core.designsystem.theme.TextSecondary
 import com.iptv.player.core.designsystem.theme.TextTertiary
 import com.iptv.player.data.proxy.ProxyProfile
+import com.iptv.player.data.proxy.ProxyTestResult
 import com.iptv.player.data.proxy.ProxyType
+import com.iptv.player.domain.model.PlayerSettings
 import com.iptv.player.ui.components.IptvCard
 import com.iptv.player.ui.components.IptvTopBar
 import com.iptv.player.ui.components.InfoPill
+import com.iptv.player.ui.components.SettingSwitchRow
 import com.iptv.player.ui.components.PillDialogButton
 import com.iptv.player.ui.components.PillOptionButton
 import com.iptv.player.ui.components.iptvPageGradient
@@ -72,11 +75,15 @@ fun ProxySettingsScreen(onBack: () -> Unit) {
     val profiles by container.proxies.profiles.collectAsStateWithLifecycle()
     val sources by container.sourceRepository.observeSources()
         .collectAsStateWithLifecycle(initialValue = emptyList())
+    val playerSettings by container.settings.playerSettings
+        .collectAsStateWithLifecycle(initialValue = PlayerSettings())
     val scope = rememberCoroutineScope()
 
     var editing by remember { mutableStateOf<ProxyProfile?>(null) }
     var showEditor by remember { mutableStateOf(false) }
     var deleteTarget by remember { mutableStateOf<ProxyProfile?>(null) }
+    var cardTests by remember { mutableStateOf<Map<Long, ProxyTestResult>>(emptyMap()) }
+    var testingIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
 
     Box(modifier = Modifier.fillMaxSize().iptvPageGradient()) {
         Column(
@@ -106,6 +113,42 @@ fun ProxySettingsScreen(onBack: () -> Unit) {
                     color = TextTertiary,
                     modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
                 )
+                IptvCard(shape = RoundedCornerShape(IptvRadius.cardTight)) {
+                    Column(modifier = Modifier.padding(vertical = 6.dp)) {
+                        Text(
+                            text = stringResource(R.string.proxy_protocol_title),
+                            style = IptvText.caption.copy(fontWeight = FontWeight.SemiBold),
+                            color = TextPrimary,
+                            modifier = Modifier.padding(horizontal = 14.dp)
+                        )
+                        Text(
+                            text = stringResource(R.string.proxy_protocol_desc),
+                            style = IptvText.badge,
+                            color = TextSecondary,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 3.dp)
+                        )
+                        Text(
+                            text = stringResource(R.string.proxy_protocol_desc_socks),
+                            style = IptvText.badge,
+                            color = TextSecondary,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 3.dp)
+                        )
+                        Text(
+                            text = stringResource(R.string.proxy_protocol_desc_udpxy),
+                            style = IptvText.badge,
+                            color = TextSecondary,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 3.dp)
+                        )
+                        SettingSwitchRow(
+                            title = stringResource(R.string.proxy_rtsp_tcp),
+                            description = stringResource(R.string.proxy_rtsp_tcp_desc),
+                            checked = playerSettings.rtspForceTcp,
+                            onCheckedChange = { checked ->
+                                scope.launch { container.settings.setRtspForceTcp(checked) }
+                            }
+                        )
+                    }
+                }
                 if (profiles.isEmpty()) {
                     IptvCard(shape = RoundedCornerShape(IptvRadius.cardTight)) {
                         Text(
@@ -126,7 +169,19 @@ fun ProxySettingsScreen(onBack: () -> Unit) {
                             scope.launch { container.proxies.setEnabled(profile.id, enabled) }
                         },
                         onEdit = { editing = profile; showEditor = true },
-                        onDelete = { deleteTarget = profile }
+                        onDelete = { deleteTarget = profile },
+                        testResult = cardTests[profile.id],
+                        testing = profile.id in testingIds,
+                        onTest = {
+                            if (profile.id !in testingIds) {
+                                scope.launch {
+                                    testingIds = testingIds + profile.id
+                                    val result = container.proxies.testConnection(profile)
+                                    cardTests = cardTests + (profile.id to result)
+                                    testingIds = testingIds - profile.id
+                                }
+                            }
+                        }
                     )
                 }
                 Spacer(modifier = Modifier.height(IptvSpacing.contentBottomInset))
@@ -179,7 +234,10 @@ private fun ProxyCard(
     sourceNames: List<String>,
     onToggle: (Boolean) -> Unit,
     onEdit: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    testResult: ProxyTestResult?,
+    testing: Boolean,
+    onTest: () -> Unit
 ) {
     IptvCard(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onEdit),
@@ -201,12 +259,38 @@ private fun ProxyCard(
                 Spacer(modifier = Modifier.size(8.dp))
                 Switch(checked = profile.enabled, onCheckedChange = onToggle)
             }
-            Text(
-                text = profile.displayAddress,
-                style = IptvText.badge,
-                color = TextSecondary,
-                maxLines = 1
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = profile.displayAddress,
+                    style = IptvText.badge,
+                    color = TextSecondary,
+                    maxLines = 1,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    text = stringResource(
+                        if (testing) R.string.proxy_testing else R.string.proxy_test
+                    ),
+                    style = IptvText.badge.copy(fontWeight = FontWeight.SemiBold),
+                    color = if (testing) TextTertiary else BrandBlue,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable(enabled = !testing, onClick = onTest)
+                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                )
+            }
+            testResult?.let { result ->
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = stringResource(
+                        if (result.success) R.string.proxy_test_ok else R.string.proxy_test_fail,
+                        result.message
+                    ),
+                    style = IptvText.badge,
+                    color = if (result.success) BrandBlue else ErrorRed,
+                    maxLines = 2
+                )
+            }
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = if (sourceNames.isEmpty()) {
@@ -243,6 +327,8 @@ private fun ProxyEditorDialog(
     onDismiss: () -> Unit,
     onSave: (ProxyProfile) -> Unit
 ) {
+    val context = LocalContext.current
+    val container = remember(context) { (context.applicationContext as IptvApplication).container }
     var name by remember(initial) { mutableStateOf(initial?.name.orEmpty()) }
     var host by remember(initial) { mutableStateOf(initial?.host.orEmpty()) }
     var port by remember(initial) { mutableStateOf(initial?.port?.takeIf { it > 0 }?.toString().orEmpty()) }
@@ -253,7 +339,28 @@ private fun ProxyEditorDialog(
         mutableStateOf(initial?.sourceIds ?: emptySet<Long>())
     }
     var error by remember { mutableStateOf<String?>(null) }
+    var testing by remember { mutableStateOf(false) }
+    var testResult by remember { mutableStateOf<ProxyTestResult?>(null) }
     val invalidMessage = stringResource(R.string.proxy_error)
+    val scope = rememberCoroutineScope()
+
+    fun buildDraft(): ProxyProfile? {
+        val cleanHost = com.iptv.player.data.proxy.ProxyStore.normalizeHost(host)
+        val parsedPort = port.toIntOrNull()
+            ?: com.iptv.player.data.proxy.ProxyStore.portFromHost(host)
+        if (cleanHost.isBlank() || parsedPort == null || parsedPort !in 1..65535) return null
+        return ProxyProfile(
+            id = initial?.id ?: 0,
+            name = name.trim().ifBlank { "$cleanHost:$parsedPort" },
+            type = type,
+            host = cleanHost,
+            port = parsedPort,
+            username = username.trim().takeIf { it.isNotBlank() },
+            password = password.takeIf { it.isNotBlank() },
+            enabled = initial?.enabled ?: true,
+            sourceIds = selectedSources
+        )
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -309,23 +416,62 @@ private fun ProxyEditorDialog(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth()
                 )
-                if (type == ProxyType.HTTP) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = username,
-                        onValueChange = { username = it },
-                        label = { Text(stringResource(R.string.proxy_username)) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = username,
+                    onValueChange = { username = it },
+                    label = { Text(stringResource(R.string.proxy_username)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = { password = it },
+                    label = { Text(stringResource(R.string.proxy_password)) },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text(
+                    text = stringResource(R.string.proxy_auth_hint),
+                    style = IptvText.badge,
+                    color = TextTertiary,
+                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    PillOptionButton(
+                        text = stringResource(
+                            if (testing) R.string.proxy_testing else R.string.proxy_test
+                        ),
+                        selected = false,
+                        onClick = {
+                            if (testing) return@PillOptionButton
+                            val draft = buildDraft()
+                            if (draft == null) {
+                                error = invalidMessage
+                            } else {
+                                error = null
+                                scope.launch {
+                                    testing = true
+                                    testResult = container.proxies.testConnection(draft)
+                                    testing = false
+                                }
+                            }
+                        },
+                        modifier = Modifier.weight(1f)
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = password,
-                        onValueChange = { password = it },
-                        label = { Text(stringResource(R.string.proxy_password)) },
-                        singleLine = true,
-                        visualTransformation = PasswordVisualTransformation(),
-                        modifier = Modifier.fillMaxWidth()
+                }
+                testResult?.let { result ->
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = stringResource(
+                            if (result.success) R.string.proxy_test_ok else R.string.proxy_test_fail,
+                            result.message
+                        ),
+                        style = IptvText.badge,
+                        color = if (result.success) BrandBlue else ErrorRed
                     )
                 }
                 Spacer(modifier = Modifier.height(12.dp))
@@ -389,26 +535,12 @@ private fun ProxyEditorDialog(
             PillDialogButton(
                 text = stringResource(R.string.action_save),
                 onClick = {
-                    val cleanHost = com.iptv.player.data.proxy.ProxyStore.normalizeHost(host)
-                    val parsedPort = port.toIntOrNull()
-                        ?: com.iptv.player.data.proxy.ProxyStore.portFromHost(host)
-                    if (cleanHost.isBlank() || parsedPort == null || parsedPort !in 1..65535) {
+                    val draft = buildDraft()
+                    if (draft == null) {
                         error = invalidMessage
                         return@PillDialogButton
                     }
-                    onSave(
-                        ProxyProfile(
-                            id = initial?.id ?: 0,
-                            name = name.trim().ifBlank { "$cleanHost:$parsedPort" },
-                            type = type,
-                            host = cleanHost,
-                            port = parsedPort,
-                            username = username.trim().takeIf { it.isNotBlank() },
-                            password = password.takeIf { it.isNotBlank() },
-                            enabled = initial?.enabled ?: true,
-                            sourceIds = selectedSources
-                        )
-                    )
+                    onSave(draft)
                 }
             )
         },

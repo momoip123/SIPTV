@@ -59,6 +59,9 @@ class SettingsDataStore(private val context: Context) {
 
         /** 代理配置列表 JSON */
         val proxyProfiles = stringPreferencesKey("proxy_profiles")
+
+        /** RTSP 是否强制 TCP（RTP over RTSP） */
+        val rtspForceTcp = booleanPreferencesKey("rtsp_force_tcp")
     }
 
     val appPreferences: Flow<AppPreferences> = context.dataStore.data.map { prefs ->
@@ -88,7 +91,8 @@ class SettingsDataStore(private val context: Context) {
             bufferForLiveMs = prefs[Keys.bufferLive] ?: 1500,
             bufferForPlaybackMs = prefs[Keys.bufferPlayback] ?: 2000,
             connectTimeoutMs = prefs[Keys.connectTimeout] ?: 8000,
-            readTimeoutMs = prefs[Keys.readTimeout] ?: 8000
+            readTimeoutMs = prefs[Keys.readTimeout] ?: 8000,
+            rtspForceTcp = prefs[Keys.rtspForceTcp] ?: false
         )
     }
 
@@ -161,6 +165,8 @@ class SettingsDataStore(private val context: Context) {
     suspend fun setConnectTimeout(ms: Int) = edit { it[Keys.connectTimeout] = ms }
 
     suspend fun setReadTimeout(ms: Int) = edit { it[Keys.readTimeout] = ms }
+
+    suspend fun setRtspForceTcp(value: Boolean) = edit { it[Keys.rtspForceTcp] = value }
 
     suspend fun setSubtitleFontSize(size: Int) = edit { it[Keys.subtitleFontSize] = size }
 

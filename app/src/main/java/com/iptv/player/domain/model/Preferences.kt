@@ -11,7 +11,9 @@ data class PlayerSettings(
     val bufferForLiveMs: Int = 1500,
     val bufferForPlaybackMs: Int = 2000,
     val connectTimeoutMs: Int = 8000,
-    val readTimeoutMs: Int = 8000
+    val readTimeoutMs: Int = 8000,
+    /** RTSP 强制 RTP-over-RTSP（TCP）；绑定代理时会自动启用，避免 UDP 媒体流绕过代理 */
+    val rtspForceTcp: Boolean = false
 )
 
 /** 字幕样式设置，真实作用于播放器字幕渲染 */

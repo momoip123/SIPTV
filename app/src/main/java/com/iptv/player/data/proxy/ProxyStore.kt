@@ -1,8 +1,8 @@
 package com.iptv.player.data.proxy
 
+import android.util.Log
 import com.iptv.player.data.local.SettingsDataStore
-import java.net.InetSocketAddress
-import java.net.Proxy
+import java.io.IOException
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -13,12 +13,20 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import okhttp3.Credentials
 import okhttp3.OkHttpClient
+import okhttp3.Request
 import org.json.JSONArray
 import org.json.JSONObject
 
 enum class ProxyType { HTTP, SOCKS5 }
+
+/** 代理测试结果，界面直接展示 message，reason 用于颜色/分类 */
+data class ProxyTestResult(
+    val success: Boolean,
+    val message: String,
+    val reason: ProxyFailureReason? = null,
+    val latencyMs: Long = 0
+)
 
 data class ProxyProfile(
     val id: Long = 0,
@@ -61,7 +69,7 @@ class ProxyStore(private val settings: SettingsDataStore) {
         val current = _profiles.value.ifEmpty {
             runCatching { decode(settings.proxyProfilesJson.first()) }.getOrDefault(emptyList())
         }
-        return current.firstOrNull { it.enabled && sourceId in it.sourceIds }
+        return activeForSource(current, sourceId)
     }
 
     suspend fun addOrUpdate(profile: ProxyProfile) {
@@ -85,28 +93,85 @@ class ProxyStore(private val settings: SettingsDataStore) {
         settings.setProxyProfilesJson(encode(list))
     }
 
-    /** 给 OkHttp 客户端套上该代理；HTTP 代理带用户名密码时自动做 Basic 认证 */
-    fun applyProxy(base: OkHttpClient, profile: ProxyProfile, connectMs: Int, readMs: Int): OkHttpClient {
-        val proxy = Proxy(
-            if (profile.type == ProxyType.SOCKS5) Proxy.Type.SOCKS else Proxy.Type.HTTP,
-            InetSocketAddress(normalizeHost(profile.host), profile.port)
-        )
-        val builder = base.newBuilder()
-            .proxy(proxy)
-            .connectTimeout(connectMs.toLong(), TimeUnit.MILLISECONDS)
-            .readTimeout(readMs.toLong(), TimeUnit.MILLISECONDS)
-        if (profile.type == ProxyType.HTTP && !profile.username.isNullOrBlank()) {
-            builder.proxyAuthenticator { _, response ->
-                val credential = Credentials.basic(
-                    profile.username,
-                    profile.password.orEmpty()
-                )
-                response.request.newBuilder()
-                    .header("Proxy-Authorization", credential)
-                    .build()
-            }
+    /** 兼容旧调用，实际接线在 [ProxyClientFactory]，便于单测覆盖 */
+    fun buildClient(
+        base: OkHttpClient,
+        profile: ProxyProfile,
+        connectMs: Int,
+        readMs: Int,
+        logTag: String = "SIPTV-Proxy"
+    ): OkHttpClient = ProxyClientFactory.build(base, profile, connectMs, readMs, logTag)
+
+    /** 兼容旧调用，等价于 [buildClient] */
+    fun applyProxy(base: OkHttpClient, profile: ProxyProfile, connectMs: Int, readMs: Int): OkHttpClient =
+        buildClient(base, profile, connectMs, readMs)
+
+    /** 代理连通性测试：真实走一遍代理请求，不验证目标内容，只看链路是否建立 */
+    suspend fun testConnection(profile: ProxyProfile, connectMs: Int = 8000): ProxyTestResult {
+        if (profile.host.isBlank() || profile.port !in 1..65535) {
+            return ProxyTestResult(false, "代理地址或端口不合法", ProxyFailureReason.UNKNOWN)
         }
-        return builder.build()
+        val started = System.currentTimeMillis()
+        Log.d(
+            LOG_TAG,
+            "test proxy ${profile.type} ${profile.host}:${profile.port} " +
+                "auth=${!profile.username.isNullOrBlank()} remoteDns=${profile.type == ProxyType.SOCKS5}"
+        )
+        return try {
+            val client = buildClient(testBaseClient, profile, connectMs, connectMs, LOG_TAG)
+            client.newCall(
+                Request.Builder()
+                    .url(TEST_URL)
+                    .head()
+                    .build()
+            ).execute().use { response ->
+                val elapsed = System.currentTimeMillis() - started
+                if (response.code == 407) {
+                    ProxyTestResult(
+                        false,
+                        "认证失败（HTTP 407）",
+                        ProxyFailureReason.AUTH_FAILED,
+                        elapsed
+                    )
+                } else {
+                    ProxyTestResult(
+                        true,
+                        "代理可用 · HTTP ${response.code} · ${elapsed}ms",
+                        null,
+                        elapsed
+                    )
+                }
+            }
+        } catch (e: ProxyConnectException) {
+            val elapsed = System.currentTimeMillis() - started
+            Log.w(LOG_TAG, "proxy test failed reason=${e.reason}", e)
+            ProxyTestResult(false, failureText(e.reason, e.message), e.reason, elapsed)
+        } catch (e: Exception) {
+            val elapsed = System.currentTimeMillis() - started
+            val mapped = ProxyDialer.mapFailure(e)
+            Log.w(LOG_TAG, "proxy test failed reason=${mapped.reason}", e)
+            ProxyTestResult(false, failureText(mapped.reason, mapped.message), mapped.reason, elapsed)
+        }
+    }
+
+    private fun failureText(reason: ProxyFailureReason, detail: String?): String = when (reason) {
+        ProxyFailureReason.AUTH_FAILED -> detail ?: "代理认证失败"
+        ProxyFailureReason.CONNECTION_REFUSED -> "代理拒绝连接，请检查地址和端口"
+        ProxyFailureReason.TIMEOUT -> "连接代理超时"
+        ProxyFailureReason.HOST_UNREACHABLE -> "代理无法访问目标主机"
+        ProxyFailureReason.NETWORK_UNREACHABLE -> "代理网络不可达"
+        ProxyFailureReason.DNS_FAILED -> "代理域名解析失败"
+        ProxyFailureReason.PROXY_PROTOCOL_ERROR -> detail ?: "代理协议错误"
+        ProxyFailureReason.ADDRESS_NOT_SUPPORTED -> "代理不支持该地址类型"
+        ProxyFailureReason.UNKNOWN -> detail ?: "连接失败"
+    }
+
+    private val testBaseClient: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(8, TimeUnit.SECONDS)
+            .readTimeout(8, TimeUnit.SECONDS)
+            .retryOnConnectionFailure(false)
+            .build()
     }
 
     private fun encode(list: List<ProxyProfile>): String {
@@ -163,6 +228,13 @@ class ProxyStore(private val settings: SettingsDataStore) {
     }
 
     companion object {
+        private const val LOG_TAG = "SIPTV-Proxy"
+        private const val TEST_URL = "http://www.baidu.com/"
+
+        /** 代理选择规则：启用 + 绑定该源，多条命中取列表靠前的一条。纯函数，便于单测。 */
+        fun activeForSource(profiles: List<ProxyProfile>, sourceId: Long): ProxyProfile? =
+            profiles.firstOrNull { it.enabled && sourceId in it.sourceIds }
+
         /** 把用户误填的 http://host:port/ 之类整理成纯 host，兼容 IPv6 方括号 */
         fun normalizeHost(raw: String): String {
             var value = raw.trim()
