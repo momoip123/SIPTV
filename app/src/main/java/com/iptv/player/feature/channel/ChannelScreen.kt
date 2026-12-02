@@ -334,22 +334,33 @@ fun ChannelLogo(
     size: androidx.compose.ui.unit.Dp = 46.dp,
     withPlate: Boolean = true
 ) {
-    // 统一放在半透明磨砂玻璃底板上：白/彩色/深色台标都能保留自身边界
+    // 有图时统一垫深色底板：不少台标是纯白字透明底，浅色卡片上会糊成一片；
+    // 深灰蓝底板能同时托住白字、彩色和深色台标。无图时仍用渐变缩写块，不加底板。
     Box(
-        modifier = Modifier
-            .size(size)
-            .then(if (withPlate) Modifier.glassPlate(RoundedCornerShape(IptvRadius.logo)) else Modifier),
+        modifier = Modifier.size(size),
         contentAlignment = Alignment.Center
     ) {
         if (!logoUrl.isNullOrBlank()) {
-            AsyncImage(
-                model = logoUrl,
-                contentDescription = name,
-                contentScale = ContentScale.Fit,
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(5.dp)
-            )
+                    .clip(RoundedCornerShape(IptvRadius.logo))
+                    .background(
+                        Brush.linearGradient(
+                            listOf(Color(0xFF2B3442), Color(0xFF3C4859))
+                        )
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                AsyncImage(
+                    model = logoUrl,
+                    contentDescription = name,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(4.dp)
+                )
+            }
         } else {
             val colors = LogoGradients[(name.hashCode().let { if (it < 0) -it else it }) % LogoGradients.size]
             Box(
