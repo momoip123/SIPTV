@@ -418,13 +418,9 @@ private fun GroupChip(text: String, selected: Boolean, onClick: () -> Unit) {
         modifier = Modifier
             .height(34.dp)
             .clip(RoundedCornerShape(IptvRadius.chip))
-            .background(
-                if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
-                else glassSurfaceColor()
-            )
             .border(
                 width = 1.dp,
-                color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.26f)
+                color = if (selected) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.22f)
                 else glassBorderColor(),
                 shape = RoundedCornerShape(IptvRadius.chip)
             )
@@ -435,8 +431,9 @@ private fun GroupChip(text: String, selected: Boolean, onClick: () -> Unit) {
         Text(
             text = text,
             style = IptvText.chip,
-            color = if (selected) MaterialTheme.colorScheme.primary
+            color = if (selected) MaterialTheme.colorScheme.onSurface
             else MaterialTheme.colorScheme.onSurfaceVariant,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
             maxLines = 1
         )
     }
@@ -458,14 +455,17 @@ private fun ChannelRow(
             verticalAlignment = Alignment.CenterVertically
         ) {
             val logo = localLogoUrl ?: channel.logoUrl
-            if (!logo.isNullOrBlank()) {
-                ChannelLogo(
-                    logoUrl = logo,
-                    name = channel.name,
-                    size = 40.dp
-                )
-                Spacer(modifier = Modifier.width(12.dp))
+            // 台标位固定占宽：有台标时显示图片，没有台标时留空，保证所有频道名称从同一列开始
+            Box(modifier = Modifier.size(40.dp)) {
+                if (!logo.isNullOrBlank()) {
+                    ChannelLogo(
+                        logoUrl = logo,
+                        name = channel.name,
+                        size = 40.dp
+                    )
+                }
             }
+            Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 AutoFitText(
                     text = channel.name,

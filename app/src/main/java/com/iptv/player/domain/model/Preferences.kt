@@ -21,7 +21,7 @@ data class SubtitleStyle(
     val fontSizeSp: Int = 18,
     val textColorArgb: Long = 0xFFFFFFFF,
     val outlineEnabled: Boolean = true,
-    val backgroundColorAlpha: Float = 0.35f,
+    val backgroundColorAlpha: Float = 0.6f,
     val verticalPosition: Float = 0.9f,
     /** AI 字幕覆盖层整体透明度，1f 为完全不透明 */
     val aiSubtitleAlpha: Float = 1f,

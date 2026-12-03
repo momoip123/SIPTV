@@ -141,7 +141,9 @@ class SettingsDataStore(private val context: Context) {
             fontSizeSp = prefs[Keys.subtitleFontSize] ?: 18,
             textColorArgb = prefs[Keys.subtitleColor] ?: 0xFFFFFFFF,
             outlineEnabled = prefs[Keys.subtitleOutline] ?: true,
-            backgroundColorAlpha = prefs[Keys.subtitleBackgroundAlpha] ?: 0.35f,
+            // 旧版默认 35% 太浅；升级后把仍停留在旧默认值的用户提升到 60%，自定义值保持不变
+            backgroundColorAlpha = (prefs[Keys.subtitleBackgroundAlpha] ?: 0.6f)
+                .let { if (it == 0.35f) 0.6f else it },
             verticalPosition = prefs[Keys.subtitlePosition] ?: 0.9f,
             aiSubtitleAlpha = prefs[Keys.aiSubtitleAlpha] ?: 1f,
             aiSubtitleFontScale = (prefs[Keys.aiSubtitleFontScale] ?: 1f).coerceIn(0.7f, 1.6f),

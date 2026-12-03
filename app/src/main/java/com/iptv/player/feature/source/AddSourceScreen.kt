@@ -433,16 +433,6 @@ private fun ImportTabItem(
         modifier = modifier
             .height(38.dp)
             .clip(RoundedCornerShape(12.dp))
-            .background(
-                if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
-                else Color.Transparent
-            )
-            .border(
-                width = if (selected) 1.dp else 0.dp,
-                color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.24f)
-                else Color.Transparent,
-                shape = RoundedCornerShape(12.dp)
-            )
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {

@@ -140,6 +140,7 @@ import com.iptv.player.domain.model.EpgProgram
 import com.iptv.player.domain.model.SubtitleStyle
 import com.iptv.player.feature.channel.ChannelLogo
 import com.iptv.player.ui.components.TimeFormat
+import com.iptv.player.ui.components.AutoFitText
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 import kotlin.math.abs
@@ -556,7 +557,7 @@ fun PlayerScreen(
                     onPlayerViewReady = { playerViewRef.value = it }
                 )
 
-                state.aiSubtitle?.let { line ->
+                if (state.aiSubtitleEnabled) state.aiSubtitle?.let { line ->
                     AiSubtitleOverlay(
                         line = line,
                         style = subtitleStyle,
@@ -1545,11 +1546,14 @@ private fun PortraitFunction(
             modifier = Modifier.size(18.dp)
         )
         Spacer(modifier = Modifier.height(3.dp))
-        Text(
+        AutoFitText(
             text = label,
             style = IptvText.badge,
+            modifier = Modifier.fillMaxWidth(),
             color = if (enabled) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f),
-            maxLines = 1
+            maxLines = 1,
+            minFontSize = 7.sp,
+            textAlign = TextAlign.Center
         )
     }
 }

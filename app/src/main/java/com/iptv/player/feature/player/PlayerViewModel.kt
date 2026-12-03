@@ -1222,11 +1222,18 @@ class PlayerViewModel(
     fun setAiSubtitleHeightDp(height: Float) =
         viewModelScope.launch { settingsDataStore.setAiSubtitleHeightDp(height) }
 
-    /** 播放页 / 全屏页 AI 字幕开关 */
+    /** 播放页 / 全屏页 AI 字幕开关：先同步 UI 状态，避免竖屏关闭后横屏仍显示旧字幕 */
     fun toggleAiSubtitle() {
-        val target = !aiSubtitleConfig.enabled
+        val target = !_uiState.value.aiSubtitleEnabled
+        aiSubtitleConfig = aiSubtitleConfig.copy(enabled = target)
+        _uiState.value = _uiState.value.copy(
+            aiSubtitleEnabled = target,
+            aiSubtitle = if (target) _uiState.value.aiSubtitle else null,
+            aiSubtitleStatus = if (target) _uiState.value.aiSubtitleStatus else null
+        )
+        if (currentChannel != null) startAiSubtitle()
         viewModelScope.launch {
-            settingsDataStore.setAiSubtitleConfig(aiSubtitleConfig.copy(enabled = target))
+            settingsDataStore.setAiSubtitleConfig(aiSubtitleConfig)
         }
     }
 

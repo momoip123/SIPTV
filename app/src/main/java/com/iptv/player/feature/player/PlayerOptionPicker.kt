@@ -40,7 +40,6 @@ import androidx.compose.ui.window.DialogProperties
 import com.iptv.player.core.designsystem.theme.BrandBlue
 import com.iptv.player.core.designsystem.theme.BrandBlueSoft
 import com.iptv.player.core.designsystem.theme.IptvRadius
-import com.iptv.player.core.designsystem.theme.SurfaceMist
 import com.iptv.player.core.designsystem.theme.TextPrimary
 import com.iptv.player.core.designsystem.theme.TextTertiary
 
@@ -149,7 +148,6 @@ private fun OptionRow(option: PickerOption) {
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 3.dp)
             .clip(shape)
-            .background(if (active) BrandBlueSoft else SurfaceMist)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -162,7 +160,7 @@ private fun OptionRow(option: PickerOption) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = option.label,
-                color = (if (active) BrandBlue else TextPrimary).copy(alpha = alpha),
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = alpha),
                 fontSize = 14.sp,
                 fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
                 maxLines = 2,
@@ -183,7 +181,7 @@ private fun OptionRow(option: PickerOption) {
             Icon(
                 imageVector = Icons.Filled.Check,
                 contentDescription = null,
-                tint = BrandBlue,
+                tint = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.size(17.dp)
             )
         }
