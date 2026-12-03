@@ -19,10 +19,10 @@ val BrandBlue90 = BrandBlue
 val BrandBlueLight = BrandBlueStart
 
 // ===== 背景与表面：偏中性的冷灰，避免整页蓝色 =====
-/** 页面背景：纯黑 #000000 */
-val AppBackground = Color(0xFF000000)
+/** 页面背景：深色毛玻璃基底（完整柔光在 IptvPageBackground 中绘制） */
+val AppBackground = Color(0xFF0B0E14)
 
-/** 兼容旧调用的背景色，统一改为同色，杜绝残留渐变 */
+/** 兼容旧调用的背景色，统一改为同色 */
 val BgGradientStart = AppBackground
 val BgGradientMid = AppBackground
 val BgGradientEnd = AppBackground

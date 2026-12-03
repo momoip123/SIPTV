@@ -24,6 +24,19 @@
     <string name="nav_config">Einstellungen</string>
     <string name="nav_profile">Ich</string>
     <string name="nav_favorites">Favoriten</string>
+    <string name="nav_shua">Wischen</string>
+    <string name="shua_title">Wischen</string>
+    <string name="shua_subtitle">Quelle: %1$s · Nach oben/unten wischen</string>
+    <string name="shua_subtitle_no_source">Nach oben/unten wischen für Zufallszapping</string>
+    <string name="shua_live">LIVE</string>
+    <string name="shua_fullscreen">Vollbild</string>
+    <string name="shua_now_playing">Jetzt · %1$s</string>
+    <string name="shua_no_program">Keine Programminfo</string>
+    <string name="shua_swipe_hint">Wischen für zufälligen Wechsel</string>
+    <string name="shua_play_error">Kanal nicht verfügbar. Weiter wischen zum Wechseln.</string>
+    <string name="shua_empty_title">Keine Kanäle zum Wischen</string>
+    <string name="shua_empty_desc">Füge zuerst in den Einstellungen eine Quelle hinzu.</string>
+    <string name="shua_empty_action">Zu Einstellungen</string>
 
     <string name="channel_title">Live-Sender</string>
     <string name="home_location_locating">Ortung…</string>

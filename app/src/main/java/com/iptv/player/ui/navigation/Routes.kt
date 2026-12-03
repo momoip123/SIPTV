@@ -8,9 +8,10 @@ object Routes {
     const val PROFILE = "profile"
 
     const val FAVORITES = "favorites"
+    const val SHUA = "shua"
     const val HISTORY = "history"
     const val ABOUT = "about"
     const val PROXY = "proxy"
 
-    val topLevel: Set<String> = setOf(CHANNEL, ADD, CONFIG, PROFILE, FAVORITES)
+    val topLevel: Set<String> = setOf(CHANNEL, ADD, CONFIG, PROFILE, FAVORITES, SHUA)
 }

@@ -73,20 +73,54 @@ val BrandGradient: Brush
         end = androidx.compose.ui.geometry.Offset(500f, 500f)
     )
 
-/** 页面底色：整体纯黑，去掉所有渐变与彩色光斑。 */
-@Composable
-fun Modifier.iptvPageGradient(): Modifier {
-    val background = MaterialTheme.colorScheme.background
-    return this.drawBehind { drawRect(background) }
+/**
+ * 页面底色：深色毛玻璃。底色用低饱和冷灰纵向渐变，再叠三团
+ * 大半径柔光（蓝灰 / 雾白 / 深灰），模拟被大面积模糊后的玻璃背板。
+ * 不引入高饱和色块，保持与黑白控件的整体中性调性。
+ */
+fun Modifier.iptvPageGradient(): Modifier = drawBehind {
+    drawRect(
+        brush = Brush.verticalGradient(
+            colors = listOf(
+                Color(0xFF171C24),
+                Color(0xFF0C1017),
+                Color(0xFF07090D)
+            ),
+            startY = 0f,
+            endY = size.height
+        )
+    )
+    val maxSide = maxOf(size.width, size.height)
+    drawRect(
+        brush = Brush.radialGradient(
+            colors = listOf(Color(0x3A5D6E88), Color(0x145D6E88), Color(0x005D6E88)),
+            center = Offset(size.width * 0.08f, size.height * 0.10f),
+            radius = maxSide * 0.78f
+        )
+    )
+    drawRect(
+        brush = Brush.radialGradient(
+            colors = listOf(Color(0x247F8A9C), Color(0x0C7F8A9C), Color(0x007F8A9C)),
+            center = Offset(size.width * 0.92f, size.height * 0.42f),
+            radius = maxSide * 0.62f
+        )
+    )
+    drawRect(
+        brush = Brush.radialGradient(
+            colors = listOf(Color(0x26344252), Color(0x0A344252), Color(0x00344252)),
+            center = Offset(size.width * 0.30f, size.height * 0.94f),
+            radius = maxSide * 0.70f
+        )
+    )
 }
 
-/** 页面背景：纯黑铺底，所有页面统一。 */
+/** 页面背景：统一深色毛玻璃铺底，所有主页面共用。 */
 @Composable
 fun IptvPageBackground(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .iptvPageGradient()
     ) {
         content()
     }

@@ -47,6 +47,7 @@ import com.iptv.player.feature.profile.FavoritesScreen
 import com.iptv.player.feature.profile.HistoryScreen
 import com.iptv.player.feature.profile.ProfileScreen
 import com.iptv.player.feature.profile.ProxySettingsScreen
+import com.iptv.player.feature.shua.ShuaShuaScreen
 import com.iptv.player.feature.source.AddSourceScreen
 
 @Composable
@@ -138,6 +139,15 @@ fun MainScreen(
                     )
                 }
 
+                composable(Routes.SHUA) {
+                    ShuaShuaScreen(
+                        onPlayFullscreen = { channelId, sourceId ->
+                            context.startPlayer(channelId, sourceId, fullscreen = true)
+                        },
+                        onOpenConfig = { navController.switchTab(Routes.CONFIG) }
+                    )
+                }
+
                 composable(Routes.HISTORY) {
                     HistoryScreen(
                         onBack = { navController.popBackStack() },
@@ -196,10 +206,15 @@ private fun NavHostController.switchTab(route: String) {
     }
 }
 
-private fun Context.startPlayer(channelId: Long, sourceId: Long?) {
+private fun Context.startPlayer(
+    channelId: Long,
+    sourceId: Long?,
+    fullscreen: Boolean = false
+) {
     val intent = Intent(this, PlayerActivity::class.java).apply {
         putExtra(PlayerActivity.EXTRA_CHANNEL_ID, channelId)
         if (sourceId != null) putExtra(PlayerActivity.EXTRA_SOURCE_ID, sourceId)
+        if (fullscreen) putExtra(PlayerActivity.EXTRA_START_FULLSCREEN, true)
     }
     startActivity(intent)
 }

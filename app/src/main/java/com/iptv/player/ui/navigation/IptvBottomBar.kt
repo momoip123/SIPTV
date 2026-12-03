@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.SwipeVertical
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -49,7 +50,7 @@ import com.iptv.player.ui.components.glassBorderColor
 import com.iptv.player.ui.components.glassSurfaceColor
 
 /**
- * 底部导航：实心 surface + 1dp 边框 + 轻阴影，4 个 tab 与「+」在同一容器内。
+ * 底部导航：实心 surface + 1dp 边框 + 轻阴影，5 个 tab 与「+」在同一容器内。
  * 选中态只做图标底色与文字色变化，不再套胶囊、不再用蓝色渐变。
  */
 @Composable
@@ -94,6 +95,13 @@ fun IptvBottomBar(
             selected = currentRoute == Routes.FAVORITES,
             modifier = Modifier.weight(1f),
             onClick = { onSelect(Routes.FAVORITES) }
+        )
+        NavItem(
+            label = stringResource(R.string.nav_shua),
+            icon = Icons.Filled.SwipeVertical,
+            selected = currentRoute == Routes.SHUA,
+            modifier = Modifier.weight(1f),
+            onClick = { onSelect(Routes.SHUA) }
         )
         NavItem(
             label = stringResource(R.string.nav_profile),

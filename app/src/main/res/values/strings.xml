@@ -26,6 +26,19 @@
     <string name="nav_config">配置</string>
     <string name="nav_profile">我的</string>
     <string name="nav_favorites">收藏</string>
+    <string name="nav_shua">刷一刷</string>
+    <string name="shua_title">刷一刷</string>
+    <string name="shua_subtitle">当前源：%1$s · 上下滑动换台</string>
+    <string name="shua_subtitle_no_source">上下滑动，随机换台</string>
+    <string name="shua_live">直播</string>
+    <string name="shua_fullscreen">全屏播放</string>
+    <string name="shua_now_playing">正在播出 · %1$s</string>
+    <string name="shua_no_program">暂无节目信息</string>
+    <string name="shua_swipe_hint">上下滑动，随机换台</string>
+    <string name="shua_play_error">频道暂时无法播放，继续上滑可换台</string>
+    <string name="shua_empty_title">暂无可刷频道</string>
+    <string name="shua_empty_desc">先在配置页添加并启用频道源，再回来刷一刷。</string>
+    <string name="shua_empty_action">去配置</string>
 
     <!-- ===== 频道首页 ===== -->
     <string name="channel_title">直播频道</string>

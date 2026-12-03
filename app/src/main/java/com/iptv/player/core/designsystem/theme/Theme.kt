@@ -35,7 +35,7 @@ object IptvSpacing {
     val titleGap: Dp = 14.dp
 }
 
-/** 黑色玻璃主题：页面纯黑，文字反转成浅色，卡片使用半透明深色玻璃。 */
+/** 深色毛玻璃主题：页面深灰蓝柔光，文字反转成浅色，卡片使用半透明深色玻璃。 */
 private val AppColors = darkColorScheme(
     primary = BrandBlue,
     onPrimary = SurfaceWhite,
@@ -60,7 +60,7 @@ private val AppColors = darkColorScheme(
     onError = SurfaceWhite
 )
 
-/** 固定黑色玻璃主题，不再提供浅色/深色切换。 */
+/** 固定深色毛玻璃主题，不再提供浅色/深色切换。 */
 @Composable
 fun IptvTheme(content: @Composable () -> Unit) {
     val view = LocalView.current
