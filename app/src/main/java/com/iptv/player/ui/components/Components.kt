@@ -74,17 +74,17 @@ val BrandGradient: Brush
     )
 
 /**
- * 页面底色：白色毛玻璃。底色用近白纵向渐变，再叠三团
- * 大半径柔光（浅蓝灰 / 雾白 / 浅灰），模拟被大面积模糊后的玻璃背板。
- * 保持整体接近白色，同时给卡片留出极轻的冷暖层次。
+ * 页面底色：浅蓝毛玻璃。底色用淡蓝纵向渐变，再叠三团
+ * 大半径柔光（浅天蓝 / 雾白 / 淡蓝紫），模拟被大面积模糊后的玻璃背板。
+ * 保持整体为浅蓝，同时让白色玻璃卡片浮起来。
  */
 fun Modifier.iptvPageGradient(): Modifier = drawBehind {
     drawRect(
         brush = Brush.verticalGradient(
             colors = listOf(
-                Color(0xFFFFFFFF),
-                Color(0xFFFBFCFE),
-                Color(0xFFF4F6FA)
+                Color(0xFFF0F7FF),
+                Color(0xFFE4F0FF),
+                Color(0xFFDCEBFF)
             ),
             startY = 0f,
             endY = size.height
@@ -93,28 +93,28 @@ fun Modifier.iptvPageGradient(): Modifier = drawBehind {
     val maxSide = maxOf(size.width, size.height)
     drawRect(
         brush = Brush.radialGradient(
-            colors = listOf(Color(0x1F93A4BE), Color(0x0A93A4BE), Color(0x0093A4BE)),
+            colors = listOf(Color(0x3A8FBCEB), Color(0x148FBCEB), Color(0x008FBCEB)),
             center = Offset(size.width * 0.08f, size.height * 0.10f),
             radius = maxSide * 0.78f
         )
     )
     drawRect(
         brush = Brush.radialGradient(
-            colors = listOf(Color(0x14AAB4C4), Color(0x06AAB4C4), Color(0x00AAB4C4)),
+            colors = listOf(Color(0x24B7D4F5), Color(0x0CB7D4F5), Color(0x00B7D4F5)),
             center = Offset(size.width * 0.92f, size.height * 0.42f),
             radius = maxSide * 0.62f
         )
     )
     drawRect(
         brush = Brush.radialGradient(
-            colors = listOf(Color(0x12B7BEC9), Color(0x05B7BEC9), Color(0x00B7BEC9)),
+            colors = listOf(Color(0x1F8FAFE0), Color(0x0890A6D8), Color(0x0090A6D8)),
             center = Offset(size.width * 0.30f, size.height * 0.94f),
             radius = maxSide * 0.70f
         )
     )
 }
 
-/** 页面背景：统一白色毛玻璃铺底，所有主页面共用。 */
+/** 页面背景：统一浅蓝毛玻璃铺底，所有主页面共用。 */
 @Composable
 fun IptvPageBackground(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Box(
@@ -131,7 +131,7 @@ fun IptvPageBackground(modifier: Modifier = Modifier, content: @Composable () ->
 fun glassSurfaceColor(): Color {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     return if (dark) Color.White.copy(alpha = 0.10f)
-    else Color(0xFFF4F6F9).copy(alpha = 0.88f)
+    else Color(0xFFF7FAFF).copy(alpha = 0.82f)
 }
 
 /** 毛玻璃卡片底：浅色底为乳白上下渐变，深色底为低亮白玻璃。 */
@@ -144,7 +144,7 @@ fun glassCardBrush(): Brush {
         )
     } else {
         Brush.verticalGradient(
-            listOf(Color(0xFAFFFFFF), Color(0xF2F2F4F7))
+            listOf(Color(0xF2FFFFFF), Color(0xE6EEF7FF))
         )
     }
 }
@@ -154,7 +154,7 @@ fun glassCardBrush(): Brush {
 fun glassBorderColor(): Color {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     return if (dark) Color.White.copy(alpha = 0.28f)
-    else Color(0xFFD6DAE2)
+    else Color(0xFFC9DAEE)
 }
 
 /** 轻量图标底 / 小控件底：surfaceVariant + 细边，替代毛玻璃。 */

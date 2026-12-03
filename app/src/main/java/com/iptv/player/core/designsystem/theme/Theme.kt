@@ -35,7 +35,7 @@ object IptvSpacing {
     val titleGap: Dp = 14.dp
 }
 
-/** 白色毛玻璃主题：页面白色柔光，文字使用深色，卡片保持浅灰半透明玻璃。 */
+/** 浅蓝毛玻璃主题：页面浅蓝柔光，文字使用深色，卡片保持白蓝半透明玻璃。 */
 private val AppColors = lightColorScheme(
     primary = BrandBlue,
     onPrimary = SurfaceWhite,
@@ -43,24 +43,24 @@ private val AppColors = lightColorScheme(
     onPrimaryContainer = BrandBlueDeep,
     secondary = BrandBlueStart,
     onSecondary = SurfaceWhite,
-    secondaryContainer = Color(0xFFE8ECF8),
+    secondaryContainer = Color(0xFFDDEBFF),
     onSecondaryContainer = TextPrimary,
     tertiary = BrandBlueLight,
     background = AppBackground,
     onBackground = TextPrimary,
     surface = Color(0xFFFFFFFF),
     onSurface = TextPrimary,
-    surfaceVariant = Color(0xFFF0F2F6),
+    surfaceVariant = Color(0xFFE7F0FC),
     onSurfaceVariant = TextSecondary,
-    surfaceContainer = Color(0xFFF7F8FA),
-    surfaceContainerHigh = Color(0xFFEDEFF3),
-    outline = Color(0xFFCDD2DA),
-    outlineVariant = Color(0xFFE0E4EA),
+    surfaceContainer = Color(0xFFF1F7FF),
+    surfaceContainerHigh = Color(0xFFE3EEFC),
+    outline = Color(0xFFBFD2E8),
+    outlineVariant = Color(0xFFD8E6F7),
     error = ErrorRed,
     onError = SurfaceWhite
 )
 
-/** 固定白色毛玻璃主题，不再提供浅色/深色切换。 */
+/** 固定浅蓝毛玻璃主题，不再提供浅色/深色切换。 */
 @Composable
 fun IptvTheme(content: @Composable () -> Unit) {
     val view = LocalView.current
