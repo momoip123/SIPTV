@@ -157,14 +157,41 @@ fun glassBorderColor(): Color {
     else Color(0xFFC9DAEE)
 }
 
-/** 深色蒙版渐变：用于频道卡、节目单卡、功能选项卡，顶部带一点透出底色的深蓝，向下压到近黑。 */
-fun darkMaskGradient(): Brush = Brush.verticalGradient(
-    listOf(
-        Color(0xE6303D50),
-        Color(0xF21C2532),
-        Color(0xFF0B1017)
+/**
+ * 深色弥散渐变：用于频道卡、节目单卡、功能选项卡。
+ * 先铺近黑底，再叠多团大半径低透明深蓝/靛蓝/炭紫柔光，形成没有明显方向的弥散色雾。
+ */
+fun Modifier.diffuseDarkBackground(): Modifier = drawBehind {
+    drawRect(
+        brush = Brush.verticalGradient(
+            colors = listOf(Color(0xFF141B26), Color(0xFF0B1017), Color(0xFF070A0F)),
+            startY = 0f,
+            endY = size.height
+        )
     )
-)
+    val maxSide = maxOf(size.width, size.height)
+    drawRect(
+        brush = Brush.radialGradient(
+            colors = listOf(Color(0xB33E5678), Color(0x55394C6A), Color(0x00303545)),
+            center = Offset(size.width * 0.10f, size.height * 0.02f),
+            radius = maxSide * 0.85f
+        )
+    )
+    drawRect(
+        brush = Brush.radialGradient(
+            colors = listOf(Color(0x992E3A64), Color(0x442B3358), Color(0x00202540)),
+            center = Offset(size.width * 0.88f, size.height * 0.18f),
+            radius = maxSide * 0.75f
+        )
+    )
+    drawRect(
+        brush = Brush.radialGradient(
+            colors = listOf(Color(0x77362F47), Color(0x332D273B), Color(0x001F1B28)),
+            center = Offset(size.width * 0.45f, size.height * 1.02f),
+            radius = maxSide * 0.80f
+        )
+    )
+}
 
 /** 轻量图标底 / 小控件底：surfaceVariant + 细边，替代毛玻璃。 */
 @Composable
@@ -301,7 +328,7 @@ fun IptvCard(
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val fillModifier = when {
         container != null -> Modifier.background(container)
-        darkMask -> Modifier.background(darkMaskGradient())
+        darkMask -> Modifier.diffuseDarkBackground()
         else -> Modifier.background(glassCardBrush())
     }
     Box(
