@@ -3,7 +3,6 @@ package com.iptv.player.feature.profile
 import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,7 +39,6 @@ import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -66,7 +64,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -76,7 +73,6 @@ import kotlinx.coroutines.launch
 import com.iptv.player.R
 import com.iptv.player.ui.components.PillDialogButton
 import com.iptv.player.ui.components.PillOptionButton
-import com.iptv.player.ui.components.PillTone
 import com.iptv.player.core.designsystem.theme.BrandBlue
 import com.iptv.player.core.designsystem.theme.BrandBlueDeep
 import com.iptv.player.core.designsystem.theme.BrandBlueSoft
@@ -123,13 +119,18 @@ fun ProfileScreen(
     var showLoginInfo by remember { mutableStateOf(false) }
     var showUpdateInfo by remember { mutableStateOf(false) }
     var showLogoManager by remember { mutableStateOf(false) }
-    var showWeatherApi by remember { mutableStateOf(false) }
-    var weatherApiDraft by remember { mutableStateOf("") }
+    var showWeatherApiManager by remember { mutableStateOf(false) }
+    var showWeatherApiEditor by remember { mutableStateOf(false) }
+    var weatherApiEditorIndex by remember { mutableStateOf<Int?>(null) }
 
-    val weatherApiValue = if (state.preferences.weatherApiUrl.isBlank()) {
-        stringResource(R.string.profile_weather_api_not_configured)
-    } else {
-        apiHost(state.preferences.weatherApiUrl)
+    val weatherApiUrls = state.preferences.weatherApiUrls
+    val weatherApiValue = when {
+        weatherApiUrls.isEmpty() -> stringResource(R.string.profile_weather_api_not_configured)
+        weatherApiUrls.size > 1 -> stringResource(
+            R.string.profile_weather_api_count,
+            weatherApiUrls.size
+        )
+        else -> apiHost(weatherApiUrls.first())
             ?: stringResource(R.string.profile_weather_api_configured)
     }
 
@@ -226,10 +227,7 @@ fun ProfileScreen(
                     icon = Icons.Filled.Cloud,
                     title = stringResource(R.string.profile_weather_api),
                     value = weatherApiValue,
-                    onClick = {
-                        weatherApiDraft = state.preferences.weatherApiUrl
-                        showWeatherApi = true
-                    }
+                    onClick = { showWeatherApiManager = true }
                 )
             }
 
@@ -395,64 +393,36 @@ fun ProfileScreen(
         )
     }
 
-    if (showWeatherApi) {
-        val invalidUrl = weatherApiDraft.isNotBlank() && !isHttpUrl(weatherApiDraft)
-        AlertDialog(
-            onDismissRequest = { showWeatherApi = false },
-            title = { Text(stringResource(R.string.profile_weather_api)) },
-            text = {
-                Column {
-                    OutlinedTextField(
-                        value = weatherApiDraft,
-                        onValueChange = { weatherApiDraft = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text(stringResource(R.string.profile_weather_api_url)) },
-                        placeholder = { Text("https://.../{lat}/{lon}") },
-                        singleLine = false,
-                        maxLines = 4,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                        isError = invalidUrl,
-                        shape = RoundedCornerShape(14.dp)
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Text(
-                        text = stringResource(
-                            if (invalidUrl) R.string.profile_weather_api_invalid
-                            else R.string.profile_weather_api_hint
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (invalidUrl) MaterialTheme.colorScheme.error
-                        else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+    if (showWeatherApiManager) {
+        WeatherApiManagerDialog(
+            urls = weatherApiUrls,
+            onAdd = {
+                weatherApiEditorIndex = null
+                showWeatherApiEditor = true
             },
-            confirmButton = {
-                PillDialogButton(
-                    text = stringResource(R.string.action_save),
-                    enabled = !invalidUrl,
-                    onClick = {
-                        viewModel.setWeatherApiUrl(weatherApiDraft.trim())
-                        showWeatherApi = false
-                    }
-                )
+            onEdit = {
+                weatherApiEditorIndex = it
+                showWeatherApiEditor = true
             },
-            dismissButton = {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (state.preferences.weatherApiUrl.isNotBlank()) {
-                        PillDialogButton(
-                            text = stringResource(R.string.action_clear),
-                            tone = PillTone.DANGER,
-                            onClick = {
-                                viewModel.setWeatherApiUrl("")
-                                showWeatherApi = false
-                            }
-                        )
-                    }
-                    PillDialogButton(
-                        text = stringResource(R.string.action_cancel),
-                        onClick = { showWeatherApi = false }
-                    )
-                }
+            onDelete = viewModel::deleteWeatherApi,
+            onClose = {
+                showWeatherApiManager = false
+                showWeatherApiEditor = false
+            }
+        )
+    }
+
+    if (showWeatherApiEditor) {
+        val editingIndex = weatherApiEditorIndex
+        val editingUrl = editingIndex?.let { weatherApiUrls.getOrNull(it) }.orEmpty()
+        val isEditing = editingIndex != null && editingUrl.isNotEmpty()
+        WeatherApiEditorDialog(
+            initialUrl = editingUrl,
+            isEdit = isEditing,
+            onDismiss = { showWeatherApiEditor = false },
+            onSave = { url ->
+                viewModel.saveWeatherApi(if (isEditing) editingIndex else null, url)
+                showWeatherApiEditor = false
             }
         )
     }
@@ -695,22 +665,6 @@ private fun MenuRow(
             }
         }
     }
-}
-
-private fun isHttpUrl(value: String): Boolean {
-    val trimmed = value.trim()
-    val scheme = trimmed.substringBefore("://", "")
-    return (scheme.equals("http", true) || scheme.equals("https", true)) &&
-        trimmed.substringAfter("://", "").isNotBlank()
-}
-
-private fun apiHost(url: String): String? {
-    val trimmed = url.trim()
-    val schemeEnd = trimmed.indexOf("://")
-    val start = if (schemeEnd >= 0) schemeEnd + 3 else 0
-    val end = trimmed.indexOfAny(charArrayOf('/', '?', '#'), start)
-        .let { if (it == -1) trimmed.length else it }
-    return trimmed.substring(start, end).takeIf { it.isNotBlank() }
 }
 
 private fun ThemeModeOption.labelRes(): Int = when (this) {

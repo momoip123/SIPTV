@@ -95,14 +95,16 @@ class HeaderInfoViewModel(
     fun refreshLocation(hasLocationPermission: Boolean) {
         locationJob?.cancel()
         locationJob = viewModelScope.launch {
-            val weatherApiUrl = settings.appPreferences.first().weatherApiUrl.trim()
+            val weatherApiUrls = settings.appPreferences.first().weatherApiUrls
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
             _uiState.update {
                 it.copy(
                     locating = true,
                     usingIp = false,
                     hasFix = false,
                     weather = null,
-                    weatherApiConfigured = weatherApiUrl.isNotEmpty()
+                    weatherApiConfigured = weatherApiUrls.isNotEmpty()
                 )
             }
             val gpsLocation = if (hasLocationPermission) acquireLocation() else null
@@ -123,8 +125,8 @@ class HeaderInfoViewModel(
                     hasFix = hasFix
                 )
             }
-            if (latitude != null && longitude != null && weatherApiUrl.isNotEmpty()) {
-                val weather = fetchWeather(weatherApiUrl, latitude, longitude)
+            if (latitude != null && longitude != null && weatherApiUrls.isNotEmpty()) {
+                val weather = fetchWeather(weatherApiUrls, latitude, longitude)
                 _uiState.update { it.copy(weather = weather) }
             }
         }
@@ -271,12 +273,16 @@ class HeaderInfoViewModel(
     }
 
     private suspend fun fetchWeather(
-        apiUrl: String,
+        apiUrls: List<String>,
         latitude: Double,
         longitude: Double
     ): HeaderWeather? = withContext(Dispatchers.IO) {
-        val root = fetchJson(buildWeatherUrl(apiUrl, latitude, longitude)) ?: return@withContext null
-        parseWeatherJson(root)
+        // 按用户在「我的」里排列的顺序依次尝试，第一个成功的接口作为当前天气来源。
+        for (apiUrl in apiUrls) {
+            val root = fetchJson(buildWeatherUrl(apiUrl, latitude, longitude)) ?: continue
+            parseWeatherJson(root)?.let { return@withContext it }
+        }
+        null
     }
 
     private fun fetchJson(url: String): JSONObject? = runCatching {

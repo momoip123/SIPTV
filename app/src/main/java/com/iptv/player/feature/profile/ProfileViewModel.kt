@@ -16,8 +16,11 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 data class ProfileUiState(
     val preferences: AppPreferences = AppPreferences(),
@@ -79,8 +82,33 @@ class ProfileViewModel(
         viewModelScope.launch { settings.setAppLanguage(tag) }
     }
 
-    fun setWeatherApiUrl(url: String) {
-        viewModelScope.launch { settings.setWeatherApiUrl(url) }
+    private val weatherApiMutex = Mutex()
+
+    fun saveWeatherApi(index: Int?, url: String) {
+        val normalized = url.trim()
+        if (normalized.isEmpty()) return
+        viewModelScope.launch {
+            weatherApiMutex.withLock {
+                val current = settings.appPreferences.first().weatherApiUrls.toMutableList()
+                when {
+                    index == null -> if (normalized !in current) current.add(normalized)
+                    index in current.indices -> current[index] = normalized
+                    else -> return@withLock
+                }
+                settings.setWeatherApiUrls(current)
+            }
+        }
+    }
+
+    fun deleteWeatherApi(index: Int) {
+        viewModelScope.launch {
+            weatherApiMutex.withLock {
+                val current = settings.appPreferences.first().weatherApiUrls.toMutableList()
+                if (index !in current.indices) return@withLock
+                current.removeAt(index)
+                settings.setWeatherApiUrls(current)
+            }
+        }
     }
 
     /** 收藏页取消收藏；与频道页共用同一切换逻辑，避免两处行为不一致。 */

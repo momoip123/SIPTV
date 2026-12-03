@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import org.json.JSONArray
 import androidx.datastore.preferences.preferencesDataStore
 import com.iptv.player.domain.model.AppPreferences
 import com.iptv.player.domain.model.AspectRatioMode
@@ -21,6 +22,18 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "iptv_preferences")
+
+private fun parseWeatherApiUrls(raw: String?): List<String> {
+    if (raw.isNullOrBlank()) return emptyList()
+    return runCatching {
+        val array = JSONArray(raw)
+        buildList {
+            for (index in 0 until array.length()) {
+                array.optString(index).trim().takeIf { it.isNotEmpty() }?.let(::add)
+            }
+        }
+    }.getOrDefault(emptyList())
+}
 
 /**
  * DataStore 封装：用户偏好统一入口，避免各页面自行读写 SharedPreferences。
@@ -63,8 +76,11 @@ class SettingsDataStore(private val context: Context) {
         /** RTSP 是否强制 TCP（RTP over RTSP） */
         val rtspForceTcp = booleanPreferencesKey("rtsp_force_tcp")
 
-        /** 用户自定义天气 API 地址（完整 URL，可含 Key） */
-        val weatherApiUrl = stringPreferencesKey("weather_api_url")
+        /** 旧版单接口配置，保留用于迁移 */
+        val legacyWeatherApiUrl = stringPreferencesKey("weather_api_url")
+
+        /** 用户自定义天气 API 地址列表（JSON 数组，完整 URL 可含 Key） */
+        val weatherApiUrls = stringPreferencesKey("weather_api_urls")
     }
 
     val appPreferences: Flow<AppPreferences> = context.dataStore.data.map { prefs ->
@@ -76,7 +92,9 @@ class SettingsDataStore(private val context: Context) {
             channelSort = runCatching {
                 ChannelSort.valueOf(prefs[Keys.channelSort] ?: ChannelSort.DEFAULT.name)
             }.getOrDefault(ChannelSort.DEFAULT),
-            weatherApiUrl = prefs[Keys.weatherApiUrl].orEmpty()
+            weatherApiUrls = parseWeatherApiUrls(prefs[Keys.weatherApiUrls]).ifEmpty {
+                listOfNotNull(prefs[Keys.legacyWeatherApiUrl]?.trim()?.takeIf { it.isNotEmpty() })
+            }
         )
     }
 
@@ -150,8 +168,15 @@ class SettingsDataStore(private val context: Context) {
 
     suspend fun setChannelSort(sort: ChannelSort) = edit { it[Keys.channelSort] = sort.name }
 
-    suspend fun setWeatherApiUrl(url: String?) = edit {
-        if (url.isNullOrBlank()) it.remove(Keys.weatherApiUrl) else it[Keys.weatherApiUrl] = url
+    suspend fun setWeatherApiUrls(urls: List<String>) = edit {
+        val cleaned = urls.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        if (cleaned.isEmpty()) {
+            it.remove(Keys.weatherApiUrls)
+        } else {
+            it[Keys.weatherApiUrls] = JSONArray(cleaned).toString()
+        }
+        // 写入新列表后不再保留旧版单接口，避免迁移逻辑重复补回
+        it.remove(Keys.legacyWeatherApiUrl)
     }
 
     suspend fun setDecoderMode(mode: DecoderMode) = edit { it[Keys.decoderMode] = mode.name }
