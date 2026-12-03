@@ -108,6 +108,7 @@ import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 import androidx.core.view.WindowCompat
 import com.iptv.player.ui.components.iptvPageGradient
+import com.iptv.player.ui.components.darkMaskGradient
 import com.iptv.player.ui.components.cardShadow
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowInsetsCompat
@@ -1965,10 +1966,10 @@ private fun EpgListPanel(
                 .weight(1f)
                 .cardShadow(RoundedCornerShape(IptvRadius.card))
                 .clip(RoundedCornerShape(IptvRadius.card))
-                .background(MaterialTheme.colorScheme.surface)
+                .background(darkMaskGradient())
                 .border(
                     1.dp,
-                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+                    Color.White.copy(alpha = 0.14f),
                     RoundedCornerShape(IptvRadius.card)
                 )
                 .padding(horizontal = 14.dp, vertical = 12.dp)
@@ -1982,7 +1983,7 @@ private fun EpgListPanel(
                 Text(
                     text = stringResource(R.string.player_epg_title),
                     style = IptvText.sectionTitle,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = Color.White,
                     modifier = Modifier.weight(1f)
                 )
                 Spacer(modifier = Modifier.weight(1f))
@@ -1998,21 +1999,21 @@ private fun EpgListPanel(
                     Icon(
                         imageVector = Icons.Outlined.MenuBook,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = Color.White.copy(alpha = 0.55f),
                         modifier = Modifier.size(34.dp)
                     )
                     Spacer(modifier = Modifier.height(10.dp))
                     Text(
                         text = stringResource(R.string.player_epg_empty_desc),
                         style = IptvText.caption,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = Color.White.copy(alpha = 0.68f)
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                     Box(
                         modifier = Modifier
                             .height(38.dp)
                             .clip(RoundedCornerShape(IptvRadius.chip))
-                            .background(playerAccentColor().copy(alpha = 0.12f))
+                            .background(Color.White.copy(alpha = 0.12f))
                             .clickable(onClick = onOpenConfig),
                         contentAlignment = Alignment.Center
                     ) {
@@ -2023,7 +2024,7 @@ private fun EpgListPanel(
                             Text(
                                 text = stringResource(R.string.player_go_config),
                                 style = IptvText.chip,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = Color.White
                             )
                         }
                     }
@@ -2054,7 +2055,7 @@ private fun EpgListRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(if (isCurrent) playerAccentColor().copy(alpha = 0.10f) else Color.Transparent)
+            .background(if (isCurrent) Color(0xFF7B8CFF).copy(alpha = 0.16f) else Color.Transparent)
             .padding(horizontal = 8.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -2062,7 +2063,7 @@ private fun EpgListRow(
             text = "${TimeFormat.shortDateTime(program.startTime).substringAfter(' ')} - " +
                 TimeFormat.shortDateTime(program.endTime).substringAfter(' '),
             style = IptvText.badge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha),
+            color = Color(0xFFB6C2D2).copy(alpha = alpha),
             modifier = Modifier.width(90.dp),
             maxLines = 1
         )
@@ -2071,8 +2072,7 @@ private fun EpgListRow(
             text = program.title,
             style = IptvText.chip.copy(fontSize = 13.sp),
             fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
-            color = if (isCurrent) MaterialTheme.colorScheme.onSurface
-            else MaterialTheme.colorScheme.onSurface.copy(alpha = alpha),
+            color = Color.White.copy(alpha = if (isCurrent) 1f else alpha),
             modifier = Modifier.weight(1f),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis

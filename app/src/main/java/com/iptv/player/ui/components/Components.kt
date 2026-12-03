@@ -157,6 +157,15 @@ fun glassBorderColor(): Color {
     else Color(0xFFC9DAEE)
 }
 
+/** 深色蒙版渐变：用于频道卡、节目单卡、功能选项卡，顶部带一点透出底色的深蓝，向下压到近黑。 */
+fun darkMaskGradient(): Brush = Brush.verticalGradient(
+    listOf(
+        Color(0xE6303D50),
+        Color(0xF21C2532),
+        Color(0xFF0B1017)
+    )
+)
+
 /** 轻量图标底 / 小控件底：surfaceVariant + 细边，替代毛玻璃。 */
 @Composable
 fun Modifier.glassPill(shape: Shape = RoundedCornerShape(IptvRadius.tile)): Modifier = this
@@ -286,13 +295,14 @@ fun IptvCard(
     onClick: (() -> Unit)? = null,
     shape: Shape = RoundedCornerShape(IptvRadius.card),
     container: Color? = null,
+    darkMask: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val fillModifier = if (container != null) {
-        Modifier.background(container)
-    } else {
-        Modifier.background(glassCardBrush())
+    val fillModifier = when {
+        container != null -> Modifier.background(container)
+        darkMask -> Modifier.background(darkMaskGradient())
+        else -> Modifier.background(glassCardBrush())
     }
     Box(
         modifier = modifier
@@ -309,7 +319,11 @@ fun IptvCard(
             )
             .clip(shape)
             .then(fillModifier)
-            .border(1.dp, glassBorderColor(), shape)
+            .border(
+                1.dp,
+                if (darkMask) Color.White.copy(alpha = 0.14f) else glassBorderColor(),
+                shape
+            )
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
     ) {
         content()

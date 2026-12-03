@@ -951,24 +951,26 @@ private fun Modifier.longPressReorder(
 
 /** 延迟实时显示：自动测速结果，只读不点击；测中显示进度，失败显示「超时」 */
 @Composable
-private fun LatencyTag(latency: LatencyState?) {
+private fun LatencyTag(latency: LatencyState?, onDark: Boolean = false) {
     when (latency) {
         null -> Unit
         LatencyState.Testing -> CircularProgressIndicator(
             modifier = Modifier.size(11.dp),
             strokeWidth = 1.5.dp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = if (onDark) Color.White.copy(alpha = 0.75f)
+            else MaterialTheme.colorScheme.onSurfaceVariant
         )
         is LatencyState.Success -> Text(
             text = "${latency.millis}ms",
             style = IptvText.badge.copy(fontSize = 11.sp),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = if (onDark) Color.White.copy(alpha = 0.75f)
+            else MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1
         )
         LatencyState.Timeout -> Text(
             text = stringResource(R.string.config_latency_timeout),
             style = IptvText.badge.copy(fontSize = 11.sp),
-            color = ErrorRed,
+            color = if (onDark) Color(0xFFFF9A9A) else ErrorRed,
             maxLines = 1
         )
     }
@@ -1207,7 +1209,8 @@ private fun EpgSection(
                                 onLongClick = null
                             ),
                         onClick = null,
-                        shape = shape
+                        shape = shape,
+                        darkMask = true
                     ) {
                     Row(
                         modifier = Modifier
@@ -1224,7 +1227,7 @@ private fun EpgSection(
                                         fontSize = 15.sp,
                                         fontWeight = FontWeight.Bold
                                     ),
-                                        color = MaterialTheme.colorScheme.onSurface,
+                                        color = Color.White,
                                         maxLines = 1,
                                         modifier = Modifier.weight(1f)
                                     )
@@ -1233,16 +1236,16 @@ private fun EpgSection(
                                     CircularProgressIndicator(
                                         modifier = Modifier.size(12.dp),
                                         strokeWidth = 1.5.dp,
-                                        color = MaterialTheme.colorScheme.onSurface
+                                        color = Color.White
                                     )
                                 } else {
-                                    LatencyTag(latency = latency[source.id])
+                                    LatencyTag(latency = latency[source.id], onDark = true)
                                     Spacer(modifier = Modifier.width(5.dp))
                                 }
                                 Text(
                                     text = "节目单",
                                     style = IptvText.badge.copy(fontWeight = FontWeight.SemiBold),
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    color = Color.White
                                 )
                             }
                             Spacer(modifier = Modifier.height(3.dp))
@@ -1253,7 +1256,7 @@ private fun EpgSection(
                                         TimeFormat.shortDateTime(source.updatedAt)
                                     ),
                                 style = IptvText.caption.copy(fontSize = 12.sp),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = Color(0xFFB6C2D2),
                                 maxLines = 1
                             )
                         }
@@ -1262,7 +1265,7 @@ private fun EpgSection(
                             CompactIconAction(
                                 icon = Icons.Filled.Refresh,
                                 contentDescription = stringResource(R.string.config_epg_update),
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = Color(0xFF9BB3FF),
                                 onClick = { onRefresh(source) }
                             )
                         }

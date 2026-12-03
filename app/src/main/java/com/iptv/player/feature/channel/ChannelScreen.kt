@@ -450,7 +450,7 @@ private fun ChannelRow(
     onToggleFavorite: () -> Unit
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    IptvCard(modifier = Modifier.height(52.dp), onClick = onClick) {
+    IptvCard(modifier = Modifier.height(52.dp), onClick = onClick, darkMask = true) {
         Row(
             modifier = Modifier.fillMaxHeight().padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -474,7 +474,7 @@ private fun ChannelRow(
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold
                     ),
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = Color.White,
                     maxLines = 1
                 )
                 if (now != null) {
@@ -483,7 +483,7 @@ private fun ChannelRow(
                         text = TimeFormat.time(context, now.startTime) + "–" +
                             TimeFormat.time(context, now.endTime) + "  " + now.title,
                         style = IptvText.caption.copy(fontSize = 12.sp),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = Color(0xFFB6C2D2),
                         maxLines = 1
                     )
                 }
@@ -503,8 +503,8 @@ private fun ChannelRow(
                         if (channel.isFavorite) R.string.channel_favorite_remove
                         else R.string.channel_favorite_add
                     ),
-                    tint = if (channel.isFavorite) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.primary.copy(alpha = 0.72f),
+                    tint = if (channel.isFavorite) Color(0xFF9BB3FF)
+                    else Color.White.copy(alpha = 0.55f),
                     modifier = Modifier.size(16.dp)
                 )
             }
