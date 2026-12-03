@@ -13,21 +13,29 @@ import kotlin.math.roundToInt
 object AiSubtitleAudioTap {
 
     private const val TARGET_SAMPLE_RATE = 16_000
-    private const val CHUNK_SECONDS = 4
-    private const val CHUNK_BYTES = TARGET_SAMPLE_RATE * 2 * CHUNK_SECONDS
-    private const val MAX_PENDING_BYTES = CHUNK_BYTES * 3
+    private const val DEFAULT_CHUNK_SECONDS = 4
+    private const val MAX_PENDING_SECONDS = 12
 
     private val lock = Any()
     private var enabled = false
     private var listener: ((ByteArray) -> Unit)? = null
     private var pending = ByteArrayOutputStream()
+    private var chunkBytes = TARGET_SAMPLE_RATE * 2 * DEFAULT_CHUNK_SECONDS
+    private var maxPendingBytes = chunkBytes * 3
     private var sampleRate = 0
     private var channelCount = 0
     private var encoding = 0
 
-    fun start(onChunk: (ByteArray) -> Unit) = synchronized(lock) {
+    fun start(
+        chunkMillis: Int = DEFAULT_CHUNK_SECONDS * 1000,
+        onChunk: (ByteArray) -> Unit
+    ) = synchronized(lock) {
         listener = onChunk
         pending = ByteArrayOutputStream()
+        chunkBytes = (TARGET_SAMPLE_RATE * 2L * chunkMillis.coerceAtLeast(50) / 1000L)
+            .toInt()
+            .coerceAtLeast(1)
+        maxPendingBytes = (TARGET_SAMPLE_RATE * 2L * MAX_PENDING_SECONDS).toInt()
         enabled = true
     }
 
@@ -57,12 +65,12 @@ object AiSubtitleAudioTap {
             val effectiveRate = sampleRateHz.takeIf { it > 0 } ?: sampleRate
             val effectiveChannels = channels.takeIf { it > 0 } ?: channelCount
             if (effectiveRate <= 0 || effectiveChannels <= 0) return
-            if (pending.size() + data.size > MAX_PENDING_BYTES) {
+            if (pending.size() + data.size > maxPendingBytes) {
                 // 网络或接口卡住时丢弃旧音频，避免无限积压
                 pending = ByteArrayOutputStream()
             }
             pending.write(convertTo16kMono(data, effectiveRate, effectiveChannels))
-            if (pending.size() >= CHUNK_BYTES) {
+            if (pending.size() >= chunkBytes) {
                 readyChunk = pending.toByteArray()
                 pending = ByteArrayOutputStream()
                 callback = listener

@@ -139,6 +139,9 @@ fun ProfileScreen(
     val aiSubtitle = state.preferences.aiSubtitle
     val aiSubtitleValue = when {
         !aiSubtitle.enabled -> stringResource(R.string.profile_ai_subtitle_off)
+        aiSubtitle.engine == com.iptv.player.domain.model.AiSubtitleEngine.LOCAL &&
+            aiSubtitle.bilingual && aiSubtitle.targetLanguages.size >= 2 ->
+            stringResource(R.string.profile_ai_subtitle_on_local_three)
         aiSubtitle.bilingual -> stringResource(R.string.profile_ai_subtitle_on_bilingual)
         else -> stringResource(R.string.profile_ai_subtitle_on_single)
     }

@@ -533,6 +533,27 @@ fun PlayerScreen(
                     )
                 }
 
+                state.aiSubtitleStatus?.let { status ->
+                    Surface(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(
+                                horizontal = if (isLandscape) 72.dp else 12.dp,
+                                vertical = if (isLandscape) 150.dp else 70.dp
+                            ),
+                        color = Color.Black.copy(alpha = 0.55f),
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Text(
+                            text = status,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            color = Color.White.copy(alpha = 0.9f),
+                            fontSize = 12.sp,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+
                 if (state.channel == null && state.errorMessage == null) {
                     LoadingIndicator(text = stringResource(R.string.player_loading))
                 } else if (state.isBuffering && state.errorMessage == null) {
@@ -752,17 +773,18 @@ private fun AiSubtitleOverlay(
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis
             )
-            val translation = line.translation
-            if (!translation.isNullOrBlank()) {
+            val translations = line.translations
+            translations.forEach { translation ->
+                if (translation.text.isBlank()) return@forEach
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = translation,
+                    text = translation.text,
                     color = Color.White.copy(alpha = 0.88f),
                     fontSize = (style.fontSizeSp - 1).coerceAtLeast(12).sp,
                     lineHeight = (style.fontSizeSp + 3).sp,
                     fontWeight = FontWeight.Normal,
                     textAlign = TextAlign.Center,
-                    maxLines = 3,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }

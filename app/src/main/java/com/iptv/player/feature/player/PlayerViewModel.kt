@@ -45,6 +45,7 @@ import com.iptv.player.data.proxy.ProxyType
 import com.iptv.player.data.proxy.Socks5SocketFactory
 import com.iptv.player.di.AppContainer
 import com.iptv.player.domain.model.AiSubtitleConfig
+import com.iptv.player.domain.model.AiSubtitleEngine
 import com.iptv.player.domain.model.Channel
 import com.iptv.player.domain.model.DecoderMode
 import com.iptv.player.domain.model.EpgProgram
@@ -119,9 +120,16 @@ data class VideoInfo(
     val droppedFrames: Int = 0
 )
 
+data class AiSubtitleTranslation(
+    /** 目标语言代码：zh / en / ja ... */
+    val language: String,
+    val text: String
+)
+
 data class AiSubtitleLine(
     val original: String,
-    val translation: String? = null,
+    /** 可同时有多条译文；本地三语模式会返回 en / ja 两条 */
+    val translations: List<AiSubtitleTranslation> = emptyList(),
     val detectedLanguage: String? = null
 )
 
@@ -150,7 +158,9 @@ data class PlayerUiState(
     /** 直播点解析出的地址类型：IPv4 / IPv6；解析中或失败时为 null */
     val ipFamily: String? = null,
     /** AI 字幕当前识别到的一句原文/译文；null 表示暂时没有字幕 */
-    val aiSubtitle: AiSubtitleLine? = null
+    val aiSubtitle: AiSubtitleLine? = null,
+    /** 本地引擎加载、模型下载或翻译中的状态；null 表示正常 */
+    val aiSubtitleStatus: String? = null
 ) {
     val nextProgram: EpgProgram? get() = epgUpcoming.firstOrNull()
 }
@@ -201,6 +211,7 @@ class PlayerViewModel(
     private var aiSubtitleJob: Job? = null
     private var aiSubtitleClearJob: Job? = null
     private var aiSubtitleQueue: PcmQueue<ByteArray>? = null
+    private var localSubtitleEngine: LocalSubtitleEngine? = null
     private var aiSubtitleToken = AtomicLong(0)
     private val aiSubtitleClient by lazy {
         AiSubtitleClient(
@@ -1132,20 +1143,55 @@ class PlayerViewModel(
     // ===== AI 字幕 =====
 
     /**
-     * 从解码后的音频中每 4 秒切一段，交给 OpenAI 兼容接口自动识别语言；
-     * 双语模式再把识别出的原文翻成目标语言，原文在上、译文在下。
+     * 本地模式：PCM 直接喂给 SenseVoice + VAD，识别后由 ML Kit 翻译成多语言；
+     * 云端模式：沿用每 4 秒上传一段 WAV 的 OpenAI 兼容接口。
      */
     private fun startAiSubtitle() {
         stopAiSubtitle()
         val config = aiSubtitleConfig
         if (!config.isUsable()) return
+        when (config.engine) {
+            AiSubtitleEngine.LOCAL -> startLocalAiSubtitle(config)
+            AiSubtitleEngine.CLOUD -> startCloudAiSubtitle(config)
+        }
+    }
 
+    private fun startLocalAiSubtitle(config: AiSubtitleConfig) {
+        if (!LocalSubtitleModels.isAsrReady(context)) {
+            _uiState.value = _uiState.value.copy(
+                aiSubtitle = null,
+                aiSubtitleStatus = "离线识别模型未下载，请到「我的」→ AI 字幕下载模型"
+            )
+            return
+        }
+        val engine = LocalSubtitleEngine(
+            context = context,
+            config = config,
+            onLine = { line ->
+                viewModelScope.launch(Dispatchers.Main) {
+                    showAiSubtitle(line, aiSubtitleToken.incrementAndGet())
+                }
+            },
+            onStatus = { status ->
+                viewModelScope.launch(Dispatchers.Main) {
+                    _uiState.value = _uiState.value.copy(aiSubtitleStatus = status)
+                }
+            }
+        )
+        localSubtitleEngine = engine
+        AiSubtitleAudioTap.start(chunkMillis = 100) { pcm ->
+            engine.acceptPcm(pcm)
+        }
+        engine.start()
+    }
+
+    private fun startCloudAiSubtitle(config: AiSubtitleConfig) {
         val queue = PcmQueue<ByteArray>(
             capacity = 2,
             onBufferOverflow = BufferOverflow.DROP_OLDEST
         )
         aiSubtitleQueue = queue
-        AiSubtitleAudioTap.start { pcm ->
+        AiSubtitleAudioTap.start(chunkMillis = 4_000) { pcm ->
             queue.trySend(pcm)
         }
 
@@ -1172,23 +1218,27 @@ class PlayerViewModel(
                     )
                 }
 
-                val translation = if (config.bilingual) {
-                    val target = resolveAiSubtitleTarget(config, appLanguageValue)
-                    runCatching {
-                        aiSubtitleClient.translate(original, config, target)
-                    }.onFailure {
-                        Log.w(TAG, "AI subtitle translation failed", it)
-                    }.getOrNull()?.trim()?.takeIf { it.isNotEmpty() }
+                val target = if (config.bilingual) {
+                    resolveAiSubtitleTarget(config, appLanguageValue)
                 } else {
                     null
                 }
-                if (translation != null) {
+                val translation = target?.let { targetLanguage ->
+                    runCatching {
+                        aiSubtitleClient.translate(original, config, targetLanguage)
+                    }.onFailure {
+                        Log.w(TAG, "AI subtitle translation failed", it)
+                    }.getOrNull()?.trim()?.takeIf { it.isNotEmpty() }
+                }
+                if (translation != null && target != null) {
                     withContext(Dispatchers.Main) {
                         if (token == aiSubtitleToken.get()) {
                             showAiSubtitle(
                                 AiSubtitleLine(
                                     original = original,
-                                    translation = translation,
+                                    translations = listOf(
+                                        AiSubtitleTranslation(target, translation)
+                                    ),
                                     detectedLanguage = asr.language
                                 ),
                                 token
@@ -1202,7 +1252,7 @@ class PlayerViewModel(
 
     private fun showAiSubtitle(line: AiSubtitleLine, token: Long) {
         if (token != aiSubtitleToken.get()) return
-        _uiState.value = _uiState.value.copy(aiSubtitle = line)
+        _uiState.value = _uiState.value.copy(aiSubtitle = line, aiSubtitleStatus = null)
         aiSubtitleClearJob?.cancel()
         aiSubtitleClearJob = viewModelScope.launch {
             delay(AI_SUBTITLE_LINGER_MS)
@@ -1219,10 +1269,15 @@ class PlayerViewModel(
         aiSubtitleClearJob = null
         aiSubtitleQueue?.close()
         aiSubtitleQueue = null
+        localSubtitleEngine?.stop()
+        localSubtitleEngine = null
         AiSubtitleAudioTap.stop()
         aiSubtitleToken.incrementAndGet()
-        if (_uiState.value.aiSubtitle != null) {
-            _uiState.value = _uiState.value.copy(aiSubtitle = null)
+        if (_uiState.value.aiSubtitle != null || _uiState.value.aiSubtitleStatus != null) {
+            _uiState.value = _uiState.value.copy(
+                aiSubtitle = null,
+                aiSubtitleStatus = null
+            )
         }
     }
 

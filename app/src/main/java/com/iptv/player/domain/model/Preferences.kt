@@ -25,21 +25,33 @@ data class SubtitleStyle(
     val verticalPosition: Float = 0.9f
 )
 
-/** AI 字幕接口配置。按 OpenAI 兼容协议调用识别与翻译接口。 */
+/** AI 字幕引擎：本地离线，或调用 OpenAI 兼容的云端接口。 */
+enum class AiSubtitleEngine {
+    LOCAL,
+    CLOUD
+}
+
+/** AI 字幕接口配置。本地引擎不读取 baseUrl / apiKey。 */
 data class AiSubtitleConfig(
     val enabled: Boolean = false,
+    val engine: AiSubtitleEngine = AiSubtitleEngine.LOCAL,
     val baseUrl: String = "https://api.openai.com/v1",
     val apiKey: String = "",
     val asrModel: String = "whisper-1",
     val translationModel: String = "gpt-4o-mini",
-    /** zh / en / ja ...；auto 表示跟随 App 语言 */
+    /** 云端单目标语言；zh / en / ja ...；auto 表示跟随 App 语言 */
     val targetLanguage: String = "auto",
-    /** true：原文在上、译文在下；false：只显示识别出的原文 */
+    /** 本地多目标语言；按顺序显示译文，原文语言会自动跳过 */
+    val targetLanguages: List<String> = listOf("zh", "en", "ja"),
+    /** true：原文 + 译文；false：只显示识别出的原文 */
     val bilingual: Boolean = true,
     val asrPath: String = "/audio/transcriptions",
     val translationPath: String = "/chat/completions"
 ) {
-    fun isUsable(): Boolean = enabled && baseUrl.trim().isNotEmpty()
+    fun isUsable(): Boolean = enabled && when (engine) {
+        AiSubtitleEngine.LOCAL -> true
+        AiSubtitleEngine.CLOUD -> baseUrl.trim().isNotEmpty()
+    }
 }
 
 /** 应用级偏好 */

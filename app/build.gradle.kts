@@ -41,6 +41,10 @@ android {
         vectorDrawables {
             useSupportLibrary = true
         }
+        // 本地字幕 native 库只需要手机常见 ABI，避免把 x86 桌面模拟器库打进安装包
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+        }
         // 默认语言：简体中文（通过 resourceConfigurations 控制打包语言，便于后续扩展多语言）
         resourceConfigurations += listOf("zh-rCN", "en", "zh-rTW", "ja", "ko", "fr", "de", "es")
     }
@@ -139,6 +143,11 @@ dependencies {
     implementation(libs.androidx.media3.common)
 
     implementation(libs.coil.compose)
+
+    // 本地 AI 字幕：sherpa-onnx（离线 ASR + VAD）与 ML Kit（离线翻译）
+    // AAR 内含 arm64-v8a / armeabi-v7a 的 JNI 与 onnxruntime，避免运行时再拉依赖。
+    implementation(files("libs/sherpa-onnx-1.12.24.aar"))
+    implementation("com.google.mlkit:translate:17.0.3")
 
     // DLNA 投屏：只用 cling-core，手动创建 UpnpServiceImpl（不注册任何 Android Service）
     implementation("org.fourthline.cling:cling-core:2.1.2")
