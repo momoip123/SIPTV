@@ -69,6 +69,7 @@ import com.iptv.player.core.media.HdrFormat
 import com.iptv.player.domain.model.Channel
 import com.iptv.player.domain.model.DecoderMode
 import com.iptv.player.domain.model.EpgProgram
+import com.iptv.player.domain.model.AspectRatioMode
 import com.iptv.player.domain.model.SubtitleStyle
 import com.iptv.player.ui.components.TimeFormat
 
@@ -306,7 +307,7 @@ private fun InfoRow(label: String, value: String) {
 /**
  * 字幕弹窗：完全基于 currentTracks 中的 TEXT 轨。
  * - 没有内嵌字幕：只显示“关闭”，并说明原因
- * - 有字幕：关闭 / 自动 / 逐条列出语言 + 格式
+ * - 有字幕：关闭 / 逐条列出语言 + 格式
  */
 @Composable
 fun SubtitleOptionsSheet(
@@ -314,7 +315,6 @@ fun SubtitleOptionsSheet(
     subtitleStyle: SubtitleStyle,
     onSelect: (TrackOption) -> Unit,
     onOff: () -> Unit,
-    onAuto: () -> Unit,
     onImport: () -> Unit,
     onFontSize: (Int) -> Unit,
     onColor: (Long) -> Unit,
@@ -335,14 +335,6 @@ fun SubtitleOptionsSheet(
             )
         )
         if (hasTracks) {
-            add(
-                PickerOption(
-                    label = stringResource(R.string.player_subtitle_auto),
-                    detail = stringResource(R.string.player_subtitle_auto_desc),
-                    selected = state.subtitleEnabled && state.selectedSubtitleId == null,
-                    onClick = onAuto
-                )
-            )
             state.subtitleTracks.forEach { option ->
                 add(
                     PickerOption(
@@ -409,6 +401,36 @@ fun SubtitleOptionsSheet(
             }
         }
     )
+}
+
+/** 画面比例弹窗：默认 / 16:9 / 4:3 / 填充 / 裁剪 / 电影 */
+@Composable
+fun AspectRatioSheet(
+    current: AspectRatioMode,
+    onSelect: (AspectRatioMode) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val options = AspectRatioMode.entries.map { mode ->
+        PickerOption(
+            label = stringResource(mode.labelRes()),
+            selected = current == mode,
+            onClick = { onSelect(mode) }
+        )
+    }
+    PlayerOptionDialog(
+        title = stringResource(R.string.player_aspect_ratio),
+        options = options,
+        onDismiss = onDismiss
+    )
+}
+
+private fun AspectRatioMode.labelRes(): Int = when (this) {
+    AspectRatioMode.FIT -> R.string.player_aspect_default
+    AspectRatioMode.RATIO_16_9 -> R.string.player_aspect_16_9
+    AspectRatioMode.RATIO_4_3 -> R.string.player_aspect_4_3
+    AspectRatioMode.FILL -> R.string.player_aspect_fill
+    AspectRatioMode.ZOOM -> R.string.player_aspect_crop
+    AspectRatioMode.CINEMA -> R.string.player_aspect_cinema
 }
 
 /**

@@ -323,6 +323,14 @@
     <string name="player_tracks">音轨与字幕</string>
     <string name="player_audio_track">音轨</string>
     <string name="player_subtitle_track">字幕</string>
+    <string name="player_ai_subtitle">AI 字幕</string>
+    <string name="player_aspect_ratio">比例</string>
+    <string name="player_aspect_default">默认</string>
+    <string name="player_aspect_16_9">16:9</string>
+    <string name="player_aspect_4_3">4:3</string>
+    <string name="player_aspect_fill">填充</string>
+    <string name="player_aspect_crop">裁剪</string>
+    <string name="player_aspect_cinema">电影</string>
     <string name="player_subtitle_off">关闭字幕</string>
     <string name="player_subtitle_style">字幕样式</string>
     <string name="player_subtitle_font_size">字体大小</string>

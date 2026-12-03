@@ -45,6 +45,7 @@ import com.iptv.player.data.proxy.ProxyType
 import com.iptv.player.data.proxy.Socks5SocketFactory
 import com.iptv.player.di.AppContainer
 import com.iptv.player.domain.model.AiSubtitleConfig
+import com.iptv.player.domain.model.AspectRatioMode
 import com.iptv.player.domain.model.Channel
 import com.iptv.player.domain.model.DecoderMode
 import com.iptv.player.domain.model.EpgProgram
@@ -156,7 +157,9 @@ data class PlayerUiState(
     /** AI 字幕当前识别到的一句原文/译文；null 表示暂时没有字幕 */
     val aiSubtitle: AiSubtitleLine? = null,
     /** 本地引擎加载、模型下载或翻译中的状态；null 表示正常 */
-    val aiSubtitleStatus: String? = null
+    val aiSubtitleStatus: String? = null,
+    /** AI 字幕功能是否开启 */
+    val aiSubtitleEnabled: Boolean = false
 ) {
     val nextProgram: EpgProgram? get() = epgUpcoming.firstOrNull()
 }
@@ -233,6 +236,7 @@ class PlayerViewModel(
                 val next = prefs.aiSubtitle
                 if (next != aiSubtitleConfig) {
                     aiSubtitleConfig = next
+                    _uiState.value = _uiState.value.copy(aiSubtitleEnabled = next.enabled)
                     if (currentChannel != null) startAiSubtitle()
                 }
             }
@@ -1217,6 +1221,19 @@ class PlayerViewModel(
 
     fun setAiSubtitleHeightDp(height: Float) =
         viewModelScope.launch { settingsDataStore.setAiSubtitleHeightDp(height) }
+
+    /** 播放页 / 全屏页 AI 字幕开关 */
+    fun toggleAiSubtitle() {
+        val target = !aiSubtitleConfig.enabled
+        viewModelScope.launch {
+            settingsDataStore.setAiSubtitleConfig(aiSubtitleConfig.copy(enabled = target))
+        }
+    }
+
+    /** 播放页 / 全屏页切换画面比例 */
+    fun setAspectRatio(mode: AspectRatioMode) {
+        viewModelScope.launch { settingsDataStore.setAspectRatio(mode) }
+    }
 
     /** 导入外部字幕（SRT / WebVTT），复制到应用私有目录并重新装载媒体项 */
     fun importExternalSubtitle(uri: Uri) {

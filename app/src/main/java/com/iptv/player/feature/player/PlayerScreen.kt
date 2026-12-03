@@ -43,6 +43,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material.icons.filled.AspectRatio
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.PlaylistPlay
@@ -264,6 +266,7 @@ fun PlayerScreen(
     var pendingSwitch by remember { mutableStateOf(false) }
     var showSubtitleSheet by remember { mutableStateOf(false) }
     var showQualitySheet by remember { mutableStateOf(false) }
+    var showAspectRatioSheet by remember { mutableStateOf(false) }
     var showAudioSheet by remember { mutableStateOf(false) }
     var showChannelList by remember { mutableStateOf(false) }
     var selectedProgram by remember { mutableStateOf<EpgProgram?>(null) }
@@ -650,6 +653,8 @@ fun PlayerScreen(
                             onPrev = viewModel::playPrevious,
                             onPlayPause = viewModel::togglePlayPause,
                             onNext = viewModel::playNext,
+                            onAiSubtitle = { viewModel.toggleAiSubtitle() },
+                            onAspectRatio = { showAspectRatioSheet = true },
                             onSubtitles = { showSubtitleSheet = true },
                             onQuality = { showQualitySheet = true },
                             onAudio = { showAudioSheet = true },
@@ -716,6 +721,8 @@ fun PlayerScreen(
                     onPrev = viewModel::playPrevious,
                     onPlayPause = viewModel::togglePlayPause,
                     onNext = viewModel::playNext,
+                    onAiSubtitle = { viewModel.toggleAiSubtitle() },
+                    onAspectRatio = { showAspectRatioSheet = true },
                     onSubtitles = { showSubtitleSheet = true },
                     onQuality = { showQualitySheet = true },
                     onAudio = { showAudioSheet = true },
@@ -741,7 +748,6 @@ fun PlayerScreen(
             subtitleStyle = subtitleStyle,
             onSelect = { viewModel.selectSubtitle(it) },
             onOff = { viewModel.disableSubtitle() },
-            onAuto = { viewModel.autoSubtitle() },
             onImport = { subtitlePicker() },
             onFontSize = viewModel::setSubtitleFontSize,
             onColor = viewModel::setSubtitleColor,
@@ -758,6 +764,17 @@ fun PlayerScreen(
             onAuto = { viewModel.autoVideo() },
             onSelect = { viewModel.selectVideo(it) },
             onDismiss = { showQualitySheet = false }
+        )
+    }
+
+    if (showAspectRatioSheet) {
+        AspectRatioSheet(
+            current = settings.aspectRatioMode,
+            onSelect = {
+                viewModel.setAspectRatio(it)
+                showAspectRatioSheet = false
+            },
+            onDismiss = { showAspectRatioSheet = false }
         )
     }
 
@@ -1101,7 +1118,23 @@ private fun VideoLayer(
     activity: Activity?,
     onPlayerViewReady: (PlayerView) -> Unit
 ) {
-    AndroidView(
+    BoxWithConstraints(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center
+    ) {
+        val ratio = aspectRatioMode.fixedRatio
+        val useHeight = ratio != null && maxWidth.value / maxHeight.value > ratio
+        val targetWidth = when {
+            ratio == null -> maxWidth
+            useHeight -> (maxHeight.value * ratio).dp
+            else -> maxWidth
+        }
+        val targetHeight = when {
+            ratio == null -> maxHeight
+            useHeight -> maxHeight
+            else -> (maxWidth.value / ratio).dp
+        }
+        AndroidView(
         factory = { ctx ->
             PlayerView(ctx).apply {
                 useController = false
@@ -1119,7 +1152,8 @@ private fun VideoLayer(
             applySubtitleStyle(view, subtitleStyle)
         },
         modifier = Modifier
-            .fillMaxSize()
+            .width(targetWidth)
+            .height(targetHeight)
             .pointerInput(Unit) {
                 detectTapGestures(
                     onTap = { onToggleControls() },
@@ -1201,7 +1235,8 @@ private fun VideoLayer(
                     }
                 )
             }
-    )
+        )
+    }
 }
 
 @Composable
@@ -1352,6 +1387,8 @@ private fun PortraitControlBar(
     onPrev: () -> Unit,
     onPlayPause: () -> Unit,
     onNext: () -> Unit,
+    onAiSubtitle: () -> Unit,
+    onAspectRatio: () -> Unit,
     onSubtitles: () -> Unit,
     onQuality: () -> Unit,
     onAudio: () -> Unit,
@@ -1423,6 +1460,19 @@ private fun PortraitControlBar(
         }
         Spacer(modifier = Modifier.width(2.dp))
         PortraitFunction(
+            icon = Icons.Filled.Translate,
+            label = stringResource(R.string.player_ai_subtitle),
+            onClick = onAiSubtitle,
+            active = state.aiSubtitleEnabled,
+            modifier = Modifier.weight(1f)
+        )
+        PortraitFunction(
+            icon = Icons.Filled.AspectRatio,
+            label = stringResource(R.string.player_aspect_ratio),
+            onClick = onAspectRatio,
+            modifier = Modifier.weight(1f)
+        )
+        PortraitFunction(
             icon = Icons.Filled.Subtitles,
             label = stringResource(R.string.player_subtitle_track),
             onClick = onSubtitles,
@@ -1474,7 +1524,8 @@ private fun PortraitFunction(
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    active: Boolean = false
 ) {
     Column(
         modifier = modifier
@@ -1486,7 +1537,11 @@ private fun PortraitFunction(
         Icon(
             imageVector = icon,
             contentDescription = label,
-            tint = if (enabled) playerAccentColor() else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f),
+            tint = when {
+                !enabled -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
+                active -> Color(0xFF7FA6FF)
+                else -> playerAccentColor()
+            },
             modifier = Modifier.size(18.dp)
         )
         Spacer(modifier = Modifier.height(3.dp))
@@ -1573,8 +1628,19 @@ private fun GestureHud(
     }
 }
 
+private val AspectRatioMode.fixedRatio: Float?
+    get() = when (this) {
+        AspectRatioMode.RATIO_16_9 -> 16f / 9f
+        AspectRatioMode.RATIO_4_3 -> 4f / 3f
+        AspectRatioMode.CINEMA -> 2.35f
+        else -> null
+    }
+
 private fun AspectRatioMode.toResizeMode(): Int = when (this) {
-    AspectRatioMode.FIT -> AspectRatioFrameLayout.RESIZE_MODE_FIT
+    AspectRatioMode.FIT,
+    AspectRatioMode.RATIO_16_9,
+    AspectRatioMode.RATIO_4_3,
+    AspectRatioMode.CINEMA -> AspectRatioFrameLayout.RESIZE_MODE_FIT
     AspectRatioMode.FILL -> AspectRatioFrameLayout.RESIZE_MODE_FILL
     AspectRatioMode.ZOOM -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
 }
@@ -1638,6 +1704,8 @@ private fun PlayerBottomOverlay(
     onPrev: () -> Unit,
     onPlayPause: () -> Unit,
     onNext: () -> Unit,
+    onAiSubtitle: () -> Unit,
+    onAspectRatio: () -> Unit,
     onSubtitles: () -> Unit,
     onQuality: () -> Unit,
     onAudio: () -> Unit,
@@ -1673,6 +1741,19 @@ private fun PlayerBottomOverlay(
         }
         Spacer(modifier = Modifier.weight(1f))
         Row(horizontalArrangement = Arrangement.spacedBy(IptvSpacing.xxs)) {
+            TrackButton(
+                icon = Icons.Filled.Translate,
+                label = stringResource(R.string.player_ai_subtitle),
+                available = true,
+                active = state.aiSubtitleEnabled,
+                onClick = onAiSubtitle
+            )
+            TrackButton(
+                icon = Icons.Filled.AspectRatio,
+                label = stringResource(R.string.player_aspect_ratio),
+                available = true,
+                onClick = onAspectRatio
+            )
             TrackButton(
                 icon = Icons.Filled.Subtitles,
                 label = stringResource(R.string.player_subtitle_track),
@@ -1746,7 +1827,8 @@ private fun TrackButton(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     label: String,
     available: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    active: Boolean = false
 ) {
     // 没有可切换轨道时置灰且不响应点击（和竖屏口径一致）
     Column(
@@ -1759,13 +1841,13 @@ private fun TrackButton(
         Icon(
             imageVector = icon,
             contentDescription = label,
-            tint = Color.White.copy(alpha = if (available) 1f else 0.45f),
+            tint = if (active) Color(0xFF9AA9FF) else Color.White.copy(alpha = if (available) 1f else 0.45f),
             modifier = Modifier.size(20.dp)
         )
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
-            color = Color.White.copy(alpha = if (available) 0.9f else 0.45f),
+            color = if (active) Color(0xFF9AA9FF) else Color.White.copy(alpha = if (available) 0.9f else 0.45f),
             maxLines = 1
         )
     }
