@@ -25,6 +25,12 @@
     <string name="nav_favorites">Favoritos</string>
 
     <string name="channel_title">Canales en directo</string>
+    <string name="home_location_locating">Localizando…</string>
+    <string name="home_location_failed">Ubicación no disponible</string>
+    <string name="home_location_current">Ubicación actual</string>
+    <string name="home_weather_today">Hoy</string>
+    <string name="home_weather_loading">Cargando el tiempo…</string>
+    <string name="home_weather_unavailable">Tiempo no disponible</string>
     <string name="channel_live_status">En vivo</string>
     <string name="channel_search_hint">Buscar canal o grupo</string>
     <string name="channel_empty_title">Aún no hay lista</string>

@@ -1,5 +1,9 @@
 package com.iptv.player.feature.channel
 
+import android.content.pm.PackageManager
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -35,6 +39,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.outlined.LiveTv
 import androidx.compose.material3.Icon
@@ -43,6 +48,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,11 +58,13 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
@@ -83,9 +93,42 @@ fun ChannelScreen(
     onPlayChannel: (channelId: Long, sourceId: Long?) -> Unit,
     onAddSource: () -> Unit,
     scrollToTopSignal: Int = 0,
-    viewModel: ChannelViewModel = viewModel(factory = AppViewModels.channel)
+    viewModel: ChannelViewModel = viewModel(factory = AppViewModels.channel),
+    headerViewModel: HeaderInfoViewModel = viewModel(factory = AppViewModels.headerInfo)
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val headerState by headerViewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { result ->
+        val granted = result[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+            result[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        headerViewModel.refreshLocation(granted)
+    }
+    var locationAsked by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        val granted = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED || ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.ACCESS_COARSE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+        if (granted) {
+            headerViewModel.refreshLocation(true)
+        } else if (!locationAsked) {
+            locationAsked = true
+            locationPermissionLauncher.launch(
+                arrayOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+                )
+            )
+        } else {
+            headerViewModel.refreshLocation(false)
+        }
+    }
     val listState = rememberLazyListState()
 
     LaunchedEffect(scrollToTopSignal) {
@@ -99,10 +142,7 @@ fun ChannelScreen(
                 .fillMaxHeight()
                 .widthIn(max = 840.dp)
         ) {
-            ChannelHero(
-                sourceName = state.selectedSource?.name,
-                channelCount = state.channels.size
-            )
+            ChannelHero(info = headerState)
 
             if (!state.hasSources && !state.isLoading) {
                 EmptyState(
@@ -186,17 +226,22 @@ fun ChannelScreen(
     }
 }
 
-/** 顶部品牌区：独立识别块 + 页面标题 + 当前源摘要，一眼看出这是播放器而不是普通列表。 */
+/** 顶部品牌区：保留 App Logo 与 SIPTV，右侧显示定位、实时时间和天气。 */
 @Composable
-private fun ChannelHero(
-    sourceName: String?,
-    channelCount: Int
-) {
+private fun ChannelHero(info: HeaderInfoUiState) {
+    val locationText = when {
+        info.location != null && info.usingIp -> "IP · ${info.location}"
+        info.location != null -> info.location
+        info.locating -> stringResource(R.string.home_location_locating)
+        info.hasFix -> stringResource(R.string.home_location_current)
+        else -> stringResource(R.string.home_location_failed)
+    }
+    val weather = info.weather
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .windowInsetsPadding(WindowInsets.statusBars)
-            .padding(start = 20.dp, end = 16.dp, top = 14.dp, bottom = 16.dp),
+            .padding(start = 20.dp, end = 16.dp, top = 14.dp, bottom = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
@@ -214,36 +259,107 @@ private fun ChannelHero(
             )
         }
         Spacer(modifier = Modifier.width(13.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = "SIPTV",
-                style = IptvText.badge.copy(
-                    fontSize = 11.sp,
-                    letterSpacing = 1.6.sp,
-                    fontWeight = FontWeight.SemiBold
-                ),
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = stringResource(R.string.channel_title),
-                style = IptvText.pageTitle,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1
-            )
-            Spacer(modifier = Modifier.height(3.dp))
-            Text(
-                text = buildString {
-                    if (!sourceName.isNullOrBlank()) append(sourceName).append(" · ")
-                    append(stringResource(R.string.unit_channel_count, channelCount))
-                },
-                style = IptvText.caption,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+        Text(
+            text = "SIPTV",
+            modifier = Modifier.weight(1f),
+            style = IptvText.badge.copy(
+                fontSize = 17.sp,
+                letterSpacing = 1.2.sp,
+                fontWeight = FontWeight.Bold
+            ),
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1
+        )
+        Column(
+            modifier = Modifier.widthIn(max = 170.dp),
+            horizontalAlignment = Alignment.End
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.LocationOn,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(13.dp)
+                )
+                Spacer(modifier = Modifier.width(2.dp))
+                Text(
+                    text = locationText,
+                    style = IptvText.caption,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.widthIn(max = 108.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = info.timeText,
+                    style = IptvText.caption,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1
+                )
+            }
+            Spacer(modifier = Modifier.height(4.dp))
+            if (weather != null) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = buildString {
+                            append(weatherSymbol(weather.code))
+                            if (weather.temperature != null) {
+                                append(' ').append(weather.temperature).append('°')
+                            }
+                        },
+                        style = IptvText.caption,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1
+                    )
+                    if (weather.low != null && weather.high != null) {
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "${stringResource(R.string.home_weather_today)} " +
+                                "${weather.low}°~${weather.high}°",
+                            style = IptvText.caption,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1
+                        )
+                    }
+                }
+            } else {
+                Text(
+                    text = stringResource(
+                        if (info.locating) R.string.home_weather_loading
+                        else R.string.home_weather_unavailable
+                    ),
+                    style = IptvText.caption,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1
+                )
+            }
         }
     }
+}
+
+private fun weatherSymbol(code: Int): String = when (code) {
+    0 -> "☀"
+    in 1..2 -> "⛅"
+    3 -> "☁"
+    45, 48 -> "🌫"
+    in 51..57 -> "🌦"
+    in 61..67 -> "🌧"
+    in 71..77 -> "❄"
+    in 80..82 -> "🌧"
+    in 85..86 -> "❄"
+    in 95..99 -> "⛈"
+    else -> "☁"
 }
 
 /** 分组标签：横向滚动，选中为主色浅底 + 主色文字。 */

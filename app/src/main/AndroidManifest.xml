@@ -7,6 +7,9 @@
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <!-- udp:// 组播直播源：Wi-Fi 下必须持有 MulticastLock，否则系统会过滤组播包 -->
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+    <!-- 首页展示当前位置与天气：优先 GPS/网络定位，拒绝权限时改用公网 IP 定位 -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 
     <application
         android:name=".IptvApplication"

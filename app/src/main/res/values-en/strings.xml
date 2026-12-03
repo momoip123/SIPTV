@@ -25,6 +25,12 @@
     <string name="nav_favorites">Favorites</string>
 
     <string name="channel_title">Live channels</string>
+    <string name="home_location_locating">Locating…</string>
+    <string name="home_location_failed">Location unavailable</string>
+    <string name="home_location_current">Current location</string>
+    <string name="home_weather_today">Today</string>
+    <string name="home_weather_loading">Loading weather…</string>
+    <string name="home_weather_unavailable">Weather unavailable</string>
     <string name="channel_live_status">Live</string>
     <string name="channel_search_hint">Search channel or group</string>
     <string name="channel_empty_title">No playlist yet</string>

@@ -28,6 +28,12 @@
 
     <!-- ===== 频道首页 ===== -->
     <string name="channel_title">直播频道</string>
+    <string name="home_location_locating">定位中…</string>
+    <string name="home_location_failed">定位失败</string>
+    <string name="home_location_current">当前位置</string>
+    <string name="home_weather_today">今日</string>
+    <string name="home_weather_loading">天气获取中…</string>
+    <string name="home_weather_unavailable">天气暂不可用</string>
     <string name="channel_live_status">直播</string>
     <string name="channel_search_hint">搜索频道名称或分组</string>
     <string name="channel_empty_title">还没有直播源</string>

@@ -7,6 +7,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.lifecycle.ViewModel
 import com.iptv.player.IptvApplication
 import com.iptv.player.feature.channel.ChannelViewModel
+import com.iptv.player.feature.channel.HeaderInfoViewModel
 import com.iptv.player.feature.config.ConfigViewModel
 import com.iptv.player.feature.player.PlayerViewModel
 import com.iptv.player.feature.profile.ProfileViewModel
@@ -30,6 +31,10 @@ object AppViewModels {
             it.epgRepository,
             it.localLogos
         )
+    }
+
+    val headerInfo: ViewModelProvider.Factory = containerFactory {
+        HeaderInfoViewModel(it.context)
     }
 
     val addSource: ViewModelProvider.Factory = containerFactory {

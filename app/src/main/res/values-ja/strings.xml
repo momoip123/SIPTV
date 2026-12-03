@@ -25,6 +25,12 @@
     <string name="nav_favorites">お気に入り</string>
 
     <string name="channel_title">ライブチャンネル</string>
+    <string name="home_location_locating">位置を取得中…</string>
+    <string name="home_location_failed">位置情報を取得できません</string>
+    <string name="home_location_current">現在地</string>
+    <string name="home_weather_today">今日</string>
+    <string name="home_weather_loading">天気を取得中…</string>
+    <string name="home_weather_unavailable">天気情報を取得できません</string>
     <string name="channel_live_status">ライブ</string>
     <string name="channel_search_hint">チャンネル名またはグループを検索</string>
     <string name="channel_empty_title">プレイリストがありません</string>
