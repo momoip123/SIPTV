@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -711,7 +712,12 @@ private fun SourceSection(
         draggingId = null
         dragOffset = 0f
     }
-    Column(modifier = Modifier.padding(horizontal = IptvSpacing.screenHorizontal)) {
+    var openSourceId by remember { mutableStateOf<Long?>(null) }
+    Column(
+        modifier = Modifier
+            .padding(horizontal = IptvSpacing.screenHorizontal)
+            .pointerInput(Unit) { detectTapGestures(onTap = { openSourceId = null }) }
+    ) {
         SectionHeader(
             title = stringResource(R.string.config_section_sources)
         )
@@ -727,8 +733,13 @@ private fun SourceSection(
                 val shape = RoundedCornerShape(IptvRadius.card)
                 val deleteWidthPx = with(LocalDensity.current) { 76.dp.toPx() }
                 val offsetX = remember(source.id) { Animatable(0f) }
-                var revealed by remember(source.id) { mutableStateOf(false) }
+                val isOpen = openSourceId == source.id
                 val scope = rememberCoroutineScope()
+                LaunchedEffect(isOpen) {
+                    if (!isOpen && offsetX.value < 0f) {
+                        offsetX.animateTo(0f, tween(durationMillis = 160))
+                    }
+                }
                 // 其他卡片根据实时落点自动上移/下移，给被拖动卡片让位
                 val shiftTarget = reorderOffsetForIndex(index, fromIndex, targetIndex, itemHeightPx)
                 val shiftY by animateFloatAsState(
@@ -759,20 +770,23 @@ private fun SourceSection(
                             .matchParentSize()
                             .background(MaterialTheme.colorScheme.surfaceVariant)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.CenterEnd)
-                                .fillMaxHeight()
-                                .width(76.dp)
-                                .background(ErrorRed)
-                                .clickable { onDelete(source) },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = stringResource(R.string.action_delete),
-                                style = IptvText.badge.copy(fontWeight = FontWeight.SemiBold),
-                                color = Color.White
-                            )
+                        // 只在左滑时渲染删除层，避免半透明玻璃卡片透出红色
+                        if (offsetX.value < -1f) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.CenterEnd)
+                                    .fillMaxHeight()
+                                    .width(76.dp)
+                                    .background(ErrorRed)
+                                    .clickable { onDelete(source) },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.action_delete),
+                                    style = IptvText.badge.copy(fontWeight = FontWeight.SemiBold),
+                                    color = Color.White
+                                )
+                            }
                         }
                     }
 
@@ -784,18 +798,27 @@ private fun SourceSection(
                             .pointerInput(source.id) {
                                 detectHorizontalDragGestures(
                                     onDragEnd = {
+                                        val target = if (offsetX.value < -deleteWidthPx / 2f) {
+                                            -deleteWidthPx
+                                        } else {
+                                            0f
+                                        }
+                                        openSourceId = if (target != 0f) source.id else null
                                         scope.launch {
-                                            val target = if (offsetX.value < -deleteWidthPx / 2f) {
-                                                -deleteWidthPx
-                                            } else {
-                                                0f
-                                            }
-                                            revealed = target != 0f
                                             offsetX.animateTo(target, tween(durationMillis = 160))
+                                        }
+                                    },
+                                    onDragCancel = {
+                                        openSourceId = null
+                                        scope.launch {
+                                            offsetX.animateTo(0f, tween(durationMillis = 160))
                                         }
                                     },
                                     onHorizontalDrag = { change, drag ->
                                         change.consume()
+                                        if (drag < 0f && openSourceId != source.id) {
+                                            openSourceId = source.id
+                                        }
                                         scope.launch {
                                             offsetX.snapTo(
                                                 (offsetX.value + drag).coerceIn(-deleteWidthPx, 0f)
@@ -806,11 +829,8 @@ private fun SourceSection(
                             }
                             .combinedClickable(
                                 onClick = {
-                                    if (revealed) {
-                                        scope.launch {
-                                            offsetX.animateTo(0f, tween(durationMillis = 160))
-                                        }
-                                        revealed = false
+                                    if (openSourceId != null) {
+                                        openSourceId = null
                                     } else {
                                         onEdit(source)
                                     }
@@ -1059,7 +1079,12 @@ private fun EpgSection(
         draggingId = null
         dragOffset = 0f
     }
-    Column(modifier = Modifier.padding(horizontal = IptvSpacing.screenHorizontal)) {
+    var openEpgId by remember { mutableStateOf<Long?>(null) }
+    Column(
+        modifier = Modifier
+            .padding(horizontal = IptvSpacing.screenHorizontal)
+            .pointerInput(Unit) { detectTapGestures(onTap = { openEpgId = null }) }
+    ) {
         SectionHeader(
             title = stringResource(R.string.config_section_epg)
         )
@@ -1074,8 +1099,13 @@ private fun EpgSection(
                 val shape = RoundedCornerShape(IptvRadius.card)
                 val deleteWidthPx = with(LocalDensity.current) { 76.dp.toPx() }
                 val offsetX = remember(source.id) { Animatable(0f) }
-                var revealed by remember(source.id) { mutableStateOf(false) }
+                val isOpen = openEpgId == source.id
                 val scope = rememberCoroutineScope()
+                LaunchedEffect(isOpen) {
+                    if (!isOpen && offsetX.value < 0f) {
+                        offsetX.animateTo(0f, tween(durationMillis = 160))
+                    }
+                }
                 val shiftTarget = reorderOffsetForIndex(index, fromIndex, targetIndex, itemHeightPx)
                 val shiftY by animateFloatAsState(
                     targetValue = shiftTarget,
@@ -1104,20 +1134,22 @@ private fun EpgSection(
                             .matchParentSize()
                             .background(MaterialTheme.colorScheme.surfaceVariant)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.CenterEnd)
-                                .fillMaxHeight()
-                                .width(76.dp)
-                                .background(ErrorRed)
-                                .clickable { onDelete(source) },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = stringResource(R.string.action_delete),
-                                style = IptvText.badge.copy(fontWeight = FontWeight.SemiBold),
-                                color = Color.White
-                            )
+                        if (offsetX.value < -1f) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.CenterEnd)
+                                    .fillMaxHeight()
+                                    .width(76.dp)
+                                    .background(ErrorRed)
+                                    .clickable { onDelete(source) },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.action_delete),
+                                    style = IptvText.badge.copy(fontWeight = FontWeight.SemiBold),
+                                    color = Color.White
+                                )
+                            }
                         }
                     }
 
@@ -1129,18 +1161,27 @@ private fun EpgSection(
                             .pointerInput(source.id) {
                                 detectHorizontalDragGestures(
                                     onDragEnd = {
+                                        val target = if (offsetX.value < -deleteWidthPx / 2f) {
+                                            -deleteWidthPx
+                                        } else {
+                                            0f
+                                        }
+                                        openEpgId = if (target != 0f) source.id else null
                                         scope.launch {
-                                            val target = if (offsetX.value < -deleteWidthPx / 2f) {
-                                                -deleteWidthPx
-                                            } else {
-                                                0f
-                                            }
-                                            revealed = target != 0f
                                             offsetX.animateTo(target, tween(durationMillis = 160))
+                                        }
+                                    },
+                                    onDragCancel = {
+                                        openEpgId = null
+                                        scope.launch {
+                                            offsetX.animateTo(0f, tween(durationMillis = 160))
                                         }
                                     },
                                     onHorizontalDrag = { change, drag ->
                                         change.consume()
+                                        if (drag < 0f && openEpgId != source.id) {
+                                            openEpgId = source.id
+                                        }
                                         scope.launch {
                                             offsetX.snapTo(
                                                 (offsetX.value + drag).coerceIn(-deleteWidthPx, 0f)
@@ -1151,11 +1192,8 @@ private fun EpgSection(
                             }
                             .combinedClickable(
                                 onClick = {
-                                    if (revealed) {
-                                        scope.launch {
-                                            offsetX.animateTo(0f, tween(durationMillis = 160))
-                                        }
-                                        revealed = false
+                                    if (openEpgId != null) {
+                                        openEpgId = null
                                     } else {
                                         onEdit(source)
                                     }
