@@ -303,7 +303,7 @@
     <string name="unit_ms">毫秒</string>
 
     <string name="player_switching">正在切换轨道…</string>
-    <string name="player_quality">清晰度</string>
+    <string name="player_quality">画质</string>
     <string name="player_quality_auto">自动（自适应码率）</string>
     <string name="player_quality_auto_desc">由播放器根据当前带宽自动选择档位</string>
     <string name="player_quality_single">当前直播流只有单一码率，无需选择</string>
