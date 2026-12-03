@@ -207,6 +207,9 @@
     <string name="player_record_stop">停止</string>
     <string name="player_screenshot_saved">スクリーンショットを保存しました</string>
     <string name="player_record_started">録画を開始しました</string>
+    <string name="player_recording_indicator">録画中</string>
+    <string name="player_recording_elapsed">%1$d分%2$02d秒</string>
+    <string name="player_record_saving">録画を保存中です。しばらくお待ちください</string>
     <string name="player_record_saved">録画を保存しました</string>
     <string name="player_capture_failed">操作に失敗しました。後でもう一度お試しください。</string>
 

@@ -207,6 +207,9 @@
     <string name="player_record_stop">중지</string>
     <string name="player_screenshot_saved">스크린샷 저장됨</string>
     <string name="player_record_started">녹화 시작됨</string>
+    <string name="player_recording_indicator">녹화 중</string>
+    <string name="player_recording_elapsed">%1$d분 %2$02d초</string>
+    <string name="player_record_saving">녹화 저장 중입니다. 잠시만 기다려 주세요</string>
     <string name="player_record_saved">녹화 저장됨</string>
     <string name="player_capture_failed">작업에 실패했습니다. 잠시 후 다시 시도하세요.</string>
 

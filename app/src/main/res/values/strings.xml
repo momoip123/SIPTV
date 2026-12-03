@@ -221,6 +221,9 @@
     <string name="player_record_stop">停止</string>
     <string name="player_screenshot_saved">截屏已保存</string>
     <string name="player_record_started">开始录制</string>
+    <string name="player_recording_indicator">录制中</string>
+    <string name="player_recording_elapsed">%1$d分%2$02d秒</string>
+    <string name="player_record_saving">正在保存录制文件，请稍候</string>
     <string name="player_record_saved">录制已保存</string>
     <string name="player_capture_failed">操作失败，请稍后重试</string>
     <string name="player_lock">锁定</string>

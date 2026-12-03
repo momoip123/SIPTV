@@ -207,6 +207,9 @@
     <string name="player_record_stop">Stoppen</string>
     <string name="player_screenshot_saved">Screenshot gespeichert</string>
     <string name="player_record_started">Aufnahme gestartet</string>
+    <string name="player_recording_indicator">Aufnahme</string>
+    <string name="player_recording_elapsed">%1$d:%2$02d</string>
+    <string name="player_record_saving">Aufnahme wird gespeichert, bitte warten</string>
     <string name="player_record_saved">Aufnahme gespeichert</string>
     <string name="player_capture_failed">Aktion fehlgeschlagen. Bitte später erneut versuchen.</string>
 

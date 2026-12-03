@@ -48,6 +48,9 @@ class SourceRecorder(context: Context) {
     private val mainHandler = Handler(Looper.getMainLooper())
     private val _recording = MutableStateFlow(false)
     val recording: StateFlow<Boolean> = _recording.asStateFlow()
+    private val _recordingStartedAt = MutableStateFlow(0L)
+    val recordingStartedAt: StateFlow<Long> = _recordingStartedAt.asStateFlow()
+    val isFinalizing: Boolean get() = finalizing
 
     private var surfaceView: SurfaceView? = null
     private var outputFile: File? = null
@@ -64,6 +67,7 @@ class SourceRecorder(context: Context) {
     private var height = 0
     @Volatile private var running = false
     @Volatile private var finalizing = false
+    @Volatile private var released = false
     private var videoStartUs = 0L
     private var audioStarted = false
     @Volatile private var capturedAudio: RecordingAudioTap.CapturedAudio? = null
@@ -73,6 +77,7 @@ class SourceRecorder(context: Context) {
     private var eglDisplay: EGLDisplay = EGL14.EGL_NO_DISPLAY
     private var eglContext: EGLContext = EGL14.EGL_NO_CONTEXT
     private var eglSurface: EGLSurface = EGL14.EGL_NO_SURFACE
+    private var eglConfig: EGLConfig? = null
     private var program = 0
     private var texture = 0
     private var positionBuffer: FloatBuffer? = null
@@ -90,7 +95,7 @@ class SourceRecorder(context: Context) {
         videoHeight: Int,
         onFinish: ((Boolean, Boolean) -> Unit)? = null
     ): Boolean {
-        if (running || finalizing) return false
+        if (running || finalizing || released) return false
         val requestedWidth = if (videoWidth > 0) videoWidth else view.width
         val requestedHeight = if (videoHeight > 0) videoHeight else view.height
         if (requestedWidth <= 0 || requestedHeight <= 0) return false
@@ -114,7 +119,7 @@ class SourceRecorder(context: Context) {
             appContext.getExternalFilesDir(Environment.DIRECTORY_MOVIES),
             "SIPTV"
         ).apply { mkdirs() }
-        val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
+        val stamp = SimpleDateFormat("yyyyMMdd_HHmmss_SSS", Locale.US).format(Date())
         val video = File(movieDir, "SIPTV_${stamp}.mp4")
         val pcm = File(movieDir, "SIPTV_${stamp}.pcm")
         outputFile = video
@@ -152,6 +157,7 @@ class SourceRecorder(context: Context) {
             }
             bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
             running = true
+            _recordingStartedAt.value = SystemClock.elapsedRealtime()
             _recording.value = true
             handler.post(captureRunnable)
             true
@@ -170,6 +176,7 @@ class SourceRecorder(context: Context) {
         if (onFinish != null) this.onFinish = onFinish
         running = false
         _recording.value = false
+        _recordingStartedAt.value = 0L
         finalizing = true
         glHandler?.removeCallbacks(captureRunnable)
         capturedAudio = RecordingAudioTap.stop()
@@ -230,33 +237,43 @@ class SourceRecorder(context: Context) {
     }
 
     private fun initGl(): Boolean {
-        eglDisplay = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY)
-        if (eglDisplay == EGL14.EGL_NO_DISPLAY) return false
-        val version = IntArray(2)
-        if (!EGL14.eglInitialize(eglDisplay, version, 0, version, 1)) return false
-        val attributes = intArrayOf(
-            EGL14.EGL_RENDERABLE_TYPE, EGL14.EGL_OPENGL_ES2_BIT,
-            EGL14.EGL_RED_SIZE, 8,
-            EGL14.EGL_GREEN_SIZE, 8,
-            EGL14.EGL_BLUE_SIZE, 8,
-            EGL14.EGL_ALPHA_SIZE, 8,
-            EGLExt.EGL_RECORDABLE_ANDROID, 1,
-            EGL14.EGL_NONE
-        )
-        val configs = arrayOfNulls<EGLConfig>(1)
-        val count = IntArray(1)
-        if (!EGL14.eglChooseConfig(eglDisplay, attributes, 0, configs, 0, 1, count, 0) || count[0] <= 0) {
-            return false
+        // EGL display/context 在多次录制之间复用，避免第二次录制重新初始化 EGL 失败。
+        if (eglDisplay == EGL14.EGL_NO_DISPLAY) {
+            eglDisplay = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY)
+            if (eglDisplay == EGL14.EGL_NO_DISPLAY) return false
+            val version = IntArray(2)
+            if (!EGL14.eglInitialize(eglDisplay, version, 0, version, 1)) {
+                eglDisplay = EGL14.EGL_NO_DISPLAY
+                return false
+            }
+            val attributes = intArrayOf(
+                EGL14.EGL_RENDERABLE_TYPE, EGL14.EGL_OPENGL_ES2_BIT,
+                EGL14.EGL_RED_SIZE, 8,
+                EGL14.EGL_GREEN_SIZE, 8,
+                EGL14.EGL_BLUE_SIZE, 8,
+                EGL14.EGL_ALPHA_SIZE, 8,
+                EGLExt.EGL_RECORDABLE_ANDROID, 1,
+                EGL14.EGL_NONE
+            )
+            val configs = arrayOfNulls<EGLConfig>(1)
+            val count = IntArray(1)
+            if (!EGL14.eglChooseConfig(
+                    eglDisplay, attributes, 0, configs, 0, 1, count, 0
+                ) || count[0] <= 0
+            ) {
+                return false
+            }
+            eglConfig = configs[0] ?: return false
+            eglContext = EGL14.eglCreateContext(
+                eglDisplay,
+                eglConfig,
+                EGL14.EGL_NO_CONTEXT,
+                intArrayOf(EGL14.EGL_CONTEXT_CLIENT_VERSION, 2, EGL14.EGL_NONE),
+                0
+            )
+            if (eglContext == EGL14.EGL_NO_CONTEXT) return false
         }
-        val config = configs[0] ?: return false
-        eglContext = EGL14.eglCreateContext(
-            eglDisplay,
-            config,
-            EGL14.EGL_NO_CONTEXT,
-            intArrayOf(EGL14.EGL_CONTEXT_CLIENT_VERSION, 2, EGL14.EGL_NONE),
-            0
-        )
-        if (eglContext == EGL14.EGL_NO_CONTEXT) return false
+        val config = eglConfig ?: return false
         val surface = encoderSurface ?: return false
         eglSurface = EGL14.eglCreateWindowSurface(
             eglDisplay,
@@ -410,54 +427,81 @@ class SourceRecorder(context: Context) {
     }
 
     private fun finishGl() {
-        runCatching {
-            encoder?.signalEndOfInputStream()
-            drainEncoder(true)
-        }.onFailure { drainFailed = true }
-        if (muxerStarted) {
-            runCatching { muxer?.stop() }.onFailure { drainFailed = true }
+        try {
+            runCatching {
+                encoder?.signalEndOfInputStream()
+                drainEncoder(true)
+            }.onFailure { drainFailed = true }
+            if (muxerStarted) {
+                runCatching { muxer?.stop() }.onFailure { drainFailed = true }
+            }
+            muxerStarted = false
+            runCatching { muxer?.release() }
+            muxer = null
+            // 先销毁本轮的 EGL window surface 和 GL 资源，EGL display/context 保留给下一次录制。
+            runCatching { releaseGlSession() }
+            runCatching { encoder?.stop() }
+            runCatching { encoder?.release() }
+            encoder = null
+            runCatching { encoderSurface?.release() }
+            encoderSurface = null
+            bitmap?.recycle()
+            bitmap = null
+        } finally {
+            finishRecording()
         }
-        muxerStarted = false
-        runCatching { muxer?.release() }
-        muxer = null
-        runCatching { encoder?.stop() }
-        runCatching { encoder?.release() }
-        encoder = null
-        runCatching { encoderSurface?.release() }
-        encoderSurface = null
-        bitmap?.recycle()
-        bitmap = null
-        releaseGl()
-        finishRecording()
+    }
+
+    /** 只释放当前这一轮的 GL surface/程序，保留 EGL display/context 以便连续录制。 */
+    private fun releaseGlSession() {
+        if (eglDisplay != EGL14.EGL_NO_DISPLAY) {
+            if (program != 0) {
+                runCatching { GLES20.glDeleteProgram(program) }
+                program = 0
+            }
+            if (texture != 0) {
+                runCatching { GLES20.glDeleteTextures(1, intArrayOf(texture), 0) }
+                texture = 0
+            }
+            runCatching {
+                EGL14.eglMakeCurrent(
+                    eglDisplay,
+                    EGL14.EGL_NO_SURFACE,
+                    EGL14.EGL_NO_SURFACE,
+                    EGL14.EGL_NO_CONTEXT
+                )
+            }
+            if (eglSurface != EGL14.EGL_NO_SURFACE) {
+                runCatching { EGL14.eglDestroySurface(eglDisplay, eglSurface) }
+            }
+        }
+        eglSurface = EGL14.EGL_NO_SURFACE
+        glReady = false
+    }
+
+    /** 页面销毁时彻底释放 EGL/录制线程。 */
+    fun release() {
+        released = true
+        _recordingStartedAt.value = 0L
+        val handler = glHandler
+        if (handler == null) {
+            releaseGl()
+        } else {
+            handler.post { releaseGl() }
+        }
     }
 
     private fun releaseGl() {
+        runCatching { releaseGlSession() }
         if (eglDisplay != EGL14.EGL_NO_DISPLAY) {
-            EGL14.eglMakeCurrent(
-                eglDisplay,
-                EGL14.EGL_NO_SURFACE,
-                EGL14.EGL_NO_SURFACE,
-                EGL14.EGL_NO_CONTEXT
-            )
-            if (eglSurface != EGL14.EGL_NO_SURFACE) {
-                EGL14.eglDestroySurface(eglDisplay, eglSurface)
-            }
             if (eglContext != EGL14.EGL_NO_CONTEXT) {
-                EGL14.eglDestroyContext(eglDisplay, eglContext)
+                runCatching { EGL14.eglDestroyContext(eglDisplay, eglContext) }
             }
-            EGL14.eglTerminate(eglDisplay)
+            runCatching { EGL14.eglTerminate(eglDisplay) }
         }
         eglDisplay = EGL14.EGL_NO_DISPLAY
         eglContext = EGL14.EGL_NO_CONTEXT
-        eglSurface = EGL14.EGL_NO_SURFACE
-        if (program != 0) {
-            GLES20.glDeleteProgram(program)
-            program = 0
-        }
-        if (texture != 0) {
-            GLES20.glDeleteTextures(1, intArrayOf(texture), 0)
-            texture = 0
-        }
+        eglConfig = null
         glReady = false
         runCatching { glThread?.quitSafely() }
         glThread = null
@@ -465,6 +509,16 @@ class SourceRecorder(context: Context) {
     }
 
     private fun finishRecording() {
+        try {
+            finishRecordingInternal()
+        } finally {
+            // 无论封装/保存是否异常，都必须解除 finalizing，否则下一次录制会被永久挡住。
+            finalizing = false
+            _recordingStartedAt.value = 0L
+        }
+    }
+
+    private fun finishRecordingInternal() {
         val video = outputFile
         val pcm = capturedAudio?.file ?: pcmFile
         val audio = capturedAudio

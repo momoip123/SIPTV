@@ -207,6 +207,9 @@
     <string name="player_record_stop">Detener</string>
     <string name="player_screenshot_saved">Captura guardada</string>
     <string name="player_record_started">Grabación iniciada</string>
+    <string name="player_recording_indicator">Grabando</string>
+    <string name="player_recording_elapsed">%1$d:%2$02d</string>
+    <string name="player_record_saving">Guardando grabación, espere</string>
     <string name="player_record_saved">Grabación guardada</string>
     <string name="player_capture_failed">La acción falló. Inténtalo más tarde.</string>
 

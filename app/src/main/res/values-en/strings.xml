@@ -207,6 +207,9 @@
     <string name="player_record_stop">Stop</string>
     <string name="player_screenshot_saved">Screenshot saved</string>
     <string name="player_record_started">Recording started</string>
+    <string name="player_recording_indicator">Recording</string>
+    <string name="player_recording_elapsed">%1$d:%2$02d</string>
+    <string name="player_record_saving">Saving recording, please wait</string>
     <string name="player_record_saved">Recording saved</string>
     <string name="player_capture_failed">Action failed. Try again later.</string>
 

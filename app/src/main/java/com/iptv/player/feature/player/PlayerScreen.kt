@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.media.AudioManager
+import android.os.SystemClock
 import android.view.SurfaceView
 import android.view.WindowManager
 import androidx.annotation.OptIn
@@ -156,8 +157,12 @@ fun PlayerScreen(
         SourceRecorder(context.applicationContext)
     }
     val recording by recorder.recording.collectAsStateWithLifecycle()
+    val recordingStartedAt by recorder.recordingStartedAt.collectAsStateWithLifecycle()
     DisposableEffect(recorder) {
-        onDispose { recorder.stop() }
+        onDispose {
+            recorder.stop()
+            recorder.release()
+        }
     }
     val showRecordResult: (Boolean, Boolean) -> Unit = { saved, audioOk ->
         val message = when {
@@ -184,6 +189,8 @@ fun PlayerScreen(
     val toggleRecording: () -> Unit = {
         if (recording) {
             recorder.stop(showRecordResult)
+        } else if (recorder.isFinalizing) {
+            Toast.makeText(context, R.string.player_record_saving, Toast.LENGTH_SHORT).show()
         } else {
             val surface = playerViewRef.value?.videoSurfaceView as? SurfaceView
             if (surface == null) {
@@ -614,6 +621,17 @@ fun PlayerScreen(
                     )
                 }
             }
+            if (recording) {
+                RecordingIndicator(
+                    startedAtElapsedRealtime = recordingStartedAt,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(
+                            top = if (isLandscape) 52.dp else 8.dp,
+                            end = 12.dp
+                        )
+                )
+            }
             }
 
             if (!isLandscape) {
@@ -877,6 +895,55 @@ private fun PlayerTopBar(
                 contentDescription = stringResource(R.string.player_channel_list),
                 tint = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.size(22.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun RecordingIndicator(
+    startedAtElapsedRealtime: Long,
+    modifier: Modifier = Modifier
+) {
+    var elapsedSeconds by remember { mutableStateOf(0L) }
+    LaunchedEffect(startedAtElapsedRealtime) {
+        if (startedAtElapsedRealtime <= 0L) {
+            elapsedSeconds = 0L
+            return@LaunchedEffect
+        }
+        while (true) {
+            elapsedSeconds = ((SystemClock.elapsedRealtime() - startedAtElapsedRealtime) / 1000L)
+                .coerceAtLeast(0L)
+            delay(500)
+        }
+    }
+    val minutes = elapsedSeconds / 60
+    val seconds = (elapsedSeconds % 60).toInt()
+    Surface(
+        modifier = modifier,
+        color = Color(0xB3000000),
+        shape = RoundedCornerShape(8.dp)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = stringResource(R.string.player_recording_indicator),
+                color = Color(0xFFFF3B30),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = stringResource(
+                    R.string.player_recording_elapsed,
+                    minutes,
+                    seconds
+                ),
+                color = Color.White,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium
             )
         }
     }
