@@ -21,15 +21,32 @@ object LocalSubtitleLanguages {
 
     /**
      * 返回需要显示的译文语言。原文语言会被跳过，避免中文视频再显示一遍“中文译文”。
-     * 最多返回 3 个目标，配合原文最多四行；默认配置只有中/英/日，正好三行。
+     * 按源语言 -> 目标语言的顺序只保留一条译文；原文永远在上。
      */
-    fun targetsFor(source: String, selected: List<String>): List<String> {
+    fun targetsFor(source: String, target: String): List<String> {
         val sourceCode = normalize(source)
-        return selected
-            .map { it.trim().lowercase(Locale.ROOT) }
-            .filter { it.isNotEmpty() && mlKitCode(it) != null && !sameLanguage(it, sourceCode) }
-            .distinct()
-            .take(3)
+        val targetCode = target.trim().lowercase(Locale.ROOT)
+        if (targetCode.isEmpty() || mlKitCode(targetCode) == null) return emptyList()
+        if (sameLanguage(targetCode, sourceCode)) return emptyList()
+        return listOf(targetCode)
+    }
+
+    fun displayName(tag: String): String = when (normalize(tag)) {
+        "en" -> "英文"
+        "ja" -> "日文"
+        "ko" -> "韩文"
+        "yue" -> "粤语"
+        else -> "中文"
+    }
+
+    /** SenseVoice 的固定源语言参数；auto 交给模型自动判断。 */
+    fun senseVoiceLanguage(tag: String): String = when (tag.trim().lowercase(Locale.ROOT)) {
+        "zh", "zh-cn", "zh-tw", "cn" -> "zh"
+        "en" -> "en"
+        "ja", "jp" -> "ja"
+        "ko", "kr" -> "ko"
+        "yue" -> "yue"
+        else -> "auto"
     }
 
     fun sameLanguage(target: String, source: String): Boolean {

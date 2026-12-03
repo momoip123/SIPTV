@@ -60,6 +60,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import com.iptv.player.ui.components.PillTone
@@ -79,6 +80,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -151,6 +153,7 @@ fun PlayerScreen(
     val settings by viewModel.playerSettings.collectAsStateWithLifecycle()
     val subtitleStyle by viewModel.subtitleStyle.collectAsStateWithLifecycle()
     val playerViewRef = remember { mutableStateOf<PlayerView?>(null) }
+    var showAiSubtitleAlpha by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
     val activity = context as? Activity
@@ -524,6 +527,7 @@ fun PlayerScreen(
                     AiSubtitleOverlay(
                         line = line,
                         style = subtitleStyle,
+                        onAlphaClick = { showAiSubtitleAlpha = true },
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .padding(
@@ -745,6 +749,52 @@ fun PlayerScreen(
     selectedProgram?.let { program ->
         EpgProgramDialog(program = program, onDismiss = { selectedProgram = null })
     }
+
+    if (showAiSubtitleAlpha) {
+        var alphaValue by remember { mutableFloatStateOf(subtitleStyle.aiSubtitleAlpha) }
+        AlertDialog(
+            onDismissRequest = {
+                viewModel.setAiSubtitleAlpha(alphaValue)
+                showAiSubtitleAlpha = false
+            },
+            title = { Text(stringResource(R.string.profile_ai_subtitle_alpha)) },
+            text = {
+                Column {
+                    Text(
+                        text = stringResource(R.string.profile_ai_subtitle_alpha_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Slider(
+                        value = alphaValue,
+                        onValueChange = { alphaValue = it },
+                        valueRange = 0.3f..1f
+                    )
+                    Text(
+                        text = "${(alphaValue * 100).toInt()}%",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            },
+            confirmButton = {
+                PillDialogButton(
+                    text = stringResource(R.string.action_save),
+                    tone = PillTone.BRAND,
+                    onClick = {
+                        viewModel.setAiSubtitleAlpha(alphaValue)
+                        showAiSubtitleAlpha = false
+                    }
+                )
+            },
+            dismissButton = {
+                PillDialogButton(
+                    text = stringResource(R.string.action_cancel),
+                    onClick = { showAiSubtitleAlpha = false }
+                )
+            }
+        )
+    }
 }
 
 @OptIn(UnstableApi::class)
@@ -752,10 +802,14 @@ fun PlayerScreen(
 private fun AiSubtitleOverlay(
     line: AiSubtitleLine,
     style: SubtitleStyle,
+    onAlphaClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Surface(
-        modifier = modifier.widthIn(max = 720.dp),
+        modifier = modifier
+            .widthIn(max = 720.dp)
+            .alpha(style.aiSubtitleAlpha.coerceIn(0.3f, 1f))
+            .clickable(onClick = onAlphaClick),
         color = Color.Black.copy(alpha = style.backgroundColorAlpha.coerceIn(0f, 0.8f)),
         shape = RoundedCornerShape(10.dp)
     ) {

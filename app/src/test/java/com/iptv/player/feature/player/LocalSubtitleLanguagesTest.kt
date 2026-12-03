@@ -15,34 +15,37 @@ class LocalSubtitleLanguagesTest {
     }
 
     @Test
-    fun chineseSourceSkipsChineseTranslation() {
-        assertEquals(
-            listOf("en", "ja"),
-            LocalSubtitleLanguages.targetsFor("zh", listOf("zh", "en", "ja"))
-        )
+    fun chineseSourceShowsEnglishBelow() {
+        assertEquals(listOf("en"), LocalSubtitleLanguages.targetsFor("zh", "en"))
     }
 
     @Test
-    fun englishSourceSkipsEnglishTranslation() {
-        assertEquals(
-            listOf("zh", "ja"),
-            LocalSubtitleLanguages.targetsFor("en", listOf("zh", "en", "ja"))
-        )
+    fun englishSourceShowsJapaneseBelow() {
+        assertEquals(listOf("ja"), LocalSubtitleLanguages.targetsFor("en", "ja"))
     }
 
     @Test
-    fun japaneseSourceSkipsJapaneseTranslation() {
-        assertEquals(
-            listOf("zh", "en"),
-            LocalSubtitleLanguages.targetsFor("ja", listOf("zh", "en", "ja"))
-        )
+    fun sameSourceAndTargetSkipsTranslation() {
+        assertEquals(emptyList<String>(), LocalSubtitleLanguages.targetsFor("zh", "zh"))
+        assertEquals(emptyList<String>(), LocalSubtitleLanguages.targetsFor("en", "en"))
     }
 
     @Test
-    fun duplicateAndUnsupportedTargetsAreIgnored() {
-        assertEquals(
-            listOf("en", "ja"),
-            LocalSubtitleLanguages.targetsFor("zh", listOf("zh", "en", "en", "ja", "xx"))
-        )
+    fun unsupportedTargetIsIgnored() {
+        assertEquals(emptyList<String>(), LocalSubtitleLanguages.targetsFor("zh", "xx"))
+    }
+
+    @Test
+    fun displayNamesCoverConfiguredLanguages() {
+        assertEquals("中文", LocalSubtitleLanguages.displayName("zh"))
+        assertEquals("英文", LocalSubtitleLanguages.displayName("en"))
+        assertEquals("日文", LocalSubtitleLanguages.displayName("ja"))
+    }
+
+    @Test
+    fun senseVoiceFixedSourceLanguage() {
+        assertEquals("zh", LocalSubtitleLanguages.senseVoiceLanguage("zh"))
+        assertEquals("en", LocalSubtitleLanguages.senseVoiceLanguage("en"))
+        assertEquals("auto", LocalSubtitleLanguages.senseVoiceLanguage("auto"))
     }
 }

@@ -22,36 +22,22 @@ data class SubtitleStyle(
     val textColorArgb: Long = 0xFFFFFFFF,
     val outlineEnabled: Boolean = true,
     val backgroundColorAlpha: Float = 0.35f,
-    val verticalPosition: Float = 0.9f
+    val verticalPosition: Float = 0.9f,
+    /** AI 字幕覆盖层整体透明度，1f 为完全不透明 */
+    val aiSubtitleAlpha: Float = 1f
 )
 
-/** AI 字幕引擎：本地离线，或调用 OpenAI 兼容的云端接口。 */
-enum class AiSubtitleEngine {
-    LOCAL,
-    CLOUD
-}
-
-/** AI 字幕接口配置。本地引擎不读取 baseUrl / apiKey。 */
+/** 本地离线 AI 字幕配置：识别源语言 + 翻译显示语言，不再保留云端接口。 */
 data class AiSubtitleConfig(
     val enabled: Boolean = false,
-    val engine: AiSubtitleEngine = AiSubtitleEngine.LOCAL,
-    val baseUrl: String = "https://api.openai.com/v1",
-    val apiKey: String = "",
-    val asrModel: String = "whisper-1",
-    val translationModel: String = "gpt-4o-mini",
-    /** 云端单目标语言；zh / en / ja ...；auto 表示跟随 App 语言 */
-    val targetLanguage: String = "auto",
-    /** 本地多目标语言；按顺序显示译文，原文语言会自动跳过 */
-    val targetLanguages: List<String> = listOf("zh", "en", "ja"),
+    /** auto / zh / en / ja；auto 表示由 SenseVoice 自动判断 */
+    val sourceLanguage: String = "auto",
+    /** zh / en / ja；双语开启时显示在原文下方 */
+    val targetLanguage: String = "en",
     /** true：原文 + 译文；false：只显示识别出的原文 */
-    val bilingual: Boolean = true,
-    val asrPath: String = "/audio/transcriptions",
-    val translationPath: String = "/chat/completions"
+    val bilingual: Boolean = true
 ) {
-    fun isUsable(): Boolean = enabled && when (engine) {
-        AiSubtitleEngine.LOCAL -> true
-        AiSubtitleEngine.CLOUD -> baseUrl.trim().isNotEmpty()
-    }
+    fun isUsable(): Boolean = enabled
 }
 
 /** 应用级偏好 */

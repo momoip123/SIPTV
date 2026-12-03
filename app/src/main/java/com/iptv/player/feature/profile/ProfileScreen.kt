@@ -72,6 +72,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
 import com.iptv.player.R
+import com.iptv.player.feature.player.LocalSubtitleModels
 import com.iptv.player.ui.components.PillDialogButton
 import com.iptv.player.ui.components.PillOptionButton
 import com.iptv.player.core.designsystem.theme.BrandBlue
@@ -137,13 +138,30 @@ fun ProfileScreen(
             ?: stringResource(R.string.profile_weather_api_configured)
     }
     val aiSubtitle = state.preferences.aiSubtitle
+    val subtitleDownload by LocalSubtitleModels.downloadState.collectAsStateWithLifecycle()
+    val downloading = subtitleDownload.asr.active || subtitleDownload.translation.active
+    val sourceLabel = when (aiSubtitle.sourceLanguage.lowercase()) {
+        "zh" -> stringResource(R.string.profile_ai_subtitle_language_zh)
+        "en" -> stringResource(R.string.profile_ai_subtitle_language_en)
+        "ja" -> stringResource(R.string.profile_ai_subtitle_language_ja)
+        else -> stringResource(R.string.profile_ai_subtitle_language_auto)
+    }
+    val targetLabel = when (aiSubtitle.targetLanguage.lowercase()) {
+        "zh" -> stringResource(R.string.profile_ai_subtitle_language_zh)
+        "en" -> stringResource(R.string.profile_ai_subtitle_language_en)
+        "ja" -> stringResource(R.string.profile_ai_subtitle_language_ja)
+        else -> stringResource(R.string.profile_ai_subtitle_language_en)
+    }
     val aiSubtitleValue = when {
+        downloading -> subtitleDownload.summary?.label
+            ?: stringResource(R.string.profile_ai_subtitle_downloading)
         !aiSubtitle.enabled -> stringResource(R.string.profile_ai_subtitle_off)
-        aiSubtitle.engine == com.iptv.player.domain.model.AiSubtitleEngine.LOCAL &&
-            aiSubtitle.bilingual && aiSubtitle.targetLanguages.size >= 2 ->
-            stringResource(R.string.profile_ai_subtitle_on_local_three)
-        aiSubtitle.bilingual -> stringResource(R.string.profile_ai_subtitle_on_bilingual)
-        else -> stringResource(R.string.profile_ai_subtitle_on_single)
+        !aiSubtitle.bilingual -> stringResource(R.string.profile_ai_subtitle_on_single)
+        else -> stringResource(
+            R.string.profile_ai_subtitle_on_pair,
+            sourceLabel,
+            targetLabel
+        )
     }
 
     val app = context.applicationContext as com.iptv.player.IptvApplication

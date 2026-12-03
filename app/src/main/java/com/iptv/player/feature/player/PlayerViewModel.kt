@@ -45,7 +45,6 @@ import com.iptv.player.data.proxy.ProxyType
 import com.iptv.player.data.proxy.Socks5SocketFactory
 import com.iptv.player.di.AppContainer
 import com.iptv.player.domain.model.AiSubtitleConfig
-import com.iptv.player.domain.model.AiSubtitleEngine
 import com.iptv.player.domain.model.Channel
 import com.iptv.player.domain.model.DecoderMode
 import com.iptv.player.domain.model.EpgProgram
@@ -54,7 +53,6 @@ import com.iptv.player.domain.model.SubtitleStyle
 import com.iptv.player.domain.repository.ChannelRepository
 import com.iptv.player.domain.repository.EpgRepository
 import java.io.File
-import java.util.Locale
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.Dispatchers
@@ -62,8 +60,6 @@ import java.net.Inet4Address
 import java.net.Inet6Address
 import java.net.InetAddress
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.channels.BufferOverflow
-import kotlinx.coroutines.channels.Channel as PcmQueue
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -207,21 +203,9 @@ class PlayerViewModel(
     private var externalSubtitleLabel: String? = null
 
     private var aiSubtitleConfig: AiSubtitleConfig = AiSubtitleConfig()
-    private var appLanguageValue: String = "system"
-    private var aiSubtitleJob: Job? = null
     private var aiSubtitleClearJob: Job? = null
-    private var aiSubtitleQueue: PcmQueue<ByteArray>? = null
     private var localSubtitleEngine: LocalSubtitleEngine? = null
     private var aiSubtitleToken = AtomicLong(0)
-    private val aiSubtitleClient by lazy {
-        AiSubtitleClient(
-            okHttpClient.newBuilder()
-                .connectTimeout(10, TimeUnit.SECONDS)
-                .readTimeout(45, TimeUnit.SECONDS)
-                .writeTimeout(30, TimeUnit.SECONDS)
-                .build()
-        )
-    }
 
     private val _exoPlayer = MutableStateFlow<ExoPlayer?>(null)
     val exoPlayer: StateFlow<ExoPlayer?> = _exoPlayer.asStateFlow()
@@ -247,7 +231,6 @@ class PlayerViewModel(
         viewModelScope.launch {
             settingsDataStore.appPreferences.collect { prefs ->
                 val next = prefs.aiSubtitle
-                appLanguageValue = prefs.appLanguage
                 if (next != aiSubtitleConfig) {
                     aiSubtitleConfig = next
                     if (currentChannel != null) startAiSubtitle()
@@ -1142,21 +1125,11 @@ class PlayerViewModel(
 
     // ===== AI 字幕 =====
 
-    /**
-     * 本地模式：PCM 直接喂给 SenseVoice + VAD，识别后由 ML Kit 翻译成多语言；
-     * 云端模式：沿用每 4 秒上传一段 WAV 的 OpenAI 兼容接口。
-     */
+    /** 纯本地：PCM 直接喂给 SenseVoice + VAD，识别后由 ML Kit 翻译。 */
     private fun startAiSubtitle() {
         stopAiSubtitle()
         val config = aiSubtitleConfig
         if (!config.isUsable()) return
-        when (config.engine) {
-            AiSubtitleEngine.LOCAL -> startLocalAiSubtitle(config)
-            AiSubtitleEngine.CLOUD -> startCloudAiSubtitle(config)
-        }
-    }
-
-    private fun startLocalAiSubtitle(config: AiSubtitleConfig) {
         if (!LocalSubtitleModels.isAsrReady(context)) {
             _uiState.value = _uiState.value.copy(
                 aiSubtitle = null,
@@ -1185,71 +1158,6 @@ class PlayerViewModel(
         engine.start()
     }
 
-    private fun startCloudAiSubtitle(config: AiSubtitleConfig) {
-        val queue = PcmQueue<ByteArray>(
-            capacity = 2,
-            onBufferOverflow = BufferOverflow.DROP_OLDEST
-        )
-        aiSubtitleQueue = queue
-        AiSubtitleAudioTap.start(chunkMillis = 4_000) { pcm ->
-            queue.trySend(pcm)
-        }
-
-        aiSubtitleJob = viewModelScope.launch(Dispatchers.IO) {
-            for (pcm in queue) {
-                if (!config.enabled) break
-                val wav = pcm16ToWav(pcm, 16_000, 1)
-                val asr = runCatching {
-                    aiSubtitleClient.transcribe(wav, config)
-                }.onFailure {
-                    Log.w(TAG, "AI subtitle ASR failed", it)
-                }.getOrNull() ?: continue
-                val original = asr.text.trim()
-                if (original.isEmpty()) continue
-
-                val token = aiSubtitleToken.incrementAndGet()
-                withContext(Dispatchers.Main) {
-                    showAiSubtitle(
-                        AiSubtitleLine(
-                            original = original,
-                            detectedLanguage = asr.language
-                        ),
-                        token
-                    )
-                }
-
-                val target = if (config.bilingual) {
-                    resolveAiSubtitleTarget(config, appLanguageValue)
-                } else {
-                    null
-                }
-                val translation = target?.let { targetLanguage ->
-                    runCatching {
-                        aiSubtitleClient.translate(original, config, targetLanguage)
-                    }.onFailure {
-                        Log.w(TAG, "AI subtitle translation failed", it)
-                    }.getOrNull()?.trim()?.takeIf { it.isNotEmpty() }
-                }
-                if (translation != null && target != null) {
-                    withContext(Dispatchers.Main) {
-                        if (token == aiSubtitleToken.get()) {
-                            showAiSubtitle(
-                                AiSubtitleLine(
-                                    original = original,
-                                    translations = listOf(
-                                        AiSubtitleTranslation(target, translation)
-                                    ),
-                                    detectedLanguage = asr.language
-                                ),
-                                token
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-
     private fun showAiSubtitle(line: AiSubtitleLine, token: Long) {
         if (token != aiSubtitleToken.get()) return
         _uiState.value = _uiState.value.copy(aiSubtitle = line, aiSubtitleStatus = null)
@@ -1263,12 +1171,8 @@ class PlayerViewModel(
     }
 
     private fun stopAiSubtitle() {
-        aiSubtitleJob?.cancel()
-        aiSubtitleJob = null
         aiSubtitleClearJob?.cancel()
         aiSubtitleClearJob = null
-        aiSubtitleQueue?.close()
-        aiSubtitleQueue = null
         localSubtitleEngine?.stop()
         localSubtitleEngine = null
         AiSubtitleAudioTap.stop()
@@ -1278,18 +1182,6 @@ class PlayerViewModel(
                 aiSubtitle = null,
                 aiSubtitleStatus = null
             )
-        }
-    }
-
-    private fun resolveAiSubtitleTarget(config: AiSubtitleConfig, appLanguage: String): String {
-        val configured = config.targetLanguage.trim()
-        if (configured.isNotEmpty() && !configured.equals("auto", true)) return configured
-        val language = appLanguage
-        return when {
-            language.equals("system", true) || language.isBlank() -> Locale.getDefault().language
-            language.contains("TW", true) || language.contains("HK", true) -> "zh-TW"
-            language.startsWith("zh", true) -> "zh"
-            else -> language.substringBefore('-')
         }
     }
 
@@ -1307,6 +1199,9 @@ class PlayerViewModel(
 
     fun setSubtitlePosition(position: Float) =
         viewModelScope.launch { settingsDataStore.setSubtitlePosition(position) }
+
+    fun setAiSubtitleAlpha(alpha: Float) =
+        viewModelScope.launch { settingsDataStore.setAiSubtitleAlpha(alpha) }
 
     /** 导入外部字幕（SRT / WebVTT），复制到应用私有目录并重新装载媒体项 */
     fun importExternalSubtitle(uri: Uri) {

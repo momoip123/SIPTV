@@ -13,7 +13,6 @@ import org.json.JSONArray
 import androidx.datastore.preferences.preferencesDataStore
 import com.iptv.player.domain.model.AppPreferences
 import com.iptv.player.domain.model.AiSubtitleConfig
-import com.iptv.player.domain.model.AiSubtitleEngine
 import com.iptv.player.domain.model.AspectRatioMode
 import com.iptv.player.domain.model.ChannelSort
 import com.iptv.player.domain.model.DecoderMode
@@ -35,19 +34,6 @@ private fun parseWeatherApiUrls(raw: String?): List<String> {
             }
         }
     }.getOrDefault(emptyList())
-}
-
-private fun parseTargetLanguages(raw: String?): List<String> {
-    if (raw.isNullOrBlank()) return listOf("zh", "en", "ja")
-    return runCatching {
-        val array = JSONArray(raw)
-        buildList {
-            for (index in 0 until array.length()) {
-                array.optString(index).trim().lowercase()
-                    .takeIf { it.isNotEmpty() }?.let(::add)
-            }
-        }.distinct().take(4)
-    }.getOrDefault(listOf("zh", "en", "ja")).ifEmpty { listOf("zh", "en", "ja") }
 }
 
 /**
@@ -76,6 +62,7 @@ class SettingsDataStore(private val context: Context) {
         val subtitleOutline = booleanPreferencesKey("subtitle_outline")
         val subtitleBackgroundAlpha = floatPreferencesKey("subtitle_bg_alpha")
         val subtitlePosition = floatPreferencesKey("subtitle_position")
+        val aiSubtitleAlpha = floatPreferencesKey("ai_subtitle_alpha")
 
         val selectedSourceId = longPreferencesKey("selected_source_id")
 
@@ -98,16 +85,9 @@ class SettingsDataStore(private val context: Context) {
         val weatherApiUrls = stringPreferencesKey("weather_api_urls")
 
         val aiSubtitleEnabled = booleanPreferencesKey("ai_subtitle_enabled")
-        val aiSubtitleEngine = stringPreferencesKey("ai_subtitle_engine")
-        val aiSubtitleBaseUrl = stringPreferencesKey("ai_subtitle_base_url")
-        val aiSubtitleApiKey = stringPreferencesKey("ai_subtitle_api_key")
-        val aiSubtitleAsrModel = stringPreferencesKey("ai_subtitle_asr_model")
-        val aiSubtitleTranslationModel = stringPreferencesKey("ai_subtitle_translation_model")
+        val aiSubtitleSourceLanguage = stringPreferencesKey("ai_subtitle_source_language")
         val aiSubtitleTargetLanguage = stringPreferencesKey("ai_subtitle_target_language")
-        val aiSubtitleTargetLanguages = stringPreferencesKey("ai_subtitle_target_languages")
         val aiSubtitleBilingual = booleanPreferencesKey("ai_subtitle_bilingual")
-        val aiSubtitleAsrPath = stringPreferencesKey("ai_subtitle_asr_path")
-        val aiSubtitleTranslationPath = stringPreferencesKey("ai_subtitle_translation_path")
     }
 
     val appPreferences: Flow<AppPreferences> = context.dataStore.data.map { prefs ->
@@ -124,20 +104,9 @@ class SettingsDataStore(private val context: Context) {
             },
             aiSubtitle = AiSubtitleConfig(
                 enabled = prefs[Keys.aiSubtitleEnabled] ?: false,
-                engine = runCatching {
-                    AiSubtitleEngine.valueOf(
-                        prefs[Keys.aiSubtitleEngine] ?: AiSubtitleEngine.LOCAL.name
-                    )
-                }.getOrDefault(AiSubtitleEngine.LOCAL),
-                baseUrl = prefs[Keys.aiSubtitleBaseUrl] ?: "https://api.openai.com/v1",
-                apiKey = prefs[Keys.aiSubtitleApiKey].orEmpty(),
-                asrModel = prefs[Keys.aiSubtitleAsrModel] ?: "whisper-1",
-                translationModel = prefs[Keys.aiSubtitleTranslationModel] ?: "gpt-4o-mini",
-                targetLanguage = prefs[Keys.aiSubtitleTargetLanguage] ?: "auto",
-                targetLanguages = parseTargetLanguages(prefs[Keys.aiSubtitleTargetLanguages]),
-                bilingual = prefs[Keys.aiSubtitleBilingual] ?: true,
-                asrPath = prefs[Keys.aiSubtitleAsrPath] ?: "/audio/transcriptions",
-                translationPath = prefs[Keys.aiSubtitleTranslationPath] ?: "/chat/completions"
+                sourceLanguage = prefs[Keys.aiSubtitleSourceLanguage] ?: "auto",
+                targetLanguage = prefs[Keys.aiSubtitleTargetLanguage] ?: "en",
+                bilingual = prefs[Keys.aiSubtitleBilingual] ?: true
             )
         )
     }
@@ -168,7 +137,8 @@ class SettingsDataStore(private val context: Context) {
             textColorArgb = prefs[Keys.subtitleColor] ?: 0xFFFFFFFF,
             outlineEnabled = prefs[Keys.subtitleOutline] ?: true,
             backgroundColorAlpha = prefs[Keys.subtitleBackgroundAlpha] ?: 0.35f,
-            verticalPosition = prefs[Keys.subtitlePosition] ?: 0.9f
+            verticalPosition = prefs[Keys.subtitlePosition] ?: 0.9f,
+            aiSubtitleAlpha = prefs[Keys.aiSubtitleAlpha] ?: 1f
         )
     }
 
@@ -225,24 +195,11 @@ class SettingsDataStore(private val context: Context) {
 
     suspend fun setAiSubtitleConfig(config: AiSubtitleConfig) = edit {
         it[Keys.aiSubtitleEnabled] = config.enabled
-        it[Keys.aiSubtitleEngine] = config.engine.name
-        it[Keys.aiSubtitleBaseUrl] = config.baseUrl.trim()
-        it[Keys.aiSubtitleApiKey] = config.apiKey.trim()
-        it[Keys.aiSubtitleAsrModel] = config.asrModel.trim().ifEmpty { "whisper-1" }
-        it[Keys.aiSubtitleTranslationModel] =
-            config.translationModel.trim().ifEmpty { "gpt-4o-mini" }
+        it[Keys.aiSubtitleSourceLanguage] =
+            config.sourceLanguage.trim().ifEmpty { "auto" }
         it[Keys.aiSubtitleTargetLanguage] =
-            config.targetLanguage.trim().ifEmpty { "auto" }
-        it[Keys.aiSubtitleTargetLanguages] = JSONArray(
-            config.targetLanguages.map { tag -> tag.trim().lowercase() }
-                .filter { tag -> tag.isNotEmpty() }
-                .distinct()
-        ).toString()
+            config.targetLanguage.trim().ifEmpty { "en" }
         it[Keys.aiSubtitleBilingual] = config.bilingual
-        it[Keys.aiSubtitleAsrPath] =
-            config.asrPath.trim().ifEmpty { "/audio/transcriptions" }
-        it[Keys.aiSubtitleTranslationPath] =
-            config.translationPath.trim().ifEmpty { "/chat/completions" }
     }
 
     suspend fun setDecoderMode(mode: DecoderMode) = edit { it[Keys.decoderMode] = mode.name }
@@ -276,6 +233,9 @@ class SettingsDataStore(private val context: Context) {
     suspend fun setSubtitleBackgroundAlpha(alpha: Float) = edit { it[Keys.subtitleBackgroundAlpha] = alpha }
 
     suspend fun setSubtitlePosition(position: Float) = edit { it[Keys.subtitlePosition] = position }
+
+    suspend fun setAiSubtitleAlpha(alpha: Float) =
+        edit { it[Keys.aiSubtitleAlpha] = alpha.coerceIn(0.3f, 1f) }
 
     suspend fun setSelectedSourceId(id: Long?) = edit {
         if (id == null) it.remove(Keys.selectedSourceId) else it[Keys.selectedSourceId] = id

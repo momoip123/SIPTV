@@ -69,11 +69,12 @@ class LocalSubtitleEngine(
                 initModels()
                 onStatus(null)
                 // 翻译模型缺失时在后台补齐，不阻塞音频识别
-                if (config.bilingual && config.targetLanguages.size > 1) {
+                if (config.bilingual) {
                     scope.launch {
                         LocalSubtitleModels.prepareTranslation(
                             context,
-                            config.targetLanguages
+                            config.sourceLanguage,
+                            config.targetLanguage
                         )
                     }
                 }
@@ -169,7 +170,7 @@ class LocalSubtitleEngine(
         val modelConfig = OfflineModelConfig(
             senseVoice = OfflineSenseVoiceModelConfig(
                 model = LocalSubtitleModels.asrModelFile(context).absolutePath,
-                language = "auto",
+                language = LocalSubtitleLanguages.senseVoiceLanguage(config.sourceLanguage),
                 useInverseTextNormalization = true
             ),
             tokens = LocalSubtitleModels.tokensFile(context).absolutePath,
@@ -201,7 +202,11 @@ class LocalSubtitleEngine(
                 return
             }
             lastShownText = text
-            val source = LocalSubtitleLanguages.normalize(result.lang)
+            val source = if (config.sourceLanguage.equals("auto", true)) {
+                LocalSubtitleLanguages.normalize(result.lang)
+            } else {
+                LocalSubtitleLanguages.normalize(config.sourceLanguage)
+            }
             onLine(
                 AiSubtitleLine(
                     original = text,
@@ -210,9 +215,9 @@ class LocalSubtitleEngine(
                 )
             )
             if (!final) return
-            if (!config.bilingual || config.targetLanguages.isEmpty()) return
+            if (!config.bilingual) return
 
-            val targets = LocalSubtitleLanguages.targetsFor(source, config.targetLanguages)
+            val targets = LocalSubtitleLanguages.targetsFor(source, config.targetLanguage)
             if (targets.isEmpty()) return
             onStatus("正在本地翻译…")
             val translations = targets.mapNotNull { target ->
