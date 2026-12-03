@@ -1,6 +1,8 @@
 package com.iptv.player.data.repository
 
+import android.content.Context
 import androidx.room.withTransaction
+import com.iptv.player.core.storage.SIPTVStorage
 import com.iptv.player.data.local.IptvDatabase
 import com.iptv.player.data.local.entity.ChannelEntity
 import com.iptv.player.data.local.entity.ChannelGroupEntity
@@ -17,6 +19,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 class SourceRepositoryImpl(
+    private val context: Context,
     private val db: IptvDatabase,
     private val downloader: SourceDownloader,
     private val parser: M3uParser = M3uParser()
@@ -190,11 +193,19 @@ class SourceRepositoryImpl(
             persistPlaylist(id, playlist)
             id
         }
-        ImportResult.Success(
+        val result = ImportResult.Success(
             sourceId = sourceId,
             channelCount = playlist.channels.size,
             groupCount = playlist.groups.size
         )
+        // 原始频道列表同步落到 SIPTV/list，方便直接查看或备份
+        SIPTVStorage.writeText(
+            context,
+            SIPTVStorage.LIST,
+            SIPTVStorage.channelListFile(name, content),
+            content
+        )
+        result
     }.getOrElse { e ->
         ImportResult.Failure(e.message ?: "保存失败")
     }
@@ -322,6 +333,12 @@ class SourceRepositoryImpl(
                     updatedAt = System.currentTimeMillis()
                 )
             )
+            SIPTVStorage.writeText(
+                context,
+                SIPTVStorage.LIST,
+                SIPTVStorage.channelListFile(source.name, content),
+                content
+            )
             val count = channelDao.countBySource(id)
             ImportResult.Success(id, count, playlist.groups.size)
         }.getOrElse { e -> ImportResult.Failure(e.message ?: "刷新失败") }
@@ -364,6 +381,12 @@ class SourceRepositoryImpl(
                             updatedAt = System.currentTimeMillis()
                         )
                     )
+                    SIPTVStorage.writeText(
+                        context,
+                        SIPTVStorage.LIST,
+                        SIPTVStorage.channelListFile(newName, content),
+                        content
+                    )
                     ImportResult.Success(id, channelDao.countBySource(id), playlist.groups.size)
                 }.getOrElse { ImportResult.Failure(it.message ?: "保存失败") }
             }
@@ -386,6 +409,12 @@ class SourceRepositoryImpl(
                             content = raw,
                             updatedAt = System.currentTimeMillis()
                         )
+                    )
+                    SIPTVStorage.writeText(
+                        context,
+                        SIPTVStorage.LIST,
+                        SIPTVStorage.channelListFile(newName, raw),
+                        raw
                     )
                     ImportResult.Success(id, channelDao.countBySource(id), playlist.groups.size)
                 }.getOrElse { ImportResult.Failure(it.message ?: "保存失败") }
@@ -421,6 +450,12 @@ class SourceRepositoryImpl(
                             content = downloaded,
                             updatedAt = System.currentTimeMillis()
                         )
+                    )
+                    SIPTVStorage.writeText(
+                        context,
+                        SIPTVStorage.LIST,
+                        SIPTVStorage.channelListFile(newName, downloaded),
+                        downloaded
                     )
                     ImportResult.Success(id, channelDao.countBySource(id), playlist.groups.size)
                 }.getOrElse { ImportResult.Failure(it.message ?: "保存失败") }

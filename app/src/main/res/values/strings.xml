@@ -233,7 +233,7 @@
     <string name="profile_ai_subtitle_engine_cloud">API 模型</string>
     <string name="profile_ai_subtitle_api_hint">音频会按段上传到填写的接口做识别；填好地址、Key 和模型名即可，API Key 只保存在本机。</string>
     <string name="profile_ai_subtitle_api_invalid_url">API 地址必须以 http:// 或 https:// 开头</string>
-    <string name="profile_ai_subtitle_api_model_hint">识别模型默认 whisper-1；双语模式下翻译模型默认 gpt-4o-mini。</string>
+    <string name="profile_ai_subtitle_api_model_hint">识别模型默认 whisper-1；DeepSeek 自动使用 /v1/tools/asr，无需识别模型。双语翻译模型默认 gpt-4o-mini，DeepSeek 自动使用 deepseek-flash。</string>
     <string name="profile_ai_subtitle_api_test">测试 API 识别</string>
     <string name="profile_ai_subtitle_api_testing">正在测试 API…</string>
     <string name="profile_ai_subtitle_api_test_ok">API 可用：%1$s</string>

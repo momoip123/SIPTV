@@ -91,7 +91,6 @@ import com.iptv.player.core.util.AppLanguage
 import com.iptv.player.core.util.LocaleStore
 import com.iptv.player.core.util.findActivity
 import com.iptv.player.di.AppViewModels
-import com.iptv.player.domain.model.AiSubtitleEngine
 import com.iptv.player.ui.components.AutoFitText
 import com.iptv.player.ui.components.IptvCard
 import com.iptv.player.ui.components.IptvTopBar
@@ -106,7 +105,6 @@ import com.iptv.player.ui.components.cardShadow
 @Composable
 fun ProfileScreen(
     onOpenProxy: () -> Unit,
-    onOpenAbout: () -> Unit,
     onPlayChannel: (channelId: Long, sourceId: Long?) -> Unit,
     viewModel: ProfileViewModel = viewModel(factory = AppViewModels.profile)
 ) {
@@ -116,7 +114,6 @@ fun ProfileScreen(
     val scope = rememberCoroutineScope()
 
     var showLanguagePicker by remember { mutableStateOf(false) }
-    var showFeedback by remember { mutableStateOf(false) }
     var showLoginInfo by remember { mutableStateOf(false) }
     var showUpdateInfo by remember { mutableStateOf(false) }
     var showLogoManager by remember { mutableStateOf(false) }
@@ -151,17 +148,9 @@ fun ProfileScreen(
         else -> stringResource(R.string.profile_ai_subtitle_language_en)
     }
     val aiSubtitleValue = when {
-        aiSubtitle.engine == AiSubtitleEngine.LOCAL && downloading ->
-            subtitleDownload.summary?.label
-                ?: stringResource(R.string.profile_ai_subtitle_downloading)
+        downloading -> subtitleDownload.summary?.label
+            ?: stringResource(R.string.profile_ai_subtitle_downloading)
         !aiSubtitle.enabled -> stringResource(R.string.profile_ai_subtitle_off)
-        aiSubtitle.engine == AiSubtitleEngine.CLOUD && !aiSubtitle.bilingual ->
-            stringResource(R.string.profile_ai_subtitle_on_api_single)
-        aiSubtitle.engine == AiSubtitleEngine.CLOUD -> stringResource(
-            R.string.profile_ai_subtitle_on_api_pair,
-            sourceLabel,
-            targetLabel
-        )
         !aiSubtitle.bilingual -> stringResource(R.string.profile_ai_subtitle_on_single)
         else -> stringResource(
             R.string.profile_ai_subtitle_on_pair,
@@ -266,21 +255,8 @@ fun ProfileScreen(
 
             ProfileSection {
                 MenuRow(
-                    title = stringResource(R.string.profile_about),
-                    onClick = onOpenAbout
-                )
-                MenuRow(
-                    title = stringResource(R.string.profile_feedback),
-                    onClick = { showFeedback = true }
-                )
-                MenuRow(
                     title = stringResource(R.string.profile_check_update),
                     onClick = viewModel::checkUpdate
-                )
-                MenuRow(
-                    title = stringResource(R.string.profile_version),
-                    value = state.versionName,
-                    onClick = onOpenAbout
                 )
             }
 
@@ -433,27 +409,6 @@ fun ProfileScreen(
             onSave = { config ->
                 viewModel.saveAiSubtitleConfig(config)
                 showAiSubtitleSettings = false
-            }
-        )
-    }
-
-    if (showFeedback) {
-        AlertDialog(
-            onDismissRequest = { showFeedback = false },
-            title = { Text(stringResource(R.string.profile_feedback)) },
-            text = {
-                Text(
-                    text = stringResource(
-                        R.string.profile_feedback_desc,
-                        "https://github.com/momoip123/SIPTV/issues"
-                    )
-                )
-            },
-            confirmButton = {
-                PillDialogButton(
-                    text = stringResource(R.string.action_close),
-                    onClick = { showFeedback = false }
-                )
             }
         )
     }

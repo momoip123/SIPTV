@@ -13,6 +13,7 @@ import android.os.Looper
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.iptv.player.core.storage.SIPTVStorage
 import com.iptv.player.data.local.SettingsDataStore
 import com.iptv.player.data.network.SourceDownloader
 import java.text.SimpleDateFormat
@@ -292,7 +293,17 @@ class HeaderInfoViewModel(
             .build()
         http.newCall(request).execute().use { response ->
             val body = response.body?.string()
-            if (response.isSuccessful && body != null) JSONObject(body) else null
+            if (response.isSuccessful && body != null) {
+                SIPTVStorage.writeText(
+                    appContext,
+                    SIPTVStorage.WEATHER_API,
+                    "weather.json",
+                    body
+                )
+                JSONObject(body)
+            } else {
+                null
+            }
         }
     }.getOrNull()
 }

@@ -12,6 +12,7 @@ import com.k2fsa.sherpa.onnx.OfflineSenseVoiceModelConfig
 import com.k2fsa.sherpa.onnx.SileroVadModelConfig
 import com.k2fsa.sherpa.onnx.Vad
 import com.k2fsa.sherpa.onnx.VadModelConfig
+import com.iptv.player.core.storage.SIPTVStorage
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -131,7 +132,7 @@ object LocalSubtitleModels {
         .build()
 
     fun modelDir(context: Context): File =
-        File(context.filesDir, MODEL_DIR).apply { mkdirs() }
+        SIPTVStorage.dir(context, SIPTVStorage.LOCAL_SUBTITLE)
 
     fun asrModelFile(context: Context): File = File(modelDir(context), ASR_MODEL_NAME)
     fun tokensFile(context: Context): File = File(modelDir(context), TOKENS_NAME)

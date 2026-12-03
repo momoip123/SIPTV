@@ -36,7 +36,7 @@ class AppContainer(context: Context) {
     val proxies: ProxyStore by lazy { ProxyStore(settings) }
 
     val sourceRepository: SourceRepository by lazy {
-        SourceRepositoryImpl(database, downloader)
+        SourceRepositoryImpl(appContext, database, downloader)
     }
 
     val channelRepository: ChannelRepository by lazy {
@@ -44,7 +44,7 @@ class AppContainer(context: Context) {
     }
 
     val epgRepository: EpgRepository by lazy {
-        EpgRepositoryImpl(database, downloader)
+        EpgRepositoryImpl(appContext, database, downloader)
     }
 
     val databaseInstance: IptvDatabase get() = database

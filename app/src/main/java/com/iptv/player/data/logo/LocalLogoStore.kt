@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.documentfile.provider.DocumentFile
+import com.iptv.player.core.storage.SIPTVStorage
 import com.iptv.player.data.local.SettingsDataStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -11,6 +12,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.firstOrNull
+import java.io.File
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -40,8 +42,15 @@ class LocalLogoStore(
     init {
         scope.launch {
             settings.logoFolderUri.collectLatest { uri ->
-                _folderName.value = uri?.let { readFolderName(it) }
-                _logos.value = load(uri)
+                val defaults = loadDefault(context)
+                if (uri.isNullOrBlank()) {
+                    _folderName.value = "${SIPTVStorage.ROOT_NAME}/${SIPTVStorage.LOGO}"
+                    _logos.value = defaults
+                } else {
+                    _folderName.value = readFolderName(uri)
+                    // SIPTV/logo 始终参与匹配，手动选择的文件夹优先覆盖同名台标
+                    _logos.value = defaults + load(uri)
+                }
             }
         }
     }
@@ -56,17 +65,44 @@ class LocalLogoStore(
         }
         settings.setLogoFolderUri(uri.toString())
         _folderName.value = readFolderName(uri.toString())
-        _logos.value = load(uri.toString())
+        _logos.value = loadDefault(context) + load(uri.toString())
     }
 
     suspend fun clearFolder() {
         settings.setLogoFolderUri(null)
-        _folderName.value = null
-        _logos.value = emptyMap()
+        _folderName.value = "${SIPTVStorage.ROOT_NAME}/${SIPTVStorage.LOGO}"
+        _logos.value = loadDefault(context)
     }
 
     suspend fun refresh() {
-        _logos.value = load(settings.logoFolderUri.firstOrNull())
+        val uri = settings.logoFolderUri.firstOrNull()
+        val defaults = loadDefault(context)
+        if (uri.isNullOrBlank()) {
+            _folderName.value = "${SIPTVStorage.ROOT_NAME}/${SIPTVStorage.LOGO}"
+            _logos.value = defaults
+        } else {
+            _logos.value = defaults + load(uri)
+        }
+    }
+
+    private suspend fun loadDefault(context: Context): Map<String, String> =
+        withContext(Dispatchers.IO) {
+            scanFiles(SIPTVStorage.dir(context, SIPTVStorage.LOGO).listFiles().orEmpty())
+        }
+
+    private fun scanFiles(files: Array<out File>): Map<String, String> {
+        val result = linkedMapOf<String, String>()
+        files.forEach { file ->
+            if (!file.isFile) return@forEach
+            val name = file.name
+            val ext = name.substringAfterLast('.', "").lowercase()
+            if (ext !in IMAGE_EXTENSIONS) return@forEach
+            val stem = name.substringBeforeLast('.').trim().lowercase()
+            if (stem.isNotEmpty() && !result.containsKey(stem)) {
+                result[stem] = file.toURI().toString()
+            }
+        }
+        return result
     }
 
     private suspend fun load(treeUri: String?): Map<String, String> = withContext(Dispatchers.IO) {

@@ -122,7 +122,6 @@ fun MainScreen(
 
                 composable(Routes.PROFILE) {
                     ProfileScreen(
-                        onOpenAbout = { navController.navigate(Routes.ABOUT) },
                         onOpenProxy = { navController.navigate(Routes.PROXY) },
                         onPlayChannel = { channelId, sourceId ->
                             context.startPlayer(channelId, sourceId)

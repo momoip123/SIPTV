@@ -1,6 +1,8 @@
 package com.iptv.player.data.repository
 
+import android.content.Context
 import androidx.room.withTransaction
+import com.iptv.player.core.storage.SIPTVStorage
 import com.iptv.player.data.local.IptvDatabase
 import com.iptv.player.data.local.entity.EpgChannelEntity
 import com.iptv.player.data.local.entity.EpgProgramEntity
@@ -14,14 +16,18 @@ import com.iptv.player.domain.model.EpgProgram
 import com.iptv.player.domain.model.EpgSource
 import com.iptv.player.domain.repository.EpgRepository
 import com.iptv.player.domain.repository.ImportResult
+import java.io.File
+import java.io.FilterInputStream
 import java.io.IOException
 import java.io.InputStream
+import java.io.OutputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
 class EpgRepositoryImpl(
+    private val context: Context,
     private val db: IptvDatabase,
     private val downloader: SourceDownloader,
     private val parser: XmltvParser = XmltvParser()
@@ -73,8 +79,23 @@ class EpgRepositoryImpl(
         if (trimmedName.isEmpty()) return@withContext ImportResult.Failure("名称不能为空")
         if (!trimmedUrl.startsWith("http", true)) return@withContext ImportResult.Failure("链接必须以 http:// 或 https:// 开头")
 
+        val epgFile = File(
+            SIPTVStorage.dir(context, SIPTVStorage.EPG),
+            SIPTVStorage.epgFile(trimmedName)
+        )
         val parsed = try {
-            downloader.openStream(trimmedUrl, connectTimeoutMs, readTimeoutMs).use { parser.parse(it) }
+            downloader.openStream(trimmedUrl, connectTimeoutMs, readTimeoutMs).use { input ->
+                val output = runCatching { epgFile.outputStream() }.getOrNull()
+                try {
+                    if (output != null) {
+                        parser.parse(TeeInputStream(input, output))
+                    } else {
+                        parser.parse(input)
+                    }
+                } finally {
+                    output?.close()
+                }
+            }
         } catch (e: SourceDownloader.DownloadException) {
             val message = if (e.message == "timeout") "请求超时，请检查网络或链接" else (e.message ?: "下载失败")
             return@withContext ImportResult.Failure(message)
@@ -141,8 +162,23 @@ class EpgRepositoryImpl(
         readTimeoutMs: Int
     ): ImportResult = withContext(Dispatchers.IO) {
         val source = epgSourceDao.getById(id) ?: return@withContext ImportResult.Failure("EPG 源不存在")
+        val epgFile = File(
+            SIPTVStorage.dir(context, SIPTVStorage.EPG),
+            SIPTVStorage.epgFile(source.name)
+        )
         val parsed: ParsedEpg = try {
-            downloader.openStream(source.url, connectTimeoutMs, readTimeoutMs).use { parseStream(it) }
+            downloader.openStream(source.url, connectTimeoutMs, readTimeoutMs).use { input ->
+                val output = runCatching { epgFile.outputStream() }.getOrNull()
+                try {
+                    if (output != null) {
+                        parser.parse(TeeInputStream(input, output))
+                    } else {
+                        parseStream(input)
+                    }
+                } finally {
+                    output?.close()
+                }
+            }
         } catch (e: SourceDownloader.DownloadException) {
             val message = if (e.message == "timeout") "请求超时" else (e.message ?: "下载失败")
             return@withContext ImportResult.Failure(message)
@@ -298,5 +334,24 @@ class EpgRepositoryImpl(
         val default = epgSourceDao.findDefault()
         if (default != null && default.enabled) return default.id
         return epgSourceDao.getEnabled().firstOrNull()?.id
+    }
+}
+
+
+/** 边解析边把原始 EPG 下载内容写入 SIPTV/epg，避免二次下载。 */
+private class TeeInputStream(
+    private val input: InputStream,
+    private val sink: OutputStream
+) : FilterInputStream(input) {
+    override fun read(): Int {
+        val value = input.read()
+        if (value >= 0) sink.write(value)
+        return value
+    }
+
+    override fun read(b: ByteArray, off: Int, len: Int): Int {
+        val count = input.read(b, off, len)
+        if (count > 0) sink.write(b, off, count)
+        return count
     }
 }

@@ -1,11 +1,11 @@
 package com.iptv.player.feature.player
 
-import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
 import android.media.MediaCodec
 import android.media.MediaCodecInfo
 import android.media.MediaFormat
+import android.media.MediaScannerConnection
 import android.media.MediaMuxer
 import android.opengl.EGL14
 import android.opengl.EGLConfig
@@ -16,12 +16,11 @@ import android.opengl.EGLExt
 import android.opengl.GLES20
 import android.opengl.GLUtils
 import android.os.Build
-import android.os.Environment
+import com.iptv.player.core.storage.SIPTVStorage
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
 import android.os.SystemClock
-import android.provider.MediaStore
 import android.view.PixelCopy
 import android.view.Surface
 import android.view.SurfaceView
@@ -115,10 +114,7 @@ class SourceRecorder(context: Context) {
         capturedAudio = null
         recordingAudioReset()
 
-        val movieDir = File(
-            appContext.getExternalFilesDir(Environment.DIRECTORY_MOVIES),
-            "SIPTV"
-        ).apply { mkdirs() }
+        val movieDir = SIPTVStorage.dir(appContext, SIPTVStorage.VIDEO)
         val stamp = SimpleDateFormat("yyyyMMdd_HHmmss_SSS", Locale.US).format(Date())
         val video = File(movieDir, "SIPTV_${stamp}.mp4")
         val pcm = File(movieDir, "SIPTV_${stamp}.pcm")
@@ -565,27 +561,13 @@ class SourceRecorder(context: Context) {
 
     private fun saveToGallery(file: File): Boolean {
         if (!file.exists() || file.length() == 0L) return false
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return true
         return runCatching {
-            val values = ContentValues().apply {
-                put(MediaStore.Video.Media.DISPLAY_NAME, file.name)
-                put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
-                put(
-                    MediaStore.Video.Media.RELATIVE_PATH,
-                    "${Environment.DIRECTORY_MOVIES}/SIPTV"
-                )
-                put(MediaStore.Video.Media.IS_PENDING, 1)
-            }
-            val resolver = appContext.contentResolver
-            val uri = resolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values)
-                ?: return false
-            resolver.openOutputStream(uri)?.use { output ->
-                file.inputStream().use { input -> input.copyTo(output) }
-            } ?: return false
-            values.clear()
-            values.put(MediaStore.Video.Media.IS_PENDING, 0)
-            resolver.update(uri, values, null, null)
-            file.delete()
+            MediaScannerConnection.scanFile(
+                appContext,
+                arrayOf(file.absolutePath),
+                arrayOf("video/mp4"),
+                null
+            )
             true
         }.getOrDefault(false)
     }
