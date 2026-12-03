@@ -209,11 +209,6 @@
     <string name="player_record_started">녹화 시작됨</string>
     <string name="player_record_saved">녹화 저장됨</string>
     <string name="player_capture_failed">작업에 실패했습니다. 잠시 후 다시 시도하세요.</string>
-    <string name="player_record_cancelled">녹화가 취소되었습니다</string>
-    <string name="player_record_audio_permission">채널 오디오를 녹음하려면 오디오 권한이 필요합니다</string>
-    <string name="player_notification_channel">화면 녹화</string>
-    <string name="player_notification_recording">화면 녹화 중</string>
-    <string name="player_notification_recording_desc">탭하여 중지하고 저장</string>
 
     <string name="player_lock">잠금</string>
     <string name="player_brightness">밝기</string>
@@ -350,7 +345,5 @@
     <string name="proxy_delete_title">프록시 삭제</string>
     <string name="proxy_delete_desc">"%1$s"을(를) 삭제할까요?</string>
     <string name="proxy_error">올바른 호스트와 포트를 입력하세요</string>
-    <string name="player_notification_saving">녹화 저장 중</string>
-    <string name="player_notification_saving_desc">오디오가 포함된 비디오 파일 생성 중</string>
     <string name="player_record_audio_failed">녹화는 저장되었지만 오디오 병합에 실패했습니다</string>
 </resources>

@@ -209,11 +209,6 @@
     <string name="player_record_started">録画を開始しました</string>
     <string name="player_record_saved">録画を保存しました</string>
     <string name="player_capture_failed">操作に失敗しました。後でもう一度お試しください。</string>
-    <string name="player_record_cancelled">録画をキャンセルしました</string>
-    <string name="player_record_audio_permission">チャンネル音声の録音には録音権限が必要です</string>
-    <string name="player_notification_channel">画面録画</string>
-    <string name="player_notification_recording">画面を録画中</string>
-    <string name="player_notification_recording_desc">タップして停止し保存</string>
 
     <string name="player_lock">ロック</string>
     <string name="player_brightness">明るさ</string>
@@ -350,7 +345,5 @@
     <string name="proxy_delete_title">プロキシを削除</string>
     <string name="proxy_delete_desc">「%1$s」を削除しますか？</string>
     <string name="proxy_error">正しいホストとポートを入力してください</string>
-    <string name="player_notification_saving">録画を保存しています</string>
-    <string name="player_notification_saving_desc">音声付き動画ファイルを生成しています</string>
     <string name="player_record_audio_failed">録画は保存されましたが、音声の結合に失敗しました</string>
 </resources>

@@ -1,15 +1,11 @@
 package com.iptv.player.feature.player
 import android.widget.Toast
 
-import android.Manifest
 import android.app.Activity
-import android.media.projection.MediaProjectionManager
 import android.content.Context
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
-import android.content.pm.PackageManager
 import android.media.AudioManager
-import android.os.Build
 import android.view.SurfaceView
 import android.view.WindowManager
 import androidx.annotation.OptIn
@@ -97,7 +93,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import com.iptv.player.core.designsystem.theme.DividerLight
 import com.iptv.player.core.designsystem.theme.TextTertiary
@@ -153,42 +148,24 @@ fun PlayerScreen(
     val exoPlayer by viewModel.exoPlayer.collectAsStateWithLifecycle()
     val settings by viewModel.playerSettings.collectAsStateWithLifecycle()
     val subtitleStyle by viewModel.subtitleStyle.collectAsStateWithLifecycle()
-    val recording by ScreenRecordService.recording.collectAsStateWithLifecycle()
     val playerViewRef = remember { mutableStateOf<PlayerView?>(null) }
 
     val context = LocalContext.current
     val activity = context as? Activity
-    val projectionManager = remember(context) {
-        context.getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+    val recorder = remember(context.applicationContext) {
+        SourceRecorder(context.applicationContext)
     }
-    val recordLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        val data = result.data
-        if (result.resultCode == Activity.RESULT_OK && data != null) {
-            ScreenRecordService.start(context, result.resultCode, data)
-        } else if (result.resultCode != Activity.RESULT_OK) {
-            Toast.makeText(context, R.string.player_record_cancelled, Toast.LENGTH_SHORT).show()
+    val recording by recorder.recording.collectAsStateWithLifecycle()
+    DisposableEffect(recorder) {
+        onDispose { recorder.stop() }
+    }
+    val showRecordResult: (Boolean, Boolean) -> Unit = { saved, audioOk ->
+        val message = when {
+            !saved -> R.string.player_capture_failed
+            !audioOk -> R.string.player_record_audio_failed
+            else -> R.string.player_record_saved
         }
-    }
-    val startProjection: () -> Unit = {
-        runCatching { recordLauncher.launch(projectionManager.createScreenCaptureIntent()) }
-            .onFailure {
-                Toast.makeText(context, R.string.player_capture_failed, Toast.LENGTH_SHORT).show()
-            }
-    }
-    val audioPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (granted) {
-            startProjection()
-        } else {
-            Toast.makeText(
-                context,
-                R.string.player_record_audio_permission,
-                Toast.LENGTH_SHORT
-            ).show()
-        }
+        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
     }
     val captureVideoFrame: () -> Unit = {
         val surface = playerViewRef.value?.videoSurfaceView as? SurfaceView
@@ -206,15 +183,24 @@ fun PlayerScreen(
     }
     val toggleRecording: () -> Unit = {
         if (recording) {
-            ScreenRecordService.stop(context)
-        } else if (
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
-            ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) !=
-            PackageManager.PERMISSION_GRANTED
-        ) {
-            audioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+            recorder.stop(showRecordResult)
         } else {
-            startProjection()
+            val surface = playerViewRef.value?.videoSurfaceView as? SurfaceView
+            if (surface == null) {
+                Toast.makeText(context, R.string.player_capture_failed, Toast.LENGTH_SHORT).show()
+            } else {
+                val started = recorder.start(
+                    view = surface,
+                    videoWidth = state.videoInfo?.width ?: 0,
+                    videoHeight = state.videoInfo?.height ?: 0,
+                    onFinish = showRecordResult
+                )
+                Toast.makeText(
+                    context,
+                    if (started) R.string.player_record_started else R.string.player_capture_failed,
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
         }
     }
     val view = LocalView.current

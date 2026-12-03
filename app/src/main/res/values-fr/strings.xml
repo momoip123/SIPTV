@@ -209,11 +209,6 @@
     <string name="player_record_started">Enregistrement démarré</string>
     <string name="player_record_saved">Enregistrement sauvegardé</string>
     <string name="player_capture_failed">Échec de l’action. Réessayez plus tard.</string>
-    <string name="player_record_cancelled">Enregistrement annulé</string>
-    <string name="player_record_audio_permission">L’enregistrement de l’audio du canal nécessite l’autorisation audio</string>
-    <string name="player_notification_channel">Enregistrement d’écran</string>
-    <string name="player_notification_recording">Enregistrement de l’écran</string>
-    <string name="player_notification_recording_desc">Touchez pour arrêter et sauvegarder</string>
 
     <string name="player_lock">Verrouiller</string>
     <string name="player_brightness">Luminosité</string>
@@ -350,7 +345,5 @@
     <string name="proxy_delete_title">Supprimer le proxy</string>
     <string name="proxy_delete_desc">Supprimer « %1$s » ?</string>
     <string name="proxy_error">Saisissez un hôte et un port valides</string>
-    <string name="player_notification_saving">Enregistrement en cours de sauvegarde</string>
-    <string name="player_notification_saving_desc">Création du fichier vidéo avec audio</string>
     <string name="player_record_audio_failed">Enregistrement sauvegardé, mais la fusion audio a échoué</string>
 </resources>

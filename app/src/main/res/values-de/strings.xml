@@ -209,11 +209,6 @@
     <string name="player_record_started">Aufnahme gestartet</string>
     <string name="player_record_saved">Aufnahme gespeichert</string>
     <string name="player_capture_failed">Aktion fehlgeschlagen. Bitte später erneut versuchen.</string>
-    <string name="player_record_cancelled">Aufnahme abgebrochen</string>
-    <string name="player_record_audio_permission">Zum Aufnehmen des Kanaltones ist die Berechtigung für Audioaufnahme erforderlich</string>
-    <string name="player_notification_channel">Bildschirmaufnahme</string>
-    <string name="player_notification_recording">Bildschirm wird aufgezeichnet</string>
-    <string name="player_notification_recording_desc">Tippen zum Beenden und Speichern</string>
 
     <string name="player_lock">Sperren</string>
     <string name="player_brightness">Helligkeit</string>
@@ -350,7 +345,5 @@
     <string name="proxy_delete_title">Proxy löschen</string>
     <string name="proxy_delete_desc">„%1$s“ löschen?</string>
     <string name="proxy_error">Gültigen Host und Port eingeben</string>
-    <string name="player_notification_saving">Aufnahme wird gespeichert</string>
-    <string name="player_notification_saving_desc">Videodatei mit Audio wird erstellt</string>
     <string name="player_record_audio_failed">Aufnahme gespeichert, Audiospur konnte aber nicht zusammengeführt werden</string>
 </resources>

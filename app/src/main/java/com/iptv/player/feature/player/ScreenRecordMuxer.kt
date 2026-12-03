@@ -1,5 +1,6 @@
 package com.iptv.player.feature.player
 
+import android.media.AudioFormat
 import android.media.MediaCodec
 import android.media.MediaCodecInfo
 import android.media.MediaExtractor
@@ -8,21 +9,33 @@ import android.media.MediaMuxer
 import java.io.File
 import java.io.FileInputStream
 import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import kotlin.math.roundToInt
 
-/** 把 MediaRecorder 生成的无声 MP4 与采集到的 PCM 合成为带 AAC 音轨的 MP4。 */
+/** 把编码后的 H.264 视频与分流得到的 PCM 合成为带 AAC 音轨的 MP4。 */
 object ScreenRecordMuxer {
 
-    private const val SAMPLE_RATE = 44_100
-    private const val CHANNEL_COUNT = 2
+    private const val FRAME_DURATION_US = 33_333L
     private const val AAC_BITRATE = 128_000
     private const val TIMEOUT_US = 10_000L
+    private const val MAX_AUDIO_INPUT = 16 * 1024
 
     private data class AudioChunk(val data: ByteArray, val ptsUs: Long)
+    private data class EncodedAudio(val format: MediaFormat, val chunks: List<AudioChunk>)
 
-    fun mux(videoFile: File, pcmFile: File, audioOffsetUs: Long, outputFile: File): Boolean {
+    fun mux(
+        videoFile: File,
+        pcmFile: File,
+        audioOffsetUs: Long,
+        sampleRate: Int,
+        channelCount: Int,
+        encoding: Int,
+        outputFile: File
+    ): Boolean {
         if (!videoFile.exists() || videoFile.length() == 0L) return false
         if (!pcmFile.exists() || pcmFile.length() == 0L) return false
-        val encoded = encodeAudio(pcmFile, audioOffsetUs) ?: return false
+        val encoded = encodeAudio(pcmFile, audioOffsetUs, sampleRate, channelCount, encoding)
+            ?: return false
 
         var extractor: MediaExtractor? = null
         var muxer: MediaMuxer? = null
@@ -51,21 +64,39 @@ object ScreenRecordMuxer {
             val info = MediaCodec.BufferInfo()
             var videoDone = false
             var audioIndex = 0
+            var firstSourcePts = -1L
+            var previousSourcePts = -1L
+            var videoIndex = 0L
+            var nextVideoPts = 0L
+
             while (!videoDone || audioIndex < encoded.chunks.size) {
-                val videoPts = if (videoDone) Long.MAX_VALUE else ex.sampleTime
+                val videoPts = if (videoDone) Long.MAX_VALUE else nextVideoPts
                 val audioPts = if (audioIndex < encoded.chunks.size) {
                     encoded.chunks[audioIndex].ptsUs
                 } else {
                     Long.MAX_VALUE
                 }
+
                 if (!videoDone && videoPts <= audioPts) {
                     videoBuffer.clear()
                     val size = ex.readSampleData(videoBuffer, 0)
                     if (size <= 0) {
                         videoDone = true
                     } else {
-                        info.set(0, size, ex.sampleTime, ex.sampleFlags)
+                        val sourcePts = ex.sampleTime
+                        val outPts = if (firstSourcePts < 0) {
+                            firstSourcePts = sourcePts
+                            0L
+                        } else if (sourcePts > previousSourcePts) {
+                            (sourcePts - firstSourcePts).coerceAtLeast(0L)
+                        } else {
+                            videoIndex * FRAME_DURATION_US
+                        }
+                        previousSourcePts = sourcePts
+                        videoIndex++
+                        info.set(0, size, outPts, ex.sampleFlags)
                         mx.writeSampleData(outVideo, videoBuffer, info)
+                        nextVideoPts = outPts + 1
                         if (!ex.advance()) videoDone = true
                     }
                 } else if (audioIndex < encoded.chunks.size) {
@@ -89,25 +120,37 @@ object ScreenRecordMuxer {
         }
     }
 
-    private data class EncodedAudio(val format: MediaFormat, val chunks: List<AudioChunk>)
-
-    private fun encodeAudio(pcmFile: File, offsetUs: Long): EncodedAudio? {
+    private fun encodeAudio(
+        pcmFile: File,
+        offsetUs: Long,
+        sampleRate: Int,
+        channelCount: Int,
+        encoding: Int
+    ): EncodedAudio? {
+        if (sampleRate <= 0 || channelCount <= 0) return null
+        val bytesPerSample = when (encoding) {
+            AudioFormat.ENCODING_PCM_16BIT -> 2
+            AudioFormat.ENCODING_PCM_FLOAT -> 4
+            AudioFormat.ENCODING_PCM_8BIT -> 1
+            else -> return null
+        }
+        val frameSize = bytesPerSample * channelCount
         val codec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_AUDIO_AAC)
         val format = MediaFormat.createAudioFormat(
             MediaFormat.MIMETYPE_AUDIO_AAC,
-            SAMPLE_RATE,
-            CHANNEL_COUNT
+            sampleRate,
+            channelCount
         ).apply {
             setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC)
             setInteger(MediaFormat.KEY_BIT_RATE, AAC_BITRATE)
-            setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 16 * 1024)
+            setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, MAX_AUDIO_INPUT)
         }
         val chunks = ArrayList<AudioChunk>()
         var outputFormat: MediaFormat? = null
         var inputDone = false
         var outputDone = false
         var totalSamples = 0L
-        val inputBuffer = ByteArray(16 * 1024)
+        val inputBuffer = ByteArray(MAX_AUDIO_INPUT)
         val bufferInfo = MediaCodec.BufferInfo()
         try {
             codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
@@ -119,25 +162,51 @@ object ScreenRecordMuxer {
                         if (inputIndex >= 0) {
                             val buffer = codec.getInputBuffer(inputIndex)!!
                             buffer.clear()
-                            val read = stream.read(inputBuffer, 0, minOf(inputBuffer.size, buffer.capacity()))
-                            if (read < 0) {
+                            val maxBytes = minOf(MAX_AUDIO_INPUT, buffer.capacity())
+                            val maxFrames = maxBytes / frameSize
+                            if (maxFrames <= 0) {
                                 codec.queueInputBuffer(
                                     inputIndex, 0, 0,
-                                    offsetUs + totalSamples * 1_000_000L / SAMPLE_RATE,
+                                    offsetUs + totalSamples * 1_000_000L / sampleRate,
                                     MediaCodec.BUFFER_FLAG_END_OF_STREAM
                                 )
                                 inputDone = true
                             } else {
-                                buffer.put(inputBuffer, 0, read)
-                                codec.queueInputBuffer(
-                                    inputIndex, 0, read,
-                                    offsetUs + totalSamples * 1_000_000L / SAMPLE_RATE,
-                                    0
-                                )
-                                totalSamples += read / 2L / CHANNEL_COUNT
+                                val read = stream.read(inputBuffer, 0, maxFrames * frameSize)
+                                if (read < 0) {
+                                    codec.queueInputBuffer(
+                                        inputIndex, 0, 0,
+                                        offsetUs + totalSamples * 1_000_000L / sampleRate,
+                                        MediaCodec.BUFFER_FLAG_END_OF_STREAM
+                                    )
+                                    inputDone = true
+                                } else {
+                                    val frames = read / frameSize
+                                    val validBytes = frames * frameSize
+                                    if (frames > 0) {
+                                        if (encoding == AudioFormat.ENCODING_PCM_16BIT) {
+                                            buffer.put(inputBuffer, 0, validBytes)
+                                        } else {
+                                            val converted = ByteArray(frames * channelCount * 2)
+                                            writePcm16(inputBuffer, frames * channelCount, encoding, converted)
+                                            buffer.put(converted)
+                                        }
+                                        codec.queueInputBuffer(
+                                            inputIndex,
+                                            0,
+                                            frames * channelCount * 2,
+                                            offsetUs + totalSamples * 1_000_000L / sampleRate,
+                                            0
+                                        )
+                                        totalSamples += frames
+                                    } else {
+                                        codec.queueInputBuffer(inputIndex, 0, 0, 0, 0)
+                                    }
+                                }
                             }
                         }
                     }
+
                     val outputIndex = codec.dequeueOutputBuffer(bufferInfo, TIMEOUT_US)
                     when {
                         outputIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
@@ -169,6 +238,29 @@ object ScreenRecordMuxer {
         runCatching { codec.stop() }
         runCatching { codec.release() }
         val audioFormat = outputFormat ?: return null
+        if (chunks.isEmpty()) return null
         return EncodedAudio(audioFormat, chunks)
+    }
+
+    private fun writePcm16(source: ByteArray, sampleCount: Int, encoding: Int, output: ByteArray) {
+        when (encoding) {
+            AudioFormat.ENCODING_PCM_FLOAT -> {
+                val floats = ByteBuffer.wrap(source, 0, sampleCount * 4)
+                    .order(ByteOrder.LITTLE_ENDIAN)
+                    .asFloatBuffer()
+                for (i in 0 until sampleCount) {
+                    val value = (floats.get().coerceIn(-1f, 1f) * 32767f).roundToInt()
+                    output[i * 2] = value.toByte()
+                    output[i * 2 + 1] = (value shr 8).toByte()
+                }
+            }
+            AudioFormat.ENCODING_PCM_8BIT -> {
+                for (i in 0 until sampleCount) {
+                    val value = ((source[i].toInt() and 0xFF) - 128) * 256
+                    output[i * 2] = value.toByte()
+                    output[i * 2 + 1] = (value shr 8).toByte()
+                }
+            }
+        }
     }
 }

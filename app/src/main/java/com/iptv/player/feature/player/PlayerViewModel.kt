@@ -27,7 +27,6 @@ import javax.net.SocketFactory
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.extractor.DefaultExtractorsFactory
-import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
@@ -604,10 +603,7 @@ class PlayerViewModel(
             MediaCodecSelector.DEFAULT
         }
 
-        val renderersFactory = DefaultRenderersFactory(context)
-            .setMediaCodecSelector(selector)
-            .setEnableDecoderFallback(true)
-            .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_OFF)
+        val renderersFactory = RecordingRenderersFactory(context, selector)
 
         val httpFactory = OkHttpDataSource.Factory(
             okHttpClient.newBuilder()

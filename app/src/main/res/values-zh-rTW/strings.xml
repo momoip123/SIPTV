@@ -209,11 +209,6 @@
     <string name="player_record_started">開始錄製</string>
     <string name="player_record_saved">錄製已儲存</string>
     <string name="player_capture_failed">操作失敗，請稍後再試</string>
-    <string name="player_record_cancelled">已取消錄製</string>
-    <string name="player_record_audio_permission">錄製頻道音訊需要錄音權限</string>
-    <string name="player_notification_channel">螢幕錄製</string>
-    <string name="player_notification_recording">正在錄製螢幕</string>
-    <string name="player_notification_recording_desc">點擊停止並儲存錄製</string>
 
     <string name="player_lock">鎖定</string>
     <string name="player_brightness">亮度</string>
@@ -350,7 +345,5 @@
     <string name="proxy_delete_title">刪除代理</string>
     <string name="proxy_delete_desc">確定刪除「%1$s」？</string>
     <string name="proxy_error">請輸入正確的位址和連接埠</string>
-    <string name="player_notification_saving">正在儲存錄影</string>
-    <string name="player_notification_saving_desc">正在產生含音訊的影片檔案</string>
     <string name="player_record_audio_failed">錄影已儲存，但音訊合併失敗</string>
 </resources>
