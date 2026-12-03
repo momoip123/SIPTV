@@ -1,12 +1,15 @@
 package com.iptv.player.feature.player
 import android.widget.Toast
 
+import android.Manifest
 import android.app.Activity
 import android.media.projection.MediaProjectionManager
 import android.content.Context
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
+import android.content.pm.PackageManager
 import android.media.AudioManager
+import android.os.Build
 import android.view.SurfaceView
 import android.view.WindowManager
 import androidx.annotation.OptIn
@@ -94,6 +97,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import com.iptv.player.core.designsystem.theme.DividerLight
 import com.iptv.player.core.designsystem.theme.TextTertiary
@@ -167,6 +171,25 @@ fun PlayerScreen(
             Toast.makeText(context, R.string.player_record_cancelled, Toast.LENGTH_SHORT).show()
         }
     }
+    val startProjection: () -> Unit = {
+        runCatching { recordLauncher.launch(projectionManager.createScreenCaptureIntent()) }
+            .onFailure {
+                Toast.makeText(context, R.string.player_capture_failed, Toast.LENGTH_SHORT).show()
+            }
+    }
+    val audioPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            startProjection()
+        } else {
+            Toast.makeText(
+                context,
+                R.string.player_record_audio_permission,
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
     val captureVideoFrame: () -> Unit = {
         val surface = playerViewRef.value?.videoSurfaceView as? SurfaceView
         if (surface == null) {
@@ -184,11 +207,14 @@ fun PlayerScreen(
     val toggleRecording: () -> Unit = {
         if (recording) {
             ScreenRecordService.stop(context)
+        } else if (
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            audioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
         } else {
-            runCatching { recordLauncher.launch(projectionManager.createScreenCaptureIntent()) }
-                .onFailure {
-                    Toast.makeText(context, R.string.player_capture_failed, Toast.LENGTH_SHORT).show()
-                }
+            startProjection()
         }
     }
     val view = LocalView.current

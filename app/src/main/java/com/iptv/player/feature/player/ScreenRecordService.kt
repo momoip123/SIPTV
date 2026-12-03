@@ -20,7 +20,6 @@ import android.os.Looper
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
 import android.provider.MediaStore
-import android.view.Display
 import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
@@ -40,8 +39,14 @@ class ScreenRecordService : Service() {
     private var recorder: MediaRecorder? = null
     private var virtualDisplay: VirtualDisplay? = null
     private var outputFile: File? = null
+    private var audioCapture: PlaybackAudioCapture? = null
+    private var pcmFile: File? = null
+    private var audioOffsetUs = 0L
+    private var audioCaptureFailed = false
+    private var videoStartedAtUs = 0L
     private var isRecording = false
     private var isStopping = false
+    private var isFinalizing = false
 
     private val mainHandler = Handler(Looper.getMainLooper())
 
@@ -68,7 +73,7 @@ class ScreenRecordService : Service() {
     }
 
     private fun startRecording(intent: Intent) {
-        if (isRecording) return
+        if (isRecording || isFinalizing) return
         val resultCode = intent.getIntExtra(EXTRA_RESULT_CODE, 0)
         val resultData = resultData(intent)
         if (resultData == null) {
@@ -119,6 +124,20 @@ class ScreenRecordService : Service() {
                 null
             )
             mediaRecorder.start()
+            videoStartedAtUs = System.nanoTime() / 1_000
+            audioCaptureFailed = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val pcm = File(file.parentFile, "${file.nameWithoutExtension}.pcm")
+                val capture = PlaybackAudioCapture(this, mediaProjection)
+                if (capture.start(pcm)) {
+                    audioCapture = capture
+                    pcmFile = pcm
+                    audioOffsetUs = (capture.startedAtUs - videoStartedAtUs).coerceAtLeast(0)
+                } else {
+                    audioCaptureFailed = true
+                    pcm.delete()
+                }
+            }
             isRecording = true
             _recording.value = true
             toast(R.string.player_record_started)
@@ -168,31 +187,70 @@ class ScreenRecordService : Service() {
             return
         }
         isStopping = true
+        isFinalizing = true
         isRecording = false
         _recording.value = false
 
         val file = outputFile
+        val capturedPcm = pcmFile
+        val capturedOffset = audioOffsetUs
+        val capturedAudioFailed = audioCaptureFailed
         val currentProjection = projection
+        audioCapture?.stop()
+        audioCapture = null
+        pcmFile = null
         runCatching { recorder?.stop() }
         cleanup()
         outputFile = null
 
-        if (file != null && file.exists() && file.length() > 0) {
-            saveToGallery(file)
-            toast(R.string.player_record_saved)
-        } else {
-            toast(R.string.player_capture_failed)
-        }
-
         if (stopProjection) {
             runCatching { currentProjection?.stop() }
         }
-        stopForeground(STOP_FOREGROUND_REMOVE)
-        stopSelf()
-        isStopping = false
+
+        // 文件合成与写入相册可能耗时，放到后台线程，避免阻塞主线程导致 ANR。
+        updateNotification(saving = true)
+        Thread {
+            var saved = false
+            var audioMuxFailed = capturedAudioFailed
+            if (file != null && file.exists() && file.length() > 0) {
+                var finalFile = file
+                if (capturedPcm != null && capturedPcm.exists() && capturedPcm.length() > 0) {
+                    val muxed = File(file.parentFile, "${file.nameWithoutExtension}_mux.mp4")
+                    if (ScreenRecordMuxer.mux(file, capturedPcm, capturedOffset, muxed)) {
+                        file.delete()
+                        finalFile = muxed
+                    } else {
+                        muxed.delete()
+                        audioMuxFailed = true
+                    }
+                    capturedPcm.delete()
+                }
+                saveToGallery(finalFile)
+                saved = true
+            }
+            toast(
+                when {
+                    !saved -> R.string.player_capture_failed
+                    audioMuxFailed -> R.string.player_record_audio_failed
+                    else -> R.string.player_record_saved
+                }
+            )
+            mainHandler.post {
+                if (isFinalizing) {
+                    stopForeground(STOP_FOREGROUND_REMOVE)
+                    stopSelf()
+                }
+                isFinalizing = false
+                isStopping = false
+            }
+        }.apply { name = "SIPTV-RecordFinalize"; start() }
     }
 
     private fun cleanup() {
+        audioCapture?.stop()
+        audioCapture = null
+        pcmFile?.delete()
+        pcmFile = null
         runCatching { virtualDisplay?.release() }
         virtualDisplay = null
         runCatching { recorder?.reset() }
@@ -226,7 +284,14 @@ class ScreenRecordService : Service() {
         }
     }
 
-    private fun buildNotification(): Notification {
+    private fun updateNotification(saving: Boolean) {
+        runCatching {
+            getSystemService(NotificationManager::class.java)
+                .notify(NOTIFICATION_ID, buildNotification(saving))
+        }
+    }
+
+    private fun buildNotification(saving: Boolean = false): Notification {
         val stopIntent = PendingIntent.getService(
             this,
             1,
@@ -235,11 +300,23 @@ class ScreenRecordService : Service() {
         )
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification_record)
-            .setContentTitle(getString(R.string.player_notification_recording))
-            .setContentText(getString(R.string.player_notification_recording_desc))
+            .setContentTitle(
+                getString(
+                    if (saving) R.string.player_notification_saving
+                    else R.string.player_notification_recording
+                )
+            )
+            .setContentText(
+                getString(
+                    if (saving) R.string.player_notification_saving_desc
+                    else R.string.player_notification_recording_desc
+                )
+            )
             .setOngoing(true)
             .setOnlyAlertOnce(true)
-            .addAction(0, getString(R.string.player_record_stop), stopIntent)
+            .apply {
+                if (!saving) addAction(0, getString(R.string.player_record_stop), stopIntent)
+            }
             .build()
     }
 
@@ -266,6 +343,7 @@ class ScreenRecordService : Service() {
             runCatching { recorder?.stop() }
             cleanup()
         }
+        isFinalizing = false
         runCatching { projection?.stop() }
         projection = null
         super.onDestroy()

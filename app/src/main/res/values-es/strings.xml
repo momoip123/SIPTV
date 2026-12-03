@@ -210,6 +210,7 @@
     <string name="player_record_saved">Grabación guardada</string>
     <string name="player_capture_failed">La acción falló. Inténtalo más tarde.</string>
     <string name="player_record_cancelled">Grabación cancelada</string>
+    <string name="player_record_audio_permission">Grabar el audio del canal requiere permiso de audio</string>
     <string name="player_notification_channel">Grabación de pantalla</string>
     <string name="player_notification_recording">Grabando pantalla</string>
     <string name="player_notification_recording_desc">Toca para detener y guardar</string>
@@ -349,4 +350,7 @@
     <string name="proxy_delete_title">Eliminar proxy</string>
     <string name="proxy_delete_desc">¿Eliminar "%1$s"?</string>
     <string name="proxy_error">Introduce un host y puerto válidos</string>
+    <string name="player_notification_saving">Guardando grabación</string>
+    <string name="player_notification_saving_desc">Creando archivo de video con audio</string>
+    <string name="player_record_audio_failed">Grabación guardada, pero falló la combinación de audio</string>
 </resources>

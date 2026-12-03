@@ -210,6 +210,7 @@
     <string name="player_record_saved">Recording saved</string>
     <string name="player_capture_failed">Action failed. Try again later.</string>
     <string name="player_record_cancelled">Recording cancelled</string>
+    <string name="player_record_audio_permission">Recording channel audio requires audio permission</string>
     <string name="player_notification_channel">Screen recording</string>
     <string name="player_notification_recording">Recording screen</string>
     <string name="player_notification_recording_desc">Tap to stop and save the recording</string>
@@ -359,4 +360,7 @@
     <string name="proxy_delete_title">Delete proxy</string>
     <string name="proxy_delete_desc">Delete "%1$s"?</string>
     <string name="proxy_error">Enter a valid host and port</string>
+    <string name="player_notification_saving">Saving recording</string>
+    <string name="player_notification_saving_desc">Creating video file with audio</string>
+    <string name="player_record_audio_failed">Recording saved, but audio merge failed</string>
 </resources>

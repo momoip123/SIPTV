@@ -224,6 +224,7 @@
     <string name="player_record_saved">录制已保存</string>
     <string name="player_capture_failed">操作失败，请稍后重试</string>
     <string name="player_record_cancelled">已取消录制</string>
+    <string name="player_record_audio_permission">录制频道音频需要录音权限</string>
     <string name="player_notification_channel">屏幕录制</string>
     <string name="player_notification_recording">正在录制屏幕</string>
     <string name="player_notification_recording_desc">点击停止并保存录制</string>
@@ -374,4 +375,7 @@
     <string name="proxy_delete_title">删除代理</string>
     <string name="proxy_delete_desc">确定删除“%1$s”？</string>
     <string name="proxy_error">请输入正确的地址和端口</string>
+    <string name="player_notification_saving">正在保存录制</string>
+    <string name="player_notification_saving_desc">正在生成带音频的视频文件</string>
+    <string name="player_record_audio_failed">录制已保存，但音频合成失败</string>
 </resources>
