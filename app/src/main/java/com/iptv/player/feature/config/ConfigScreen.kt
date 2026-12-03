@@ -526,7 +526,7 @@ private fun ConfigSectionRow(
             .fillMaxWidth()
             .clip(shape)
             .background(elevatedCardColor())
-            .border(1.dp, glassBorderColor().copy(alpha = 0.35f), shape)
+            .border(1.dp, glassBorderColor(), shape)
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {

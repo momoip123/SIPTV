@@ -156,7 +156,7 @@ fun IptvPageBackground(modifier: Modifier = Modifier, content: @Composable () ->
 fun glassSurfaceColor(): Color {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     return if (dark) Color.White.copy(alpha = 0.065f)
-    else Color.Black.copy(alpha = 0.045f)
+    else Color.White.copy(alpha = 0.56f)
 }
 
 /** 玻璃高光边：浅色模式接近白边，深色模式只用极细白线勾边。 */
@@ -164,7 +164,7 @@ fun glassSurfaceColor(): Color {
 fun glassBorderColor(): Color {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     return if (dark) Color.White.copy(alpha = 0.22f)
-    else Color.Black.copy(alpha = 0.16f)
+    else Color.White.copy(alpha = 0.94f)
 }
 
 /** 轻量图标底 / 小控件底：surfaceVariant + 细边，替代毛玻璃。 */
