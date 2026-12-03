@@ -143,7 +143,7 @@ fun PlayerInfoSheet(
                 Text(
                     text = stringResource(R.string.player_info_dynamic),
                     style = IptvText.caption,
-                    color = Color.White
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             Spacer(modifier = Modifier.height(IptvSpacing.md))

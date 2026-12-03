@@ -269,7 +269,7 @@ private fun ChannelHero(info: HeaderInfoUiState) {
                 letterSpacing = 1.2.sp,
                 fontWeight = FontWeight.Bold
             ),
-            color = Color.White,
+            color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1
         )
         Column(
@@ -418,7 +418,7 @@ private fun GroupChip(text: String, selected: Boolean, onClick: () -> Unit) {
         modifier = Modifier
             .height(34.dp)
             .clip(RoundedCornerShape(IptvRadius.chip))
-            .background(if (selected) Color(0xFF050607) else Color(0xFF101114))
+            .background(if (selected) Color(0xFF050607) else Color(0xFFEDEFF3))
             .border(
                 width = 1.dp,
                 color = if (selected) Color.White.copy(alpha = 0.24f)
@@ -432,7 +432,7 @@ private fun GroupChip(text: String, selected: Boolean, onClick: () -> Unit) {
         Text(
             text = text,
             style = IptvText.chip,
-            color = if (selected) MaterialTheme.colorScheme.onSurface
+            color = if (selected) Color.White
             else MaterialTheme.colorScheme.onSurfaceVariant,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
             maxLines = 1

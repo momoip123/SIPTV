@@ -1393,10 +1393,10 @@ private fun PortraitControlBar(
             .padding(horizontal = 12.dp)
             .cardShadow(RoundedCornerShape(IptvRadius.card))
             .clip(RoundedCornerShape(IptvRadius.card))
-            .background(MaterialTheme.colorScheme.surface)
+            .background(Color(0xFF11151E))
             .border(
                 1.dp,
-                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+                Color.White.copy(alpha = 0.14f),
                 RoundedCornerShape(IptvRadius.card)
             )
             .padding(horizontal = 8.dp, vertical = 8.dp),
@@ -1406,7 +1406,7 @@ private fun PortraitControlBar(
             modifier = Modifier
                 .size(40.dp)
                 .clip(RoundedCornerShape(12.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f))
+                .background(Color.White.copy(alpha = 0.10f))
                 .clickable(onClick = onPrev),
             contentAlignment = Alignment.Center
         ) {
@@ -1438,7 +1438,7 @@ private fun PortraitControlBar(
             modifier = Modifier
                 .size(40.dp)
                 .clip(RoundedCornerShape(12.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f))
+                .background(Color.White.copy(alpha = 0.10f))
                 .clickable(onClick = onNext),
             contentAlignment = Alignment.Center
         ) {
@@ -2023,7 +2023,7 @@ private fun EpgListPanel(
                             Text(
                                 text = stringResource(R.string.player_go_config),
                                 style = IptvText.chip,
-                                color = Color.White
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
@@ -2239,17 +2239,4 @@ private fun playerAccentColor(): Color =
     if (MaterialTheme.colorScheme.background.luminance() < 0.5f) PlayerAccent else PlayerLightAccent
 
 @Composable
-private fun Modifier.playerPageGradient(): Modifier =
-    if (MaterialTheme.colorScheme.background.luminance() < 0.5f) {
-        this.iptvPageGradient()
-    } else {
-        this.background(
-            Brush.verticalGradient(
-                listOf(
-                    Color(0xFFE9F4FF),
-                    Color(0xFFE2EDFF),
-                    Color(0xFFF2F9FF)
-                )
-            )
-        )
-    }
+private fun Modifier.playerPageGradient(): Modifier = this.iptvPageGradient()

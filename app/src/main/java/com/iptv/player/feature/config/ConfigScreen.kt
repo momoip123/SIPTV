@@ -572,7 +572,7 @@ private fun ConfigSectionItem(
         Text(
             text = label,
             style = IptvText.body15.copy(fontWeight = FontWeight.SemiBold),
-            color = if (selected) MaterialTheme.colorScheme.onSurface
+            color = if (selected) Color.White
             else MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1
         )
@@ -957,12 +957,12 @@ private fun LatencyTag(latency: LatencyState?) {
         LatencyState.Testing -> CircularProgressIndicator(
             modifier = Modifier.size(11.dp),
             strokeWidth = 1.5.dp,
-            color = Color.White
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         is LatencyState.Success -> Text(
             text = "${latency.millis}ms",
             style = IptvText.badge.copy(fontSize = 11.sp),
-            color = Color.White,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1
         )
         LatencyState.Timeout -> Text(

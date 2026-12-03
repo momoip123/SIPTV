@@ -19,8 +19,8 @@ val BrandBlue90 = BrandBlue
 val BrandBlueLight = BrandBlueStart
 
 // ===== 背景与表面：偏中性的冷灰，避免整页蓝色 =====
-/** 页面背景：深色毛玻璃基底（完整柔光在 IptvPageBackground 中绘制） */
-val AppBackground = Color(0xFF0B0E14)
+/** 页面背景：白色毛玻璃基底（完整柔光在 IptvPageBackground 中绘制） */
+val AppBackground = Color(0xFFFFFFFF)
 
 /** 兼容旧调用的背景色，统一改为同色 */
 val BgGradientStart = AppBackground
@@ -60,7 +60,7 @@ val ErrorRed = Color(0xFFE5484D)
 val FavoriteRed = Color(0xFFE5484D)
 
 // ===== 阴影：轻、自然 =====
-val CardShadowColor = Color(0x247B6CFF)
+val CardShadowColor = Color(0x1F1A1F28)
 
 /** 直播状态：克制的绿色，只用于小圆点与状态文字。 */
 val LiveGreen = Color(0xFF21B573)

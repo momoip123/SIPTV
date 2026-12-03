@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.SwipeVertical
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -285,6 +286,7 @@ private fun ShuaChannelPage(
                 .height(50.dp)
                 .clip(RoundedCornerShape(IptvRadius.button))
                 .background(Color.White)
+                .border(1.dp, glassBorderColor(), RoundedCornerShape(IptvRadius.button))
                 .clickable(onClick = onPlayFullscreen)
                 .padding(horizontal = 18.dp),
             horizontalArrangement = Arrangement.Center,
@@ -310,7 +312,7 @@ private fun ShuaChannelPage(
         Text(
             text = channel.name,
             modifier = Modifier.fillMaxWidth(),
-            color = Color.White,
+            color = MaterialTheme.colorScheme.onSurface,
             fontSize = 21.sp,
             lineHeight = 26.sp,
             fontWeight = FontWeight.SemiBold,
@@ -325,13 +327,13 @@ private fun ShuaChannelPage(
             Icon(
                 imageVector = Icons.Filled.SwipeVertical,
                 contentDescription = null,
-                tint = Color.White.copy(alpha = 0.42f),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
                 modifier = Modifier.size(16.dp)
             )
             Spacer(modifier = Modifier.width(6.dp))
             Text(
                 text = stringResource(R.string.shua_swipe_hint),
-                color = Color.White.copy(alpha = 0.42f),
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
                 fontSize = 11.sp
             )
         }

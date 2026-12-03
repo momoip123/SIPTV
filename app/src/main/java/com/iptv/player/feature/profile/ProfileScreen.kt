@@ -462,7 +462,7 @@ private fun ProfileHeader(versionName: String, onLogin: () -> Unit) {
                     AutoFitText(
                         text = stringResource(R.string.profile_guest),
                         style = IptvText.statValue.copy(fontSize = 20.sp, fontWeight = FontWeight.SemiBold),
-                        color = Color.White,
+                        color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         minFontSize = 12.sp
                     )
