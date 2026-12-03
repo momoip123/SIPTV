@@ -25,11 +25,30 @@ data class SubtitleStyle(
     val verticalPosition: Float = 0.9f
 )
 
+/** AI 字幕接口配置。按 OpenAI 兼容协议调用识别与翻译接口。 */
+data class AiSubtitleConfig(
+    val enabled: Boolean = false,
+    val baseUrl: String = "https://api.openai.com/v1",
+    val apiKey: String = "",
+    val asrModel: String = "whisper-1",
+    val translationModel: String = "gpt-4o-mini",
+    /** zh / en / ja ...；auto 表示跟随 App 语言 */
+    val targetLanguage: String = "auto",
+    /** true：原文在上、译文在下；false：只显示识别出的原文 */
+    val bilingual: Boolean = true,
+    val asrPath: String = "/audio/transcriptions",
+    val translationPath: String = "/chat/completions"
+) {
+    fun isUsable(): Boolean = enabled && baseUrl.trim().isNotEmpty()
+}
+
 /** 应用级偏好 */
 data class AppPreferences(
     val themeMode: ThemeModeOption = ThemeModeOption.LIGHT,
     val appLanguage: String = "system",
     val channelSort: ChannelSort = ChannelSort.DEFAULT,
     /** 用户在「我的」里配置的天气 API 地址列表；按列表顺序依次尝试 */
-    val weatherApiUrls: List<String> = emptyList()
+    val weatherApiUrls: List<String> = emptyList(),
+    /** 用户在「我的」里配置的 AI 字幕接口 */
+    val aiSubtitle: AiSubtitleConfig = AiSubtitleConfig()
 )

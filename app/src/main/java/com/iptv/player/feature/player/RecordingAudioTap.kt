@@ -74,14 +74,22 @@ object RecordingAudioTap : TeeAudioProcessor.AudioBufferSink {
             this.channelCount = channelCount
             this.encoding = encoding
         }
+        AiSubtitleAudioTap.setFormat(sampleRateHz, channelCount, encoding)
     }
 
     override fun handleBuffer(buffer: ByteBuffer) {
-        if (!enabled) return
+        // AI 字幕未开启且不在录音时直接返回，避免每个音频缓冲都复制一遍
+        if (!enabled && !AiSubtitleAudioTap.isRunning()) return
         val copy = buffer.duplicate()
         val data = ByteArray(copy.remaining())
         copy.get(data)
         if (data.isEmpty()) return
+        val format = synchronized(lock) {
+            Triple(sampleRate, channelCount, encoding)
+        }
+        // AI 字幕与录音共用同一路解码后的 PCM；AI 未开启时这里会立即返回。
+        AiSubtitleAudioTap.handlePcm(data, format.first, format.second, format.third)
+        if (!enabled) return
         synchronized(lock) {
             if (!enabled) return
             val output = stream ?: return

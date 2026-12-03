@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -519,6 +520,19 @@ fun PlayerScreen(
                     onPlayerViewReady = { playerViewRef.value = it }
                 )
 
+                state.aiSubtitle?.let { line ->
+                    AiSubtitleOverlay(
+                        line = line,
+                        style = subtitleStyle,
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(
+                                horizontal = if (isLandscape) 72.dp else 12.dp,
+                                vertical = if (isLandscape) 96.dp else 14.dp
+                            )
+                    )
+                }
+
                 if (state.channel == null && state.errorMessage == null) {
                     LoadingIndicator(text = stringResource(R.string.player_loading))
                 } else if (state.isBuffering && state.errorMessage == null) {
@@ -713,6 +727,49 @@ fun PlayerScreen(
 }
 
 @OptIn(UnstableApi::class)
+@Composable
+private fun AiSubtitleOverlay(
+    line: AiSubtitleLine,
+    style: SubtitleStyle,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier.widthIn(max = 720.dp),
+        color = Color.Black.copy(alpha = style.backgroundColorAlpha.coerceIn(0f, 0.8f)),
+        shape = RoundedCornerShape(10.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = line.original,
+                color = Color.White,
+                fontSize = style.fontSizeSp.sp,
+                lineHeight = (style.fontSizeSp + 4).sp,
+                fontWeight = FontWeight.Medium,
+                textAlign = TextAlign.Center,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis
+            )
+            val translation = line.translation
+            if (!translation.isNullOrBlank()) {
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = translation,
+                    color = Color.White.copy(alpha = 0.88f),
+                    fontSize = (style.fontSizeSp - 1).coerceAtLeast(12).sp,
+                    lineHeight = (style.fontSizeSp + 3).sp,
+                    fontWeight = FontWeight.Normal,
+                    textAlign = TextAlign.Center,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun VideoLayer(
     exoPlayer: ExoPlayer?,

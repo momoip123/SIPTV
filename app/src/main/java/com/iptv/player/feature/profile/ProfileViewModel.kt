@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.iptv.player.BuildConfig
 import com.iptv.player.data.local.SettingsDataStore
 import com.iptv.player.domain.model.AppPreferences
+import com.iptv.player.domain.model.AiSubtitleConfig
 import com.iptv.player.domain.model.FavoriteItem
 import com.iptv.player.domain.model.PlaybackRecord
 import com.iptv.player.domain.model.ThemeModeOption
@@ -109,6 +110,10 @@ class ProfileViewModel(
                 settings.setWeatherApiUrls(current)
             }
         }
+    }
+
+    fun saveAiSubtitleConfig(config: AiSubtitleConfig) {
+        viewModelScope.launch { settings.setAiSubtitleConfig(config) }
     }
 
     /** 收藏页取消收藏；与频道页共用同一切换逻辑，避免两处行为不一致。 */

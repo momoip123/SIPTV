@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.SystemUpdate
+import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -123,6 +124,7 @@ fun ProfileScreen(
     var showWeatherApiManager by remember { mutableStateOf(false) }
     var showWeatherApiEditor by remember { mutableStateOf(false) }
     var weatherApiEditorIndex by remember { mutableStateOf<Int?>(null) }
+    var showAiSubtitleSettings by remember { mutableStateOf(false) }
 
     val weatherApiUrls = state.preferences.weatherApiUrls
     val weatherApiValue = when {
@@ -133,6 +135,12 @@ fun ProfileScreen(
         )
         else -> apiHost(weatherApiUrls.first())
             ?: stringResource(R.string.profile_weather_api_configured)
+    }
+    val aiSubtitle = state.preferences.aiSubtitle
+    val aiSubtitleValue = when {
+        !aiSubtitle.enabled -> stringResource(R.string.profile_ai_subtitle_off)
+        aiSubtitle.bilingual -> stringResource(R.string.profile_ai_subtitle_on_bilingual)
+        else -> stringResource(R.string.profile_ai_subtitle_on_single)
     }
 
     val app = context.applicationContext as com.iptv.player.IptvApplication
@@ -229,6 +237,12 @@ fun ProfileScreen(
                     title = stringResource(R.string.profile_weather_api),
                     value = weatherApiValue,
                     onClick = { showWeatherApiManager = true }
+                )
+                MenuRow(
+                    icon = Icons.Filled.Subtitles,
+                    title = stringResource(R.string.profile_ai_subtitle),
+                    value = aiSubtitleValue,
+                    onClick = { showAiSubtitleSettings = true }
                 )
             }
 
@@ -424,6 +438,17 @@ fun ProfileScreen(
             onSave = { url ->
                 viewModel.saveWeatherApi(if (isEditing) editingIndex else null, url)
                 showWeatherApiEditor = false
+            }
+        )
+    }
+
+    if (showAiSubtitleSettings) {
+        AiSubtitleSettingsDialog(
+            initial = aiSubtitle,
+            onDismiss = { showAiSubtitleSettings = false },
+            onSave = { config ->
+                viewModel.saveAiSubtitleConfig(config)
+                showAiSubtitleSettings = false
             }
         )
     }

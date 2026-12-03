@@ -12,6 +12,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import org.json.JSONArray
 import androidx.datastore.preferences.preferencesDataStore
 import com.iptv.player.domain.model.AppPreferences
+import com.iptv.player.domain.model.AiSubtitleConfig
 import com.iptv.player.domain.model.AspectRatioMode
 import com.iptv.player.domain.model.ChannelSort
 import com.iptv.player.domain.model.DecoderMode
@@ -81,6 +82,16 @@ class SettingsDataStore(private val context: Context) {
 
         /** 用户自定义天气 API 地址列表（JSON 数组，完整 URL 可含 Key） */
         val weatherApiUrls = stringPreferencesKey("weather_api_urls")
+
+        val aiSubtitleEnabled = booleanPreferencesKey("ai_subtitle_enabled")
+        val aiSubtitleBaseUrl = stringPreferencesKey("ai_subtitle_base_url")
+        val aiSubtitleApiKey = stringPreferencesKey("ai_subtitle_api_key")
+        val aiSubtitleAsrModel = stringPreferencesKey("ai_subtitle_asr_model")
+        val aiSubtitleTranslationModel = stringPreferencesKey("ai_subtitle_translation_model")
+        val aiSubtitleTargetLanguage = stringPreferencesKey("ai_subtitle_target_language")
+        val aiSubtitleBilingual = booleanPreferencesKey("ai_subtitle_bilingual")
+        val aiSubtitleAsrPath = stringPreferencesKey("ai_subtitle_asr_path")
+        val aiSubtitleTranslationPath = stringPreferencesKey("ai_subtitle_translation_path")
     }
 
     val appPreferences: Flow<AppPreferences> = context.dataStore.data.map { prefs ->
@@ -94,7 +105,18 @@ class SettingsDataStore(private val context: Context) {
             }.getOrDefault(ChannelSort.DEFAULT),
             weatherApiUrls = parseWeatherApiUrls(prefs[Keys.weatherApiUrls]).ifEmpty {
                 listOfNotNull(prefs[Keys.legacyWeatherApiUrl]?.trim()?.takeIf { it.isNotEmpty() })
-            }
+            },
+            aiSubtitle = AiSubtitleConfig(
+                enabled = prefs[Keys.aiSubtitleEnabled] ?: false,
+                baseUrl = prefs[Keys.aiSubtitleBaseUrl] ?: "https://api.openai.com/v1",
+                apiKey = prefs[Keys.aiSubtitleApiKey].orEmpty(),
+                asrModel = prefs[Keys.aiSubtitleAsrModel] ?: "whisper-1",
+                translationModel = prefs[Keys.aiSubtitleTranslationModel] ?: "gpt-4o-mini",
+                targetLanguage = prefs[Keys.aiSubtitleTargetLanguage] ?: "auto",
+                bilingual = prefs[Keys.aiSubtitleBilingual] ?: true,
+                asrPath = prefs[Keys.aiSubtitleAsrPath] ?: "/audio/transcriptions",
+                translationPath = prefs[Keys.aiSubtitleTranslationPath] ?: "/chat/completions"
+            )
         )
     }
 
@@ -177,6 +199,22 @@ class SettingsDataStore(private val context: Context) {
         }
         // 写入新列表后不再保留旧版单接口，避免迁移逻辑重复补回
         it.remove(Keys.legacyWeatherApiUrl)
+    }
+
+    suspend fun setAiSubtitleConfig(config: AiSubtitleConfig) = edit {
+        it[Keys.aiSubtitleEnabled] = config.enabled
+        it[Keys.aiSubtitleBaseUrl] = config.baseUrl.trim()
+        it[Keys.aiSubtitleApiKey] = config.apiKey.trim()
+        it[Keys.aiSubtitleAsrModel] = config.asrModel.trim().ifEmpty { "whisper-1" }
+        it[Keys.aiSubtitleTranslationModel] =
+            config.translationModel.trim().ifEmpty { "gpt-4o-mini" }
+        it[Keys.aiSubtitleTargetLanguage] =
+            config.targetLanguage.trim().ifEmpty { "auto" }
+        it[Keys.aiSubtitleBilingual] = config.bilingual
+        it[Keys.aiSubtitleAsrPath] =
+            config.asrPath.trim().ifEmpty { "/audio/transcriptions" }
+        it[Keys.aiSubtitleTranslationPath] =
+            config.translationPath.trim().ifEmpty { "/chat/completions" }
     }
 
     suspend fun setDecoderMode(mode: DecoderMode) = edit { it[Keys.decoderMode] = mode.name }
