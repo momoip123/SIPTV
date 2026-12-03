@@ -57,6 +57,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -83,6 +84,7 @@ import com.iptv.player.ui.components.AutoFitText
 import com.iptv.player.ui.components.IptvCard
 import com.iptv.player.ui.components.IptvPageBackground
 import com.iptv.player.ui.components.glassBorderColor
+import com.iptv.player.ui.components.glassPlate
 import com.iptv.player.ui.components.glassSurfaceColor
 import com.iptv.player.ui.components.TimeFormat
 
@@ -459,7 +461,7 @@ private fun ChannelRow(
             ChannelLogo(
                 logoUrl = localLogoUrl ?: channel.logoUrl,
                 name = channel.name,
-                size = 38.dp
+                size = 40.dp
             )
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
@@ -545,26 +547,35 @@ fun ChannelLogo(
     logoUrl: String?,
     name: String,
     size: androidx.compose.ui.unit.Dp = 46.dp,
-    @Suppress("UNUSED_PARAMETER") withPlate: Boolean = true
+    withPlate: Boolean = true
 ) {
+    val shape = RoundedCornerShape(IptvRadius.logo)
+    val plateModifier = if (withPlate) Modifier.glassPlate(shape) else Modifier
+    var failed by remember(logoUrl) { mutableStateOf(false) }
     Box(
-        modifier = Modifier.size(size),
+        modifier = Modifier
+            .size(size)
+            .then(plateModifier),
         contentAlignment = Alignment.Center
     ) {
-        if (!logoUrl.isNullOrBlank()) {
+        if (!logoUrl.isNullOrBlank() && !failed) {
             AsyncImage(
                 model = logoUrl,
                 contentDescription = name,
                 contentScale = ContentScale.Fit,
+                alignment = Alignment.Center,
+                filterQuality = FilterQuality.High,
+                onError = { failed = true },
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(2.dp)
+                    .padding(if (withPlate) 3.dp else 1.dp)
             )
         } else {
             Text(
                 text = name.take(2),
                 style = IptvText.chip.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.72f)
+                color = if (withPlate) Color.White.copy(alpha = 0.92f)
+                else MaterialTheme.colorScheme.primary.copy(alpha = 0.72f)
             )
         }
     }

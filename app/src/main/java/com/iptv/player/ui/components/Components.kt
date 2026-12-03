@@ -174,13 +174,14 @@ fun Modifier.glassPill(shape: Shape = RoundedCornerShape(IptvRadius.tile)): Modi
     .background(glassSurfaceColor())
     .border(1.dp, glassBorderColor(), shape)
 
-/** 台标底板：保留深色底，保证白色台标在浅色/深色模式下都能看清。 */
+/** 台标底板：深色中性底 + 细亮边，保证白色/浅色台标在浅灰玻璃卡上依然清楚。 */
 @Composable
 fun Modifier.glassPlate(shape: Shape = RoundedCornerShape(IptvRadius.logo)): Modifier = this
     .clip(shape)
     .background(
-        Brush.verticalGradient(listOf(Color(0xFF2A3240), Color(0xFF3B4556)))
+        Brush.verticalGradient(listOf(Color(0xFF262E3B), Color(0xFF3C4658)))
     )
+    .border(1.dp, Color.White.copy(alpha = 0.16f), shape)
 
 /** 极轻阴影：不靠大投影营造层次，边框 + 留白为主。 */
 @Composable
