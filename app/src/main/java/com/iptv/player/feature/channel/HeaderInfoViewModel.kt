@@ -132,7 +132,9 @@ class HeaderInfoViewModel(
 
     private fun currentTime(): String {
         val now = Date()
-        val dateTime = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(now)
+        val locale = Locale.getDefault()
+        val pattern = if (locale.language == "zh") "yyyy年MM月dd日 HH:mm" else "yyyy-MM-dd HH:mm"
+        val dateTime = SimpleDateFormat(pattern, locale).format(now)
         val offsetMinutes = TimeZone.getDefault().getOffset(now.time) / 60_000
         val sign = if (offsetMinutes >= 0) "+" else "-"
         val absolute = abs(offsetMinutes)
