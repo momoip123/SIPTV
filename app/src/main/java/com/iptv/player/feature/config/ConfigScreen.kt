@@ -679,18 +679,31 @@ private fun SourceSection(
     onMove: (Int, Int) -> Unit
 ) {
     var draggingId by remember { mutableStateOf<Long?>(null) }
-    var dragDelta by remember { mutableFloatStateOf(0f) }
+    var dragOffset by remember { mutableFloatStateOf(0f) }
     val latestSources = rememberUpdatedState(sources)
-    val thresholdPx = with(LocalDensity.current) { 96.dp.toPx() }
+    val itemHeightPx = with(LocalDensity.current) { 60.dp.toPx() }
     val onDragDelta: (Float) -> Unit = { dy ->
-        dragDelta += dy
         val list = latestSources.value
-        val idx = list.indexOfFirst { it.id == draggingId }
-        if (dragDelta > thresholdPx && idx in 0 until list.lastIndex) {
-            onMove(idx, idx + 1); dragDelta = 0f
-        } else if (dragDelta < -thresholdPx && idx > 0) {
-            onMove(idx, idx - 1); dragDelta = 0f
+        val from = list.indexOfFirst { it.id == draggingId }
+        if (from >= 0) {
+            val minOffset = -from * itemHeightPx
+            val maxOffset = (list.lastIndex - from) * itemHeightPx
+            dragOffset = (dragOffset + dy).coerceIn(minOffset, maxOffset)
         }
+    }
+    val finishDrag = {
+        val list = latestSources.value
+        val from = list.indexOfFirst { it.id == draggingId }
+        if (from >= 0) {
+            val to = dragTargetIndex(from, dragOffset, itemHeightPx, list.lastIndex)
+            if (to != from) onMove(from, to)
+        }
+        draggingId = null
+        dragOffset = 0f
+    }
+    val cancelDrag = {
+        draggingId = null
+        dragOffset = 0f
     }
     Column(modifier = Modifier.padding(horizontal = IptvSpacing.screenHorizontal)) {
         SectionHeader(
@@ -719,10 +732,11 @@ private fun SourceSection(
                         .longPressReorder(
                             id = source.id,
                             draggingId = { draggingId },
-                            offset = { dragDelta },
-                            onStart = { draggingId = source.id; dragDelta = 0f },
+                            offset = { dragOffset },
+                            onStart = { draggingId = source.id; dragOffset = 0f },
                             onDelta = onDragDelta,
-                            onFinish = { draggingId = null; dragDelta = 0f }
+                            onFinish = finishDrag,
+                            onCancel = cancelDrag
                         )
                         .clip(shape)
                 ) {
@@ -864,14 +878,15 @@ private fun SourceSection(
     }
 }
 
-/** 长按后上下拖动排序：跨过半张卡高度即与相邻项交换，松手结束 */
+/** 长按后上下拖动排序：拖动期间只移动卡片本身，松手时才按落点提交换位。 */
 private fun Modifier.longPressReorder(
     id: Long,
     draggingId: () -> Long?,
     offset: () -> Float,
     onStart: () -> Unit,
     onDelta: (Float) -> Unit,
-    onFinish: () -> Unit
+    onFinish: () -> Unit,
+    onCancel: () -> Unit
 ): Modifier = this
     .zIndex(if (draggingId() == id) 1f else 0f)
     .graphicsLayer {
@@ -885,7 +900,7 @@ private fun Modifier.longPressReorder(
         detectDragGesturesAfterLongPress(
             onDragStart = { onStart() },
             onDragEnd = { onFinish() },
-            onDragCancel = { onFinish() },
+            onDragCancel = { onCancel() },
             onDrag = { change, dragAmount ->
                 change.consume()
                 onDelta(dragAmount.y)
@@ -996,18 +1011,31 @@ private fun EpgSection(
     onMove: (Int, Int) -> Unit
 ) {
     var draggingId by remember { mutableStateOf<Long?>(null) }
-    var dragDelta by remember { mutableFloatStateOf(0f) }
+    var dragOffset by remember { mutableFloatStateOf(0f) }
     val latestEpg = rememberUpdatedState(sources)
-    val thresholdPx = with(LocalDensity.current) { 96.dp.toPx() }
+    val itemHeightPx = with(LocalDensity.current) { 60.dp.toPx() }
     val onDragDelta: (Float) -> Unit = { dy ->
-        dragDelta += dy
         val list = latestEpg.value
-        val idx = list.indexOfFirst { it.id == draggingId }
-        if (dragDelta > thresholdPx && idx in 0 until list.lastIndex) {
-            onMove(idx, idx + 1); dragDelta = 0f
-        } else if (dragDelta < -thresholdPx && idx > 0) {
-            onMove(idx, idx - 1); dragDelta = 0f
+        val from = list.indexOfFirst { it.id == draggingId }
+        if (from >= 0) {
+            val minOffset = -from * itemHeightPx
+            val maxOffset = (list.lastIndex - from) * itemHeightPx
+            dragOffset = (dragOffset + dy).coerceIn(minOffset, maxOffset)
         }
+    }
+    val finishDrag = {
+        val list = latestEpg.value
+        val from = list.indexOfFirst { it.id == draggingId }
+        if (from >= 0) {
+            val to = dragTargetIndex(from, dragOffset, itemHeightPx, list.lastIndex)
+            if (to != from) onMove(from, to)
+        }
+        draggingId = null
+        dragOffset = 0f
+    }
+    val cancelDrag = {
+        draggingId = null
+        dragOffset = 0f
     }
     Column(modifier = Modifier.padding(horizontal = IptvSpacing.screenHorizontal)) {
         SectionHeader(
@@ -1034,10 +1062,11 @@ private fun EpgSection(
                         .longPressReorder(
                             id = source.id,
                             draggingId = { draggingId },
-                            offset = { dragDelta },
-                            onStart = { draggingId = source.id; dragDelta = 0f },
+                            offset = { dragOffset },
+                            onStart = { draggingId = source.id; dragOffset = 0f },
                             onDelta = onDragDelta,
-                            onFinish = { draggingId = null; dragDelta = 0f }
+                            onFinish = finishDrag,
+                            onCancel = cancelDrag
                         )
                         .clip(shape)
                 ) {

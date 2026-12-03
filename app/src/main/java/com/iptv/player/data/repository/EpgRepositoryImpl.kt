@@ -30,8 +30,11 @@ class EpgRepositoryImpl(
     private val epgSourceDao get() = db.epgSourceDao()
 
     override suspend fun reorderSources(orderedIds: List<Long>) {
-        orderedIds.forEachIndexed { index, id ->
-            epgSourceDao.updateSortTime(id, index.toLong())
+        // 一次事务提交全部顺序，避免 Room 逐条推送中间状态造成列表闪动
+        db.withTransaction {
+            orderedIds.forEachIndexed { index, id ->
+                epgSourceDao.updateSortTime(id, index.toLong())
+            }
         }
     }
     private val epgChannelDao get() = db.epgChannelDao()
