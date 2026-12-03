@@ -74,7 +74,6 @@ data class AiSubtitleConfig(
 
 /** 应用级偏好 */
 data class AppPreferences(
-    val themeMode: ThemeModeOption = ThemeModeOption.LIGHT,
     val appLanguage: String = "system",
     val channelSort: ChannelSort = ChannelSort.DEFAULT,
     /** 用户在「我的」里配置的天气 API 地址列表；按列表顺序依次尝试 */

@@ -8,7 +8,6 @@ import com.iptv.player.domain.model.AppPreferences
 import com.iptv.player.domain.model.AiSubtitleConfig
 import com.iptv.player.domain.model.FavoriteItem
 import com.iptv.player.domain.model.PlaybackRecord
-import com.iptv.player.domain.model.ThemeModeOption
 import com.iptv.player.domain.repository.ChannelRepository
 import com.iptv.player.domain.repository.SourceRepository
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -74,10 +73,6 @@ class ProfileViewModel(
 
     val history: StateFlow<List<PlaybackRecord>> = channelRepository.observeRecent(100)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-
-    fun setThemeMode(mode: ThemeModeOption) {
-        viewModelScope.launch { settings.setThemeMode(mode) }
-    }
 
     fun setLanguage(tag: String) {
         viewModelScope.launch { settings.setAppLanguage(tag) }

@@ -1,15 +1,10 @@
 package com.iptv.player.core.designsystem.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalView
@@ -41,7 +36,7 @@ object IptvSpacing {
 }
 
 /** 黑色玻璃主题：页面纯黑，文字反转成浅色，卡片使用半透明深色玻璃。 */
-private val LightColors = darkColorScheme(
+private val AppColors = darkColorScheme(
     primary = BrandBlue,
     onPrimary = SurfaceWhite,
     primaryContainer = Color(0xFF1B2250),
@@ -65,45 +60,11 @@ private val LightColors = darkColorScheme(
     onError = SurfaceWhite
 )
 
-private val DarkColors = darkColorScheme(
-    primary = Color(0xFF9AA9FF),
-    onPrimary = Color(0xFF10162A),
-    primaryContainer = Color(0xFF1D2740),
-    onPrimaryContainer = Color(0xFFC3CCFF),
-    secondary = BrandBlueStart,
-    onSecondary = SurfaceWhite,
-    secondaryContainer = DarkSurfaceAlt,
-    onSecondaryContainer = DarkTextPrimary,
-    tertiary = BrandBlueLight,
-    background = DarkSurface,
-    onBackground = DarkTextPrimary,
-    surface = DarkSurfaceElevated,
-    onSurface = DarkTextPrimary,
-    surfaceVariant = DarkSurfaceAlt,
-    onSurfaceVariant = DarkTextSecondary,
-    surfaceContainer = DarkSurfaceElevated,
-    surfaceContainerHigh = DarkSurfaceAlt,
-    outline = DarkDivider,
-    outlineVariant = DarkDivider,
-    error = ErrorRed,
-    onError = SurfaceWhite
-)
-
-/** 应用外观设置，首版默认浅色模式。 */
-enum class ThemeMode { LIGHT, DARK, SYSTEM }
-
+/** 固定黑色玻璃主题，不再提供浅色/深色切换。 */
 @Composable
-fun IptvTheme(
-    themeMode: ThemeMode = ThemeMode.LIGHT,
-    content: @Composable () -> Unit
-) {
-    val darkTheme = when (themeMode) {
-        ThemeMode.LIGHT -> false
-        ThemeMode.DARK -> true
-        ThemeMode.SYSTEM -> isSystemInDarkTheme()
-    }
+fun IptvTheme(content: @Composable () -> Unit) {
     val view = LocalView.current
-    val colors = if (darkTheme) DarkColors else LightColors
+    val colors = AppColors
     val lightSystemBars = colors.background.luminance() >= 0.5f
     SideEffect {
         val activity = view.context.findActivity() ?: return@SideEffect
@@ -119,7 +80,3 @@ fun IptvTheme(
     )
 }
 
-/** 供预览使用的外部可变状态，方便后续扩展深色模式。 */
-object ThemeState {
-    var mode: ThemeMode by mutableStateOf(ThemeMode.LIGHT)
-}

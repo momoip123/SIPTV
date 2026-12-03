@@ -19,7 +19,6 @@ import com.iptv.player.domain.model.ChannelSort
 import com.iptv.player.domain.model.DecoderMode
 import com.iptv.player.domain.model.PlayerSettings
 import com.iptv.player.domain.model.SubtitleStyle
-import com.iptv.player.domain.model.ThemeModeOption
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -43,7 +42,6 @@ private fun parseWeatherApiUrls(raw: String?): List<String> {
 class SettingsDataStore(private val context: Context) {
 
     private object Keys {
-        val themeMode = stringPreferencesKey("theme_mode")
         val appLanguage = stringPreferencesKey("app_language")
         val channelSort = stringPreferencesKey("channel_sort")
 
@@ -105,9 +103,6 @@ class SettingsDataStore(private val context: Context) {
 
     val appPreferences: Flow<AppPreferences> = context.dataStore.data.map { prefs ->
         AppPreferences(
-            themeMode = runCatching {
-                ThemeModeOption.valueOf(prefs[Keys.themeMode] ?: ThemeModeOption.LIGHT.name)
-            }.getOrDefault(ThemeModeOption.LIGHT),
             appLanguage = prefs[Keys.appLanguage] ?: "system",
             channelSort = runCatching {
                 ChannelSort.valueOf(prefs[Keys.channelSort] ?: ChannelSort.DEFAULT.name)
@@ -210,8 +205,6 @@ class SettingsDataStore(private val context: Context) {
             else prefs[Keys.selectedChannelGroup] = group
         }
     }
-
-    suspend fun setThemeMode(mode: ThemeModeOption) = edit { it[Keys.themeMode] = mode.name }
 
     suspend fun setAppLanguage(tag: String) = edit { it[Keys.appLanguage] = tag }
 

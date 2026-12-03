@@ -91,7 +91,6 @@ import com.iptv.player.core.util.AppLanguage
 import com.iptv.player.core.util.LocaleStore
 import com.iptv.player.core.util.findActivity
 import com.iptv.player.di.AppViewModels
-import com.iptv.player.domain.model.ThemeModeOption
 import com.iptv.player.domain.model.AiSubtitleEngine
 import com.iptv.player.ui.components.AutoFitText
 import com.iptv.player.ui.components.IptvCard
@@ -117,7 +116,6 @@ fun ProfileScreen(
     val scope = rememberCoroutineScope()
 
     var showLanguagePicker by remember { mutableStateOf(false) }
-    var showThemePicker by remember { mutableStateOf(false) }
     var showFeedback by remember { mutableStateOf(false) }
     var showLoginInfo by remember { mutableStateOf(false) }
     var showUpdateInfo by remember { mutableStateOf(false) }
@@ -238,11 +236,6 @@ fun ProfileScreen(
                     value = AppLanguage.displayName(state.preferences.appLanguage),
                     onClick = { showLanguagePicker = true }
                 )
-                MenuRow(
-                    title = stringResource(R.string.profile_appearance),
-                    value = stringResource(state.preferences.themeMode.labelRes()),
-                    onClick = { showThemePicker = true }
-                )
             }
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -335,34 +328,6 @@ fun ProfileScreen(
                 PillDialogButton(
                     text = stringResource(R.string.action_close),
                     onClick = { showLanguagePicker = false }
-                )
-            }
-        )
-    }
-
-    if (showThemePicker) {
-        AlertDialog(
-            onDismissRequest = { showThemePicker = false },
-            title = { Text(stringResource(R.string.profile_appearance)) },
-            text = {
-                Column {
-                    ThemeModeOption.entries.forEach { mode ->
-                        PillOptionButton(
-                            text = stringResource(mode.labelRes()),
-                            selected = state.preferences.themeMode == mode,
-                            onClick = {
-                                viewModel.setThemeMode(mode)
-                                showThemePicker = false
-                            }
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                    }
-                }
-            },
-            confirmButton = {
-                PillDialogButton(
-                    text = stringResource(R.string.action_close),
-                    onClick = { showThemePicker = false }
                 )
             }
         )
@@ -711,8 +676,3 @@ private fun MenuRow(
     }
 }
 
-private fun ThemeModeOption.labelRes(): Int = when (this) {
-    ThemeModeOption.LIGHT -> R.string.theme_light
-    ThemeModeOption.DARK -> R.string.theme_dark
-    ThemeModeOption.SYSTEM -> R.string.theme_system
-}

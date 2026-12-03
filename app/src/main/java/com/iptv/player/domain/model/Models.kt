@@ -15,9 +15,6 @@ enum class DecoderMode { HARDWARE, SOFTWARE }
 /** 画面比例 */
 enum class AspectRatioMode { FIT, RATIO_16_9, RATIO_4_3, FILL, ZOOM, CINEMA }
 
-/** 应用外观 */
-enum class ThemeModeOption { LIGHT, DARK, SYSTEM }
-
 data class LiveSource(
     val id: Long,
     val name: String,

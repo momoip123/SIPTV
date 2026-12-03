@@ -6,15 +6,10 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.core.view.WindowCompat
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.iptv.player.core.designsystem.theme.IptvTheme
-import com.iptv.player.core.designsystem.theme.ThemeMode
 import com.iptv.player.core.util.LocaleStore
 import com.iptv.player.core.util.wrapLocale
-import com.iptv.player.domain.model.AppPreferences
-import com.iptv.player.domain.model.ThemeModeOption
 import com.iptv.player.ui.navigation.MainScreen
 
 class MainActivity : ComponentActivity() {
@@ -39,13 +34,8 @@ class MainActivity : ComponentActivity() {
         // 避免标题被状态栏遮挡。
         WindowCompat.setDecorFitsSystemWindows(window, false)
 
-        val container = (application as IptvApplication).container
-
         setContent {
-            val preferences by container.settings.appPreferences
-                .collectAsStateWithLifecycle(initialValue = AppPreferences())
-
-            IptvTheme(themeMode = preferences.themeMode.toThemeMode()) {
+            IptvTheme {
                 MainScreen(
                     requestedTab = requestedTab.value,
                     onTabConsumed = { requestedTab.value = null }
@@ -59,10 +49,4 @@ class MainActivity : ComponentActivity() {
         setIntent(intent)
         requestedTab.value = intent.getStringExtra(EXTRA_OPEN_TAB)
     }
-}
-
-fun ThemeModeOption.toThemeMode(): ThemeMode = when (this) {
-    ThemeModeOption.LIGHT -> ThemeMode.LIGHT
-    ThemeModeOption.DARK -> ThemeMode.DARK
-    ThemeModeOption.SYSTEM -> ThemeMode.SYSTEM
 }
