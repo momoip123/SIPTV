@@ -6,6 +6,7 @@
     <string name="action_ok">Aceptar</string>
     <string name="action_cancel">Cancelar</string>
     <string name="action_save">Guardar</string>
+    <string name="action_clear">Borrar</string>
     <string name="action_delete">Eliminar</string>
     <string name="action_edit">Editar</string>
     <string name="action_close">Cerrar</string>
@@ -29,6 +30,7 @@
     <string name="home_location_failed">Ubicación no disponible</string>
     <string name="home_location_current">Ubicación actual</string>
     <string name="home_weather_today">Hoy</string>
+    <string name="home_weather_api_unconfigured">API del clima sin configurar</string>
     <string name="home_weather_loading">Cargando el tiempo…</string>
     <string name="home_weather_unavailable">Tiempo no disponible</string>
     <string name="channel_live_status">En vivo</string>
@@ -170,6 +172,12 @@
     <string name="profile_appearance">Apariencia</string>
     <string name="profile_appearance_light">Claro</string>
     <string name="profile_appearance_dark">Oscuro</string>
+    <string name="profile_weather_api">API del clima</string>
+    <string name="profile_weather_api_url">Dirección</string>
+    <string name="profile_weather_api_hint">Admite marcadores {lat}/{lon}; si faltan, se añaden latitude/longitude. El JSON debe incluir temperatura actual y máx./mín.</string>
+    <string name="profile_weather_api_invalid">Introduce una URL completa que empiece por http:// o https://</string>
+    <string name="profile_weather_api_not_configured">Sin configurar</string>
+    <string name="profile_weather_api_configured">Configurada</string>
     <string name="profile_about">Acerca de</string>
     <string name="profile_feedback">Comentarios</string>
     <string name="profile_check_update">Buscar actualizaciones</string>

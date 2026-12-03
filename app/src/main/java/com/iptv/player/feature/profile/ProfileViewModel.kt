@@ -79,6 +79,10 @@ class ProfileViewModel(
         viewModelScope.launch { settings.setAppLanguage(tag) }
     }
 
+    fun setWeatherApiUrl(url: String) {
+        viewModelScope.launch { settings.setWeatherApiUrl(url) }
+    }
+
     /** 收藏页取消收藏；与频道页共用同一切换逻辑，避免两处行为不一致。 */
     fun toggleFavorite(channelId: Long) {
         viewModelScope.launch { channelRepository.toggleFavorite(channelId) }

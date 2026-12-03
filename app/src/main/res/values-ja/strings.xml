@@ -6,6 +6,7 @@
     <string name="action_ok">OK</string>
     <string name="action_cancel">キャンセル</string>
     <string name="action_save">保存</string>
+    <string name="action_clear">クリア</string>
     <string name="action_delete">削除</string>
     <string name="action_edit">編集</string>
     <string name="action_close">閉じる</string>
@@ -29,6 +30,7 @@
     <string name="home_location_failed">位置情報を取得できません</string>
     <string name="home_location_current">現在地</string>
     <string name="home_weather_today">今日</string>
+    <string name="home_weather_api_unconfigured">天気 API が未設定です</string>
     <string name="home_weather_loading">天気を取得中…</string>
     <string name="home_weather_unavailable">天気情報を取得できません</string>
     <string name="channel_live_status">ライブ</string>
@@ -170,6 +172,12 @@
     <string name="profile_appearance">外観</string>
     <string name="profile_appearance_light">ライト</string>
     <string name="profile_appearance_dark">ダーク</string>
+    <string name="profile_weather_api">天気 API</string>
+    <string name="profile_weather_api_url">エンドポイント</string>
+    <string name="profile_weather_api_hint">{lat}/{lon} プレースホルダーに対応。省略時は latitude/longitude を自動追加。JSON には現在の気温と最高/最低気温が必要です。</string>
+    <string name="profile_weather_api_invalid">http:// または https:// で始まる完全な URL を入力してください</string>
+    <string name="profile_weather_api_not_configured">未設定</string>
+    <string name="profile_weather_api_configured">設定済み</string>
     <string name="profile_about">このアプリについて</string>
     <string name="profile_feedback">フィードバック</string>
     <string name="profile_check_update">アップデートを確認</string>

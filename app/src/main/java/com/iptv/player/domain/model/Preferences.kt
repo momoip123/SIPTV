@@ -29,5 +29,7 @@ data class SubtitleStyle(
 data class AppPreferences(
     val themeMode: ThemeModeOption = ThemeModeOption.LIGHT,
     val appLanguage: String = "system",
-    val channelSort: ChannelSort = ChannelSort.DEFAULT
+    val channelSort: ChannelSort = ChannelSort.DEFAULT,
+    /** 用户在「我的」里配置的天气 API 地址；空串表示不请求天气 */
+    val weatherApiUrl: String = ""
 )

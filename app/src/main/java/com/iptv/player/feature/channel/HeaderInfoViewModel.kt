@@ -13,14 +13,17 @@ import android.os.Looper
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.iptv.player.data.local.SettingsDataStore
 import com.iptv.player.data.network.SourceDownloader
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 import java.util.concurrent.TimeUnit
+import kotlin.math.abs
+import kotlinx.coroutines.flow.first
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.resume
-import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -50,16 +53,20 @@ data class HeaderInfoUiState(
     val weather: HeaderWeather? = null,
     val locating: Boolean = true,
     val usingIp: Boolean = false,
-    val hasFix: Boolean = false
+    val hasFix: Boolean = false,
+    val weatherApiConfigured: Boolean = false
 )
 
 /**
  * 频道页顶部的定位 / 时间 / 天气。
  *
  * 优先使用 GPS 或网络定位；没有定位权限或拿不到坐标时，用公网 IP 做城市级定位。
- * 天气和 IP 定位均只依赖公开 HTTPS 接口，不需要额外 SDK 与密钥。
+ * 天气只请求用户在「我的」里配置的 API 地址；未配置时不再请求任何内置天气服务。
  */
-class HeaderInfoViewModel(context: Context) : ViewModel() {
+class HeaderInfoViewModel(
+    context: Context,
+    private val settings: SettingsDataStore
+) : ViewModel() {
 
     private val appContext = context.applicationContext
     private val http = OkHttpClient.Builder()
@@ -88,8 +95,15 @@ class HeaderInfoViewModel(context: Context) : ViewModel() {
     fun refreshLocation(hasLocationPermission: Boolean) {
         locationJob?.cancel()
         locationJob = viewModelScope.launch {
+            val weatherApiUrl = settings.appPreferences.first().weatherApiUrl.trim()
             _uiState.update {
-                it.copy(locating = true, usingIp = false, hasFix = false)
+                it.copy(
+                    locating = true,
+                    usingIp = false,
+                    hasFix = false,
+                    weather = null,
+                    weatherApiConfigured = weatherApiUrl.isNotEmpty()
+                )
             }
             val gpsLocation = if (hasLocationPermission) acquireLocation() else null
             val ipLocation = if (gpsLocation == null) fetchIpLocation() else null
@@ -109,15 +123,28 @@ class HeaderInfoViewModel(context: Context) : ViewModel() {
                     hasFix = hasFix
                 )
             }
-            if (latitude != null && longitude != null) {
-                val weather = fetchWeather(latitude, longitude)
+            if (latitude != null && longitude != null && weatherApiUrl.isNotEmpty()) {
+                val weather = fetchWeather(weatherApiUrl, latitude, longitude)
                 _uiState.update { it.copy(weather = weather) }
             }
         }
     }
 
-    private fun currentTime(): String =
-        SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+    private fun currentTime(): String {
+        val now = Date()
+        val dateTime = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(now)
+        val offsetMinutes = TimeZone.getDefault().getOffset(now.time) / 60_000
+        val sign = if (offsetMinutes >= 0) "+" else "-"
+        val absolute = abs(offsetMinutes)
+        val hours = absolute / 60
+        val minutes = absolute % 60
+        val zone = if (minutes == 0) {
+            "UTC$sign$hours"
+        } else {
+            "UTC$sign$hours:${minutes.toString().padStart(2, '0')}"
+        }
+        return "$dateTime ($zone)"
+    }
 
     @SuppressLint("MissingPermission")
     private suspend fun acquireLocation(): Location? {
@@ -241,69 +268,13 @@ class HeaderInfoViewModel(context: Context) : ViewModel() {
         null
     }
 
-    private suspend fun fetchWeather(latitude: Double, longitude: Double): HeaderWeather? =
-        withContext(Dispatchers.IO) {
-            fetchOpenMeteoWeather(latitude, longitude) ?: fetchWttrWeather(latitude, longitude)
-        }
-
-    /** 优先 Open-Meteo（数据规整、免 Key），不可达时回退 wttr.in。 */
-    private fun fetchOpenMeteoWeather(latitude: Double, longitude: Double): HeaderWeather? {
-        val url = "https://api.open-meteo.com/v1/forecast" +
-            "?latitude=$latitude&longitude=$longitude" +
-            "&current=temperature_2m,weather_code" +
-            "&daily=weather_code,temperature_2m_max,temperature_2m_min" +
-            "&timezone=auto&forecast_days=1"
-        val root = fetchJson(url) ?: return null
-        val current = root.optJSONObject("current")
-        val daily = root.optJSONObject("daily")
-        val temperature = current
-            ?.optDouble("temperature_2m", Double.NaN)
-            ?.takeIf { !it.isNaN() }
-            ?.roundToInt()
-        val code = current?.optInt("weather_code", 3) ?: 3
-        val high = daily?.optJSONArray("temperature_2m_max")
-            ?.optDouble(0, Double.NaN)
-            ?.takeIf { !it.isNaN() }
-            ?.roundToInt()
-        val low = daily?.optJSONArray("temperature_2m_min")
-            ?.optDouble(0, Double.NaN)
-            ?.takeIf { !it.isNaN() }
-            ?.roundToInt()
-        return if (temperature == null && high == null && low == null) {
-            null
-        } else {
-            HeaderWeather(temperature, high, low, code)
-        }
-    }
-
-    private fun fetchWttrWeather(latitude: Double, longitude: Double): HeaderWeather? {
-        val root = fetchJson("https://wttr.in/$latitude,$longitude?format=j1") ?: return null
-        val current = root.optJSONArray("current_condition")?.optJSONObject(0)
-        val today = root.optJSONArray("weather")?.optJSONObject(0)
-        val temperature = current?.optString("temp_C")?.toIntOrNull()
-        val code = wwoToWmo(current?.optString("weatherCode")?.toIntOrNull() ?: 113)
-        val high = today?.optString("maxtempC")?.toIntOrNull()
-        val low = today?.optString("mintempC")?.toIntOrNull()
-        return if (temperature == null && high == null && low == null) {
-            null
-        } else {
-            HeaderWeather(temperature, high, low, code)
-        }
-    }
-
-    /** wttr.in 使用 WWO 天气码，转换为 Open-Meteo 的 WMO 天气码用于图标。 */
-    private fun wwoToWmo(code: Int): Int = when (code) {
-        113 -> 0
-        116 -> 2
-        119, 122 -> 3
-        143, 248, 260 -> 45
-        176, 263, 266, 281, 284, 293, 296, 299, 302, 305, 308,
-        353, 356, 359, 386, 389 -> 61
-        179, 182, 185, 227, 230, 311, 314, 317, 320, 323, 326,
-        329, 332, 335, 338, 350, 362, 365, 368, 371, 374, 377,
-        392, 395 -> 71
-        200 -> 95
-        else -> 3
+    private suspend fun fetchWeather(
+        apiUrl: String,
+        latitude: Double,
+        longitude: Double
+    ): HeaderWeather? = withContext(Dispatchers.IO) {
+        val root = fetchJson(buildWeatherUrl(apiUrl, latitude, longitude)) ?: return@withContext null
+        parseWeatherJson(root)
     }
 
     private fun fetchJson(url: String): JSONObject? = runCatching {

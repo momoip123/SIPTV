@@ -6,6 +6,7 @@
     <string name="action_ok">확인</string>
     <string name="action_cancel">취소</string>
     <string name="action_save">저장</string>
+    <string name="action_clear">지우기</string>
     <string name="action_delete">삭제</string>
     <string name="action_edit">편집</string>
     <string name="action_close">닫기</string>
@@ -29,6 +30,7 @@
     <string name="home_location_failed">위치를 확인할 수 없음</string>
     <string name="home_location_current">현재 위치</string>
     <string name="home_weather_today">오늘</string>
+    <string name="home_weather_api_unconfigured">날씨 API가 설정되지 않았습니다</string>
     <string name="home_weather_loading">날씨 확인 중…</string>
     <string name="home_weather_unavailable">날씨 정보를 사용할 수 없음</string>
     <string name="channel_live_status">라이브</string>
@@ -170,6 +172,12 @@
     <string name="profile_appearance">화면 설정</string>
     <string name="profile_appearance_light">라이트</string>
     <string name="profile_appearance_dark">다크</string>
+    <string name="profile_weather_api">날씨 API</string>
+    <string name="profile_weather_api_url">엔드포인트</string>
+    <string name="profile_weather_api_hint">{lat}/{lon} 자리표시자를 지원합니다. 없으면 latitude/longitude를 자동 추가합니다. JSON에는 현재 기온과 최고/최저 기온이 필요합니다.</string>
+    <string name="profile_weather_api_invalid">http:// 또는 https://로 시작하는 전체 URL을 입력하세요</string>
+    <string name="profile_weather_api_not_configured">설정되지 않음</string>
+    <string name="profile_weather_api_configured">설정됨</string>
     <string name="profile_about">소개</string>
     <string name="profile_feedback">의견 보내기</string>
     <string name="profile_check_update">업데이트 확인</string>

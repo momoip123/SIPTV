@@ -62,6 +62,9 @@ class SettingsDataStore(private val context: Context) {
 
         /** RTSP 是否强制 TCP（RTP over RTSP） */
         val rtspForceTcp = booleanPreferencesKey("rtsp_force_tcp")
+
+        /** 用户自定义天气 API 地址（完整 URL，可含 Key） */
+        val weatherApiUrl = stringPreferencesKey("weather_api_url")
     }
 
     val appPreferences: Flow<AppPreferences> = context.dataStore.data.map { prefs ->
@@ -72,7 +75,8 @@ class SettingsDataStore(private val context: Context) {
             appLanguage = prefs[Keys.appLanguage] ?: "system",
             channelSort = runCatching {
                 ChannelSort.valueOf(prefs[Keys.channelSort] ?: ChannelSort.DEFAULT.name)
-            }.getOrDefault(ChannelSort.DEFAULT)
+            }.getOrDefault(ChannelSort.DEFAULT),
+            weatherApiUrl = prefs[Keys.weatherApiUrl].orEmpty()
         )
     }
 
@@ -145,6 +149,10 @@ class SettingsDataStore(private val context: Context) {
     suspend fun setAppLanguage(tag: String) = edit { it[Keys.appLanguage] = tag }
 
     suspend fun setChannelSort(sort: ChannelSort) = edit { it[Keys.channelSort] = sort.name }
+
+    suspend fun setWeatherApiUrl(url: String?) = edit {
+        if (url.isNullOrBlank()) it.remove(Keys.weatherApiUrl) else it[Keys.weatherApiUrl] = url
+    }
 
     suspend fun setDecoderMode(mode: DecoderMode) = edit { it[Keys.decoderMode] = mode.name }
 

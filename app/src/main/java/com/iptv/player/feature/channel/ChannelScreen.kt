@@ -226,7 +226,7 @@ fun ChannelScreen(
     }
 }
 
-/** 顶部品牌区：保留 App Logo 与 SIPTV，右侧显示定位、实时时间和天气。 */
+/** 顶部品牌区：保留 App Logo 与 SIPTV，右侧显示定位、年月日时间（含时区）和天气。 */
 @Composable
 private fun ChannelHero(info: HeaderInfoUiState) {
     val locationText = when {
@@ -292,19 +292,26 @@ private fun ChannelHero(info: HeaderInfoUiState) {
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.widthIn(max = 108.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = info.timeText,
-                    style = IptvText.caption,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 1
+                    modifier = Modifier.widthIn(max = 150.dp)
                 )
             }
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = info.timeText,
+                style = IptvText.caption.copy(fontSize = 11.sp),
+                color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1
+            )
             Spacer(modifier = Modifier.height(4.dp))
-            if (weather != null) {
+            if (!info.weatherApiConfigured) {
+                Text(
+                    text = stringResource(R.string.home_weather_api_unconfigured),
+                    style = IptvText.caption,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1
+                )
+            } else if (weather != null) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End,

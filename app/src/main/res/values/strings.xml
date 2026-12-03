@@ -7,6 +7,7 @@
     <string name="action_ok">确定</string>
     <string name="action_cancel">取消</string>
     <string name="action_save">保存</string>
+    <string name="action_clear">清除</string>
     <string name="action_delete">删除</string>
     <string name="action_edit">编辑</string>
     <string name="action_close">关闭</string>
@@ -32,6 +33,7 @@
     <string name="home_location_failed">定位失败</string>
     <string name="home_location_current">当前位置</string>
     <string name="home_weather_today">今日</string>
+    <string name="home_weather_api_unconfigured">未配置天气 API</string>
     <string name="home_weather_loading">天气获取中…</string>
     <string name="home_weather_unavailable">天气暂不可用</string>
     <string name="channel_live_status">直播</string>
@@ -183,6 +185,12 @@
     <string name="profile_appearance">外观设置</string>
     <string name="profile_appearance_light">浅色</string>
     <string name="profile_appearance_dark">深色</string>
+    <string name="profile_weather_api">天气 API</string>
+    <string name="profile_weather_api_url">接口地址</string>
+    <string name="profile_weather_api_hint">支持 {lat}/{lon} 占位符；未写时会自动追加 latitude/longitude。返回 JSON 需包含温度和高低温。</string>
+    <string name="profile_weather_api_invalid">请输入 http:// 或 https:// 开头的完整地址</string>
+    <string name="profile_weather_api_not_configured">未配置</string>
+    <string name="profile_weather_api_configured">已配置</string>
     <string name="profile_about">关于我们</string>
     <string name="profile_feedback">意见反馈</string>
     <string name="profile_check_update">检查更新</string>

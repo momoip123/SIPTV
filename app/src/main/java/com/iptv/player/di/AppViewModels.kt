@@ -34,7 +34,7 @@ object AppViewModels {
     }
 
     val headerInfo: ViewModelProvider.Factory = containerFactory {
-        HeaderInfoViewModel(it.context)
+        HeaderInfoViewModel(it.context, it.settings)
     }
 
     val addSource: ViewModelProvider.Factory = containerFactory {
