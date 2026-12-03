@@ -63,7 +63,6 @@ import com.iptv.player.core.designsystem.theme.BrandBlue
 import com.iptv.player.core.designsystem.theme.TextTertiary
 import com.iptv.player.core.designsystem.theme.IptvSpacing
 import com.iptv.player.core.designsystem.theme.IptvText
-import com.iptv.player.core.designsystem.theme.SurfaceWhite
 import com.iptv.player.core.designsystem.theme.TextPrimary
 import com.iptv.player.core.media.HdrDetection
 import com.iptv.player.core.media.HdrFormat
@@ -122,7 +121,7 @@ fun PlayerInfoSheet(
                     .padding(top = IptvSpacing.md, bottom = IptvSpacing.xs)
                     .size(width = 40.dp, height = 4.dp)
                     .clip(RoundedCornerShape(IptvRadius.pill))
-                    .background(Color.White.copy(alpha = 0.22f))
+                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.22f))
             )
         }
     ) {
@@ -725,7 +724,7 @@ fun PlayerEpgSheet(
                     .padding(top = IptvSpacing.md, bottom = IptvSpacing.xs)
                     .size(width = 40.dp, height = 4.dp)
                     .clip(RoundedCornerShape(IptvRadius.pill))
-                    .background(Color.White.copy(alpha = 0.22f))
+                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.22f))
             )
         }
     ) {
@@ -828,7 +827,7 @@ fun ChannelListSheet(
                     .padding(top = IptvSpacing.md, bottom = IptvSpacing.xs)
                     .size(width = 40.dp, height = 4.dp)
                     .clip(RoundedCornerShape(IptvRadius.pill))
-                    .background(Color.White.copy(alpha = 0.22f))
+                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.22f))
             )
         }
     ) {

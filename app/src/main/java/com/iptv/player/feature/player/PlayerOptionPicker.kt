@@ -41,7 +41,6 @@ import com.iptv.player.core.designsystem.theme.BrandBlue
 import com.iptv.player.core.designsystem.theme.BrandBlueSoft
 import com.iptv.player.core.designsystem.theme.IptvRadius
 import com.iptv.player.core.designsystem.theme.SurfaceMist
-import com.iptv.player.core.designsystem.theme.SurfaceWhite
 import com.iptv.player.core.designsystem.theme.TextPrimary
 import com.iptv.player.core.designsystem.theme.TextTertiary
 

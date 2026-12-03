@@ -77,14 +77,16 @@ val BrandGradient: Brush
 fun Modifier.iptvPageGradient(): Modifier {
     val scheme = MaterialTheme.colorScheme
     val dark = scheme.background.luminance() < 0.5f
-    val top = if (dark) lerp(scheme.background, scheme.primary, 0.10f) else Color(0xFFFAF8FF)
-    val middle = if (dark) scheme.background else Color(0xFFF4F1FF)
-    val bottom = if (dark) lerp(scheme.background, scheme.secondary, 0.07f) else Color(0xFFEDE8FF)
+    val top = if (dark) lerp(scheme.background, scheme.primary, 0.10f) else Color(0xFFECEEF1)
+    val middle = if (dark) scheme.background else scheme.background
+    val bottom = if (dark) lerp(scheme.background, scheme.secondary, 0.07f) else Color(0xFFDADDE2)
+    val primaryGlow = if (dark) 0.11f else 0.035f
+    val tertiaryGlow = if (dark) 0.07f else 0.025f
     return this.drawBehind {
         drawRect(Brush.verticalGradient(listOf(top, middle, bottom)))
         drawCircle(
             brush = Brush.radialGradient(
-                listOf(scheme.primary.copy(alpha = 0.11f), Color.Transparent),
+                listOf(scheme.primary.copy(alpha = primaryGlow), Color.Transparent),
                 center = Offset(size.width * 0.92f, size.height * 0.02f),
                 radius = size.width * 0.62f
             ),
@@ -93,7 +95,7 @@ fun Modifier.iptvPageGradient(): Modifier {
         )
         drawCircle(
             brush = Brush.radialGradient(
-                listOf(scheme.tertiary.copy(alpha = 0.07f), Color.Transparent),
+                listOf(scheme.tertiary.copy(alpha = tertiaryGlow), Color.Transparent),
                 center = Offset(size.width * 0.02f, size.height * 0.92f),
                 radius = size.width * 0.55f
             ),
@@ -108,8 +110,8 @@ fun Modifier.iptvPageGradient(): Modifier {
 fun IptvPageBackground(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val dark = scheme.background.luminance() < 0.5f
-    val top = if (dark) lerp(scheme.background, scheme.primary, 0.12f) else Color(0xFFFAF8FF)
-    val bottom = if (dark) lerp(scheme.background, scheme.secondary, 0.08f) else Color(0xFFECE7FF)
+    val top = if (dark) lerp(scheme.background, scheme.primary, 0.12f) else Color(0xFFECEEF1)
+    val bottom = if (dark) lerp(scheme.background, scheme.secondary, 0.08f) else Color(0xFFDADDE2)
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -122,7 +124,10 @@ fun IptvPageBackground(modifier: Modifier = Modifier, content: @Composable () ->
                 .size(340.dp)
                 .background(
                     Brush.radialGradient(
-                        listOf(scheme.primary.copy(alpha = 0.13f), Color.Transparent)
+                        listOf(
+                            scheme.primary.copy(alpha = if (dark) 0.13f else 0.04f),
+                            Color.Transparent
+                        )
                     ),
                     CircleShape
                 )
@@ -134,7 +139,10 @@ fun IptvPageBackground(modifier: Modifier = Modifier, content: @Composable () ->
                 .size(300.dp)
                 .background(
                     Brush.radialGradient(
-                        listOf(scheme.tertiary.copy(alpha = 0.09f), Color.Transparent)
+                        listOf(
+                            scheme.tertiary.copy(alpha = if (dark) 0.09f else 0.03f),
+                            Color.Transparent
+                        )
                     ),
                     CircleShape
                 )
@@ -148,14 +156,15 @@ fun IptvPageBackground(modifier: Modifier = Modifier, content: @Composable () ->
 fun glassSurfaceColor(): Color {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     return if (dark) Color.White.copy(alpha = 0.065f)
-    else MaterialTheme.colorScheme.surface.copy(alpha = 0.76f)
+    else Color.Black.copy(alpha = 0.045f)
 }
 
 /** 玻璃高光边：浅色模式接近白边，深色模式只用极细白线勾边。 */
 @Composable
 fun glassBorderColor(): Color {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    return Color.White.copy(alpha = if (dark) 0.22f else 0.72f)
+    return if (dark) Color.White.copy(alpha = 0.22f)
+    else Color.Black.copy(alpha = 0.16f)
 }
 
 /** 轻量图标底 / 小控件底：surfaceVariant + 细边，替代毛玻璃。 */
@@ -277,10 +286,7 @@ fun IptvIconButton(
 
 /** 浮起白卡的底色：浅色模式纯白，深色模式保持深色 surface。 */
 @Composable
-fun elevatedCardColor(): Color {
-    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    return if (dark) glassSurfaceColor() else Color.White
-}
+fun elevatedCardColor(): Color = glassSurfaceColor()
 
 /** 统一卡片：白卡 / 深色 surface，大圆角，淡蓝紫投影。 */
 @Composable

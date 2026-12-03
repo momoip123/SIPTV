@@ -40,25 +40,25 @@ object IptvSpacing {
     val titleGap: Dp = 14.dp
 }
 
-/** 浅黑玻璃主题：整体背景近黑，卡片以半透明玻璃叠在渐变上。 */
+/** 浅灰玻璃主题：整体背景浅灰，卡片仍是半透明空心玻璃。 */
 private val LightColors = lightColorScheme(
     primary = BrandBlue,
     onPrimary = SurfaceWhite,
-    primaryContainer = Color(0xFF232A44),
-    onPrimaryContainer = Color(0xFFC9D1FF),
+    primaryContainer = BrandBlueSoft,
+    onPrimaryContainer = BrandBlue,
     secondary = BrandBlueStart,
     onSecondary = SurfaceWhite,
-    secondaryContainer = Color(0xFF20263A),
-    onSecondaryContainer = DarkTextPrimary,
+    secondaryContainer = BrandBlueSoft,
+    onSecondaryContainer = BrandBlue,
     tertiary = BrandBlueDeep,
     background = AppBackground,
     onBackground = TextPrimary,
-    surface = GlassSurfaceSolid,
+    surface = LightSurfaceSolid,
     onSurface = TextPrimary,
-    surfaceVariant = SurfaceMist,
+    surfaceVariant = Color(0xFFEDEFF3),
     onSurfaceVariant = TextSecondary,
-    surfaceContainer = GlassSurfaceSolid,
-    surfaceContainerHigh = SurfaceMist,
+    surfaceContainer = LightSurfaceSolid,
+    surfaceContainerHigh = Color(0xFFEDEFF3),
     outline = DividerLight,
     outlineVariant = DividerLight,
     error = ErrorRed,

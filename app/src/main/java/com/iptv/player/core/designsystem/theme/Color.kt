@@ -19,8 +19,8 @@ val BrandBlue90 = BrandBlue
 val BrandBlueLight = BrandBlueStart
 
 // ===== 背景与表面：偏中性的冷灰，避免整页蓝色 =====
-/** 页面背景：浅黑玻璃底 #13151A */
-val AppBackground = Color(0xFF13151A)
+/** 页面背景：浅灰底 #E4E6EA */
+val AppBackground = Color(0xFFE4E6EA)
 
 /** 兼容旧调用的背景色，统一改为同色，杜绝残留渐变 */
 val BgGradientStart = AppBackground
@@ -34,23 +34,24 @@ val SurfaceWhite = Color(0xFFFFFFFF)
 val GlassSurface = Color(0x14FFFFFF)
 val GlassBorder = Color(0x38FFFFFF)
 val GlassSurfaceSolid = Color(0xFF1A1D24)
+val LightSurfaceSolid = Color(0xFFF1F2F5)
 
 /** 卡片 / 输入框的次级玻璃底 */
-val SurfaceMist = Color(0xFF20242C)
+val SurfaceMist = Color(0xFFF1F3F6)
 
 /** 次级填充 */
 val SurfaceBlueWhite = Color(0xFFF3F5FA)
 val SurfaceBlueWhiteAlt = Color(0xFFF7F8FB)
 
 // ===== 文字 =====
-/** 主文字：浅黑底上的高对比文字 */
-val TextPrimary = Color(0xFFF1F3F8)
+/** 主文字：浅灰底上的高对比文字 */
+val TextPrimary = Color(0xFF1A1E26)
 /** 辅助文字 */
-val TextSecondary = Color(0xFFA0A8B8)
+val TextSecondary = Color(0xFF5B6475)
 /** 三级文字 */
-val TextTertiary = Color(0xFF737D8E)
-/** 分割线：深色底上的细线 */
-val DividerLight = Color(0xFF2B303A)
+val TextTertiary = Color(0xFF7C8494)
+/** 分割线：浅灰底上的细线 */
+val DividerLight = Color(0xFFD2D6DD)
 
 // ===== 语义色 =====
 val SuccessGreen = Color(0xFF16A36A)
