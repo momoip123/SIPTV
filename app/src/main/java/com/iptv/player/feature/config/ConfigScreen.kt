@@ -113,8 +113,8 @@ import com.iptv.player.ui.components.cardShadow
 import com.iptv.player.ui.components.IptvDivider
 import com.iptv.player.ui.components.IptvTopBar
 import com.iptv.player.ui.components.glassBorderColor
+import com.iptv.player.ui.components.glassCardBrush
 import com.iptv.player.ui.components.glassSurfaceColor
-import com.iptv.player.ui.components.elevatedCardColor
 import com.iptv.player.ui.components.PrimaryButton
 import com.iptv.player.ui.components.NetworkTestRow
 import com.iptv.player.ui.components.SectionHeader
@@ -525,7 +525,7 @@ private fun ConfigSectionRow(
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(elevatedCardColor())
+            .background(glassCardBrush())
             .border(1.dp, glassBorderColor(), shape)
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp)

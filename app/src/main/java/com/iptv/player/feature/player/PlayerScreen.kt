@@ -20,6 +20,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -42,6 +43,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.PlaylistPlay
 import androidx.compose.material.icons.filled.Brightness6
@@ -98,6 +100,7 @@ import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
@@ -158,11 +161,28 @@ fun PlayerScreen(
     val subtitleStyle by viewModel.subtitleStyle.collectAsStateWithLifecycle()
     val playerViewRef = remember { mutableStateOf<PlayerView?>(null) }
     var showAiSubtitleSettings by remember { mutableStateOf(false) }
-    var aiSubtitlePosition by remember {
+    var aiSubtitleX by remember {
+        mutableFloatStateOf(subtitleStyle.aiSubtitleHorizontalPosition)
+    }
+    var aiSubtitleY by remember {
         mutableFloatStateOf(subtitleStyle.aiSubtitleVerticalPosition)
     }
-    LaunchedEffect(subtitleStyle.aiSubtitleVerticalPosition) {
-        aiSubtitlePosition = subtitleStyle.aiSubtitleVerticalPosition
+    var aiSubtitleWidth by remember {
+        mutableFloatStateOf(subtitleStyle.aiSubtitleWidthDp)
+    }
+    var aiSubtitleHeight by remember {
+        mutableFloatStateOf(subtitleStyle.aiSubtitleHeightDp)
+    }
+    LaunchedEffect(
+        subtitleStyle.aiSubtitleHorizontalPosition,
+        subtitleStyle.aiSubtitleVerticalPosition,
+        subtitleStyle.aiSubtitleWidthDp,
+        subtitleStyle.aiSubtitleHeightDp
+    ) {
+        aiSubtitleX = subtitleStyle.aiSubtitleHorizontalPosition
+        aiSubtitleY = subtitleStyle.aiSubtitleVerticalPosition
+        aiSubtitleWidth = subtitleStyle.aiSubtitleWidthDp
+        aiSubtitleHeight = subtitleStyle.aiSubtitleHeightDp
     }
 
     val context = LocalContext.current
@@ -537,18 +557,18 @@ fun PlayerScreen(
                     AiSubtitleOverlay(
                         line = line,
                         style = subtitleStyle,
-                        position = aiSubtitlePosition,
-                        onPositionChange = { aiSubtitlePosition = it },
-                        onPositionCommit = {
-                            viewModel.setAiSubtitleVerticalPosition(aiSubtitlePosition)
+                        onLayoutCommit = { x, y, width, height ->
+                            aiSubtitleX = x
+                            aiSubtitleY = y
+                            aiSubtitleWidth = width
+                            aiSubtitleHeight = height
+                            viewModel.setAiSubtitleHorizontalPosition(x)
+                            viewModel.setAiSubtitleVerticalPosition(y)
+                            viewModel.setAiSubtitleWidthDp(width)
+                            viewModel.setAiSubtitleHeightDp(height)
                         },
                         onSettingsClick = { showAiSubtitleSettings = true },
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .padding(
-                                horizontal = if (isLandscape) 72.dp else 12.dp,
-                                vertical = if (isLandscape) 96.dp else 14.dp
-                            )
+                        modifier = Modifier.fillMaxSize()
                     )
                 }
 
@@ -840,72 +860,228 @@ fun PlayerScreen(
 private fun AiSubtitleOverlay(
     line: AiSubtitleLine,
     style: SubtitleStyle,
-    position: Float,
-    onPositionChange: (Float) -> Unit,
-    onPositionCommit: () -> Unit,
+    onLayoutCommit: (Float, Float, Float, Float) -> Unit,
     onSettingsClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val configuration = LocalConfiguration.current
     val density = LocalDensity.current
-    val screenHeightPx = with(density) { configuration.screenHeightDp.dp.toPx() }
-    val currentPosition by rememberUpdatedState(position)
-    val currentOnPositionChange by rememberUpdatedState(onPositionChange)
-    val currentOnPositionCommit by rememberUpdatedState(onPositionCommit)
-    val offsetY = ((position - 0.9f) * configuration.screenHeightDp * 0.9f).dp
+    var selected by remember { mutableStateOf(false) }
+    var centerX by remember { mutableFloatStateOf(style.aiSubtitleHorizontalPosition) }
+    var centerY by remember { mutableFloatStateOf(style.aiSubtitleVerticalPosition) }
+    var widthDp by remember { mutableFloatStateOf(style.aiSubtitleWidthDp) }
+    var heightDp by remember { mutableFloatStateOf(style.aiSubtitleHeightDp) }
+    LaunchedEffect(
+        style.aiSubtitleHorizontalPosition,
+        style.aiSubtitleVerticalPosition,
+        style.aiSubtitleWidthDp,
+        style.aiSubtitleHeightDp
+    ) {
+        centerX = style.aiSubtitleHorizontalPosition
+        centerY = style.aiSubtitleVerticalPosition
+        widthDp = style.aiSubtitleWidthDp
+        heightDp = style.aiSubtitleHeightDp
+    }
     val fontSize = (style.fontSizeSp * style.aiSubtitleFontScale).coerceIn(10f, 40f)
+    val shape = RoundedCornerShape(10.dp)
+    val accent = Color(0xFF8FB2FF)
 
-    Surface(
+    BoxWithConstraints(modifier = modifier) {
+        val containerWidth = maxWidth.value.coerceAtLeast(1f)
+        val containerHeight = maxHeight.value.coerceAtLeast(1f)
+        LaunchedEffect(containerWidth, containerHeight) {
+            if (widthDp > containerWidth) widthDp = containerWidth
+            if (heightDp > containerHeight) heightDp = containerHeight
+        }
+        val width = widthDp.coerceIn(160f.coerceAtMost(containerWidth), containerWidth)
+        val height = heightDp.coerceIn(44f.coerceAtMost(containerHeight), containerHeight)
+        val widthPx = with(density) { width.dp.toPx() }
+        val heightPx = with(density) { height.dp.toPx() }
+        val containerWidthPx = with(density) { containerWidth.dp.toPx() }
+        val containerHeightPx = with(density) { containerHeight.dp.toPx() }
+        val leftPx = (centerX * containerWidthPx - widthPx / 2f)
+            .coerceIn(0f, (containerWidthPx - widthPx).coerceAtLeast(0f))
+        val topPx = (centerY * containerHeightPx - heightPx / 2f)
+            .coerceIn(0f, (containerHeightPx - heightPx).coerceAtLeast(0f))
+        fun commitGeometry() {
+            val currentWidth = widthDp.coerceIn(160f.coerceAtMost(containerWidth), containerWidth)
+            val currentHeight = heightDp.coerceIn(44f.coerceAtMost(containerHeight), containerHeight)
+            val currentWidthPx = with(density) { currentWidth.dp.toPx() }
+            val currentHeightPx = with(density) { currentHeight.dp.toPx() }
+            val currentLeftPx = (centerX * containerWidthPx - currentWidthPx / 2f)
+                .coerceIn(0f, (containerWidthPx - currentWidthPx).coerceAtLeast(0f))
+            val currentTopPx = (centerY * containerHeightPx - currentHeightPx / 2f)
+                .coerceIn(0f, (containerHeightPx - currentHeightPx).coerceAtLeast(0f))
+            onLayoutCommit(
+                (currentLeftPx + currentWidthPx / 2f) / containerWidthPx,
+                (currentTopPx + currentHeightPx / 2f) / containerHeightPx,
+                currentWidth,
+                currentHeight
+            )
+        }
+
+        Box(
+            modifier = Modifier
+                .offset { IntOffset(leftPx.roundToInt(), topPx.roundToInt()) }
+                .width(width.dp)
+                .height(height.dp)
+                .then(
+                    if (selected) Modifier.border(2.dp, accent, shape) else Modifier
+                )
+                .pointerInput(Unit) {
+                    detectTapGestures(
+                        onTap = { selected = !selected },
+                        onDoubleTap = { onSettingsClick() }
+                    )
+                }
+                .pointerInput(containerWidthPx, containerHeightPx) {
+                    detectDragGestures(
+                        onDragStart = { selected = true },
+                        onDragEnd = { commitGeometry() },
+                        onDragCancel = { commitGeometry() },
+                        onDrag = { change, drag ->
+                            change.consume()
+                            centerX = (centerX + drag.x / containerWidthPx).coerceIn(0f, 1f)
+                            centerY = (centerY + drag.y / containerHeightPx).coerceIn(0f, 1f)
+                        }
+                    )
+                }
+        ) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .alpha(style.aiSubtitleAlpha.coerceIn(0.3f, 1f)),
+                color = Color.Black.copy(alpha = style.backgroundColorAlpha.coerceIn(0f, 0.8f)),
+                shape = shape
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 14.dp, vertical = 6.dp),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = line.original,
+                        color = Color.White,
+                        fontSize = fontSize.sp,
+                        lineHeight = (fontSize + 4).sp,
+                        fontWeight = FontWeight.Medium,
+                        textAlign = TextAlign.Center,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    line.translations.forEach { translation ->
+                        if (translation.text.isBlank()) return@forEach
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = translation.text,
+                            color = Color.White.copy(alpha = 0.88f),
+                            fontSize = (fontSize - 1).coerceAtLeast(10f).sp,
+                            lineHeight = (fontSize + 3).sp,
+                            fontWeight = FontWeight.Normal,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+
+        }
+
+        if (selected) {
+            val handlePx = with(density) { 15.dp.toPx() }
+            val half = handlePx / 2f
+            val rightX = (leftPx + widthPx - half)
+                .coerceIn(0f, (containerWidthPx - handlePx).coerceAtLeast(0f))
+            val rightY = (topPx + heightPx / 2f - half)
+                .coerceIn(0f, (containerHeightPx - handlePx).coerceAtLeast(0f))
+            val bottomX = (leftPx + widthPx / 2f - half)
+                .coerceIn(0f, (containerWidthPx - handlePx).coerceAtLeast(0f))
+            val bottomY = (topPx + heightPx - half)
+                .coerceIn(0f, (containerHeightPx - handlePx).coerceAtLeast(0f))
+            val cornerX = (leftPx + widthPx - half)
+                .coerceIn(0f, (containerWidthPx - handlePx).coerceAtLeast(0f))
+            val cornerY = (topPx + heightPx - half)
+                .coerceIn(0f, (containerHeightPx - handlePx).coerceAtLeast(0f))
+            val gearSizePx = with(density) { 26.dp.toPx() }
+            val gearX = (leftPx + widthPx - gearSizePx - with(density) { 4.dp.toPx() })
+                .coerceIn(0f, (containerWidthPx - gearSizePx).coerceAtLeast(0f))
+            val gearY = (topPx + with(density) { 4.dp.toPx() })
+                .coerceIn(0f, (containerHeightPx - gearSizePx).coerceAtLeast(0f))
+
+            Box(
+                modifier = Modifier
+                    .offset { IntOffset(gearX.roundToInt(), gearY.roundToInt()) }
+                    .size(26.dp)
+                    .clip(CircleShape)
+                    .background(Color.Black.copy(alpha = 0.66f))
+                    .border(1.dp, Color.White.copy(alpha = 0.38f), CircleShape)
+                    .clickable(onClick = onSettingsClick),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Settings,
+                    contentDescription = stringResource(R.string.profile_ai_subtitle_settings),
+                    tint = Color.White,
+                    modifier = Modifier.size(14.dp)
+                )
+            }
+            SubtitleResizeHandle(
+                modifier = Modifier.offset { IntOffset(rightX.roundToInt(), rightY.roundToInt()) },
+                onDrag = { dx, _ ->
+                    widthDp = (widthDp + dx / density.density)
+                        .coerceIn(160f.coerceAtMost(containerWidth), containerWidth)
+                },
+                onEnd = { commitGeometry() }
+            )
+            SubtitleResizeHandle(
+                modifier = Modifier.offset { IntOffset(bottomX.roundToInt(), bottomY.roundToInt()) },
+                onDrag = { _, dy ->
+                    heightDp = (heightDp + dy / density.density)
+                        .coerceIn(44f.coerceAtMost(containerHeight), containerHeight)
+                },
+                onEnd = { commitGeometry() }
+            )
+            SubtitleResizeHandle(
+                modifier = Modifier.offset { IntOffset(cornerX.roundToInt(), cornerY.roundToInt()) },
+                onDrag = { dx, dy ->
+                    widthDp = (widthDp + dx / density.density)
+                        .coerceIn(160f.coerceAtMost(containerWidth), containerWidth)
+                    heightDp = (heightDp + dy / density.density)
+                        .coerceIn(44f.coerceAtMost(containerHeight), containerHeight)
+                },
+                onEnd = { commitGeometry() }
+            )
+        }
+    }
+}
+
+@Composable
+private fun SubtitleResizeHandle(
+    modifier: Modifier,
+    onDrag: (Float, Float) -> Unit,
+    onEnd: () -> Unit
+) {
+    val currentOnDrag by rememberUpdatedState(onDrag)
+    val currentOnEnd by rememberUpdatedState(onEnd)
+    Box(
         modifier = modifier
-            .offset(y = offsetY)
-            .widthIn(max = 720.dp)
-            .alpha(style.aiSubtitleAlpha.coerceIn(0.3f, 1f))
+            .size(15.dp)
+            .clip(CircleShape)
+            .background(Color.White)
+            .border(1.dp, Color(0xFF8FB2FF), CircleShape)
             .pointerInput(Unit) {
                 detectDragGestures(
-                    onDragEnd = { currentOnPositionCommit() },
-                    onDrag = { change, dragAmount ->
+                    onDragEnd = { currentOnEnd() },
+                    onDragCancel = { currentOnEnd() },
+                    onDrag = { change, drag ->
                         change.consume()
-                        val next = (currentPosition + dragAmount.y / screenHeightPx)
-                            .coerceIn(0.2f, 0.95f)
-                        currentOnPositionChange(next)
+                        currentOnDrag(drag.x, drag.y)
                     }
                 )
             }
-            .clickable(onClick = onSettingsClick),
-        color = Color.Black.copy(alpha = style.backgroundColorAlpha.coerceIn(0f, 0.8f)),
-        shape = RoundedCornerShape(10.dp)
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                text = line.original,
-                color = Color.White,
-                fontSize = fontSize.sp,
-                lineHeight = (fontSize + 4).sp,
-                fontWeight = FontWeight.Medium,
-                textAlign = TextAlign.Center,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis
-            )
-            val translations = line.translations
-            translations.forEach { translation ->
-                if (translation.text.isBlank()) return@forEach
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = translation.text,
-                    color = Color.White.copy(alpha = 0.88f),
-                    fontSize = (fontSize - 1).coerceAtLeast(10f).sp,
-                    lineHeight = (fontSize + 3).sp,
-                    fontWeight = FontWeight.Normal,
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-    }
+    )
 }
 
 @Composable

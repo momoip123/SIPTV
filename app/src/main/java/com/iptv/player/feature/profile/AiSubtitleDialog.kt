@@ -12,11 +12,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
@@ -35,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -450,18 +455,27 @@ private fun LocalModelRow(
                 )
             }
         }
-        PillDialogButton(
-            text = when {
-                task.active -> "${task.percent}%"
-                ready -> stringResource(R.string.profile_ai_subtitle_local_ready)
-                else -> stringResource(R.string.profile_ai_subtitle_local_download)
-            },
-            tone = if (ready || task.active) PillTone.BRAND else PillTone.NEUTRAL,
-            enabled = !task.active,
-            onClick = {
-                // 已就绪时保留高亮状态，不再触发重复下载
-                if (!ready) onDownload()
-            }
-        )
+        when {
+            task.active -> PillDialogButton(
+                text = "${task.percent}%",
+                tone = PillTone.BRAND,
+                enabled = false,
+                onClick = {}
+            )
+            ready -> Icon(
+                imageVector = Icons.Filled.CheckCircle,
+                contentDescription = stringResource(R.string.profile_ai_subtitle_local_ready),
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(26.dp)
+            )
+            else -> Icon(
+                imageVector = Icons.Filled.Error,
+                contentDescription = stringResource(R.string.profile_ai_subtitle_local_download),
+                tint = Color(0xFFE8A33D),
+                modifier = Modifier
+                    .size(26.dp)
+                    .clickable(onClick = onDownload)
+            )
+        }
     }
 }

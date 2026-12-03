@@ -83,8 +83,8 @@ import com.iptv.player.ui.components.IptvCard
 import com.iptv.player.ui.components.cardShadow
 import com.iptv.player.ui.components.IptvTopBar
 import com.iptv.player.ui.components.glassBorderColor
+import com.iptv.player.ui.components.glassCardBrush
 import com.iptv.player.ui.components.glassSurfaceColor
-import com.iptv.player.ui.components.elevatedCardColor
 import com.iptv.player.ui.components.iptvPageGradient
 import com.iptv.player.ui.components.NetworkTestRow
 import com.iptv.player.ui.components.InfoPill
@@ -396,7 +396,7 @@ private fun ImportTabRow(
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(elevatedCardColor())
+            .background(glassCardBrush())
             .border(1.dp, glassBorderColor(), shape)
             .padding(5.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp)

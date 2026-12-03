@@ -259,7 +259,7 @@
     <string name="profile_ai_subtitle_settings">字幕设置</string>
     <string name="profile_ai_subtitle_alpha">字幕透明度</string>
     <string name="profile_ai_subtitle_size">字幕大小</string>
-    <string name="profile_ai_subtitle_position_hint">按住字幕上下拖动即可调整显示位置，松手后自动保存。</string>
+    <string name="profile_ai_subtitle_position_hint">拖动字幕可放到任意位置；点一下出现边框，拉动右侧、底部或右下角可调整宽度和高度，松手后自动保存。</string>
     <string name="profile_ai_subtitle_alpha_hint">仅调整 AI 字幕，不影响原生字幕样式</string>
     <string name="profile_ai_subtitle_language_zh">中文</string>
     <string name="profile_ai_subtitle_language_en">英文</string>

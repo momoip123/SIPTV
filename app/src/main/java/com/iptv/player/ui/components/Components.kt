@@ -155,8 +155,23 @@ fun IptvPageBackground(modifier: Modifier = Modifier, content: @Composable () ->
 @Composable
 fun glassSurfaceColor(): Color {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    return if (dark) Color.White.copy(alpha = 0.065f)
-    else Color.White.copy(alpha = 0.56f)
+    return if (dark) Color.White.copy(alpha = 0.075f)
+    else Color.White.copy(alpha = 0.52f)
+}
+
+/** 毛玻璃卡片底：浅色底为乳白上下渐变，深色底为低亮白玻璃。 */
+@Composable
+fun glassCardBrush(): Brush {
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    return if (dark) {
+        Brush.verticalGradient(
+            listOf(Color.White.copy(alpha = 0.09f), Color.White.copy(alpha = 0.045f))
+        )
+    } else {
+        Brush.verticalGradient(
+            listOf(Color.White.copy(alpha = 0.68f), Color.White.copy(alpha = 0.40f))
+        )
+    }
 }
 
 /** 玻璃高光边：浅色模式接近白边，深色模式只用极细白线勾边。 */
@@ -289,7 +304,7 @@ fun IptvIconButton(
 @Composable
 fun elevatedCardColor(): Color = glassSurfaceColor()
 
-/** 统一卡片：白卡 / 深色 surface，大圆角，淡蓝紫投影。 */
+/** 统一卡片：浅色底用乳白渐变毛玻璃，深色底用低亮玻璃，圆角 + 高光描边。 */
 @Composable
 fun IptvCard(
     modifier: Modifier = Modifier,
@@ -298,11 +313,27 @@ fun IptvCard(
     container: Color? = null,
     content: @Composable () -> Unit
 ) {
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val fillModifier = when {
+        container != null -> Modifier.background(container)
+        dark -> Modifier.background(glassSurfaceColor())
+        else -> Modifier.background(glassCardBrush())
+    }
     Box(
         modifier = modifier
             .fillMaxWidth()
+            .then(
+                if (!dark && container == null) {
+                    Modifier.shadow(
+                        elevation = 8.dp,
+                        shape = shape,
+                        ambientColor = Color(0x14000000),
+                        spotColor = Color(0x14000000)
+                    )
+                } else Modifier
+            )
             .clip(shape)
-            .background(container ?: elevatedCardColor())
+            .then(fillModifier)
             .border(1.dp, glassBorderColor(), shape)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
     ) {

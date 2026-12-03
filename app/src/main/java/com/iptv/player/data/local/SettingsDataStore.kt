@@ -65,6 +65,9 @@ class SettingsDataStore(private val context: Context) {
         val aiSubtitleAlpha = floatPreferencesKey("ai_subtitle_alpha")
         val aiSubtitleFontScale = floatPreferencesKey("ai_subtitle_font_scale")
         val aiSubtitleVerticalPosition = floatPreferencesKey("ai_subtitle_vertical_position")
+        val aiSubtitleHorizontalPosition = floatPreferencesKey("ai_subtitle_horizontal_position")
+        val aiSubtitleWidthDp = floatPreferencesKey("ai_subtitle_width_dp")
+        val aiSubtitleHeightDp = floatPreferencesKey("ai_subtitle_height_dp")
 
         val selectedSourceId = longPreferencesKey("selected_source_id")
 
@@ -143,7 +146,13 @@ class SettingsDataStore(private val context: Context) {
             aiSubtitleAlpha = prefs[Keys.aiSubtitleAlpha] ?: 1f,
             aiSubtitleFontScale = (prefs[Keys.aiSubtitleFontScale] ?: 1f).coerceIn(0.7f, 1.6f),
             aiSubtitleVerticalPosition =
-                (prefs[Keys.aiSubtitleVerticalPosition] ?: 0.9f).coerceIn(0.2f, 1f)
+                (prefs[Keys.aiSubtitleVerticalPosition] ?: 0.9f).coerceIn(0f, 1f),
+            aiSubtitleHorizontalPosition =
+                (prefs[Keys.aiSubtitleHorizontalPosition] ?: 0.5f).coerceIn(0f, 1f),
+            aiSubtitleWidthDp =
+                (prefs[Keys.aiSubtitleWidthDp] ?: 520f).coerceIn(160f, 900f),
+            aiSubtitleHeightDp =
+                (prefs[Keys.aiSubtitleHeightDp] ?: 84f).coerceIn(44f, 260f)
         )
     }
 
@@ -246,7 +255,16 @@ class SettingsDataStore(private val context: Context) {
         edit { it[Keys.aiSubtitleFontScale] = scale.coerceIn(0.7f, 1.6f) }
 
     suspend fun setAiSubtitleVerticalPosition(position: Float) =
-        edit { it[Keys.aiSubtitleVerticalPosition] = position.coerceIn(0.2f, 1f) }
+        edit { it[Keys.aiSubtitleVerticalPosition] = position.coerceIn(0f, 1f) }
+
+    suspend fun setAiSubtitleHorizontalPosition(position: Float) =
+        edit { it[Keys.aiSubtitleHorizontalPosition] = position.coerceIn(0f, 1f) }
+
+    suspend fun setAiSubtitleWidthDp(width: Float) =
+        edit { it[Keys.aiSubtitleWidthDp] = width.coerceIn(160f, 900f) }
+
+    suspend fun setAiSubtitleHeightDp(height: Float) =
+        edit { it[Keys.aiSubtitleHeightDp] = height.coerceIn(44f, 260f) }
 
     suspend fun setSelectedSourceId(id: Long?) = edit {
         if (id == null) it.remove(Keys.selectedSourceId) else it[Keys.selectedSourceId] = id
