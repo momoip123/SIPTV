@@ -30,8 +30,6 @@
     <string name="shua_subtitle_no_source">Nach oben/unten wischen für Zufallszapping</string>
     <string name="shua_live">LIVE</string>
     <string name="shua_fullscreen">Vollbild</string>
-    <string name="shua_now_playing">Jetzt · %1$s</string>
-    <string name="shua_no_program">Keine Programminfo</string>
     <string name="shua_swipe_hint">Wischen für zufälligen Wechsel</string>
     <string name="shua_play_error">Kanal nicht verfügbar. Weiter wischen zum Wechseln.</string>
     <string name="shua_empty_title">Keine Kanäle zum Wischen</string>

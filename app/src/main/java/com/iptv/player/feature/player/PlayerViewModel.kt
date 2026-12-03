@@ -1332,10 +1332,39 @@ class PlayerViewModel(
 
     fun onPauseCalled() {
         val player = _exoPlayer.value
-        if (player?.isPlaying == true) {
+        if (player != null) {
             player.pause()
+            player.playWhenReady = false
         }
         saveWatchDuration()
+    }
+
+    /**
+     * 完全停止预览并清空当前频道。
+     *
+     * 仅 pause 时 ExoPlayer 仍持有媒体与音频焦点，页面被导航保存后
+     * 可能继续出声；离开「刷一刷」时必须 stop + clear，并把当前频道
+     * 置空，下一次进入才会重新走 openChannel 加载。
+     */
+    fun stopPreview() {
+        saveWatchDuration()
+        statsJob?.cancel()
+        epgJob?.cancel()
+        channelListJob?.cancel()
+        aiSubtitleClearJob?.cancel()
+        stopAiSubtitle()
+        _exoPlayer.value?.let { player ->
+            player.pause()
+            player.stop()
+            player.clearMediaItems()
+        }
+        currentChannel = null
+        currentRoute = null
+        currentProxy = null
+        externalSubtitleUri = null
+        externalSubtitleMime = null
+        externalSubtitleLabel = null
+        _uiState.value = PlayerUiState(aiSubtitleEnabled = aiSubtitleConfig.enabled)
     }
 
     private fun saveWatchDuration() {

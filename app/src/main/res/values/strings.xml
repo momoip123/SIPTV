@@ -32,8 +32,6 @@
     <string name="shua_subtitle_no_source">上下滑动，随机换台</string>
     <string name="shua_live">直播</string>
     <string name="shua_fullscreen">全屏播放</string>
-    <string name="shua_now_playing">正在播出 · %1$s</string>
-    <string name="shua_no_program">暂无节目信息</string>
     <string name="shua_swipe_hint">上下滑动，随机换台</string>
     <string name="shua_play_error">频道暂时无法播放，继续上滑可换台</string>
     <string name="shua_empty_title">暂无可刷频道</string>

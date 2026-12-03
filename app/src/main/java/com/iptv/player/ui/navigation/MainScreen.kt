@@ -141,6 +141,7 @@ fun MainScreen(
 
                 composable(Routes.SHUA) {
                     ShuaShuaScreen(
+                        isActive = currentRoute == Routes.SHUA,
                         onPlayFullscreen = { channelId, sourceId ->
                             context.startPlayer(channelId, sourceId, fullscreen = true)
                         },

@@ -30,8 +30,6 @@
     <string name="shua_subtitle_no_source">위아래로 스와이프해 무작위 전환</string>
     <string name="shua_live">LIVE</string>
     <string name="shua_fullscreen">전체 화면</string>
-    <string name="shua_now_playing">방송 중 · %1$s</string>
-    <string name="shua_no_program">편성 정보 없음</string>
     <string name="shua_swipe_hint">위아래로 스와이프</string>
     <string name="shua_play_error">채널을 재생할 수 없습니다. 계속 스와이프하세요.</string>
     <string name="shua_empty_title">전환할 채널이 없습니다</string>

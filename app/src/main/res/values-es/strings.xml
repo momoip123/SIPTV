@@ -30,8 +30,6 @@
     <string name="shua_subtitle_no_source">Desliza para cambiar de canal aleatorio</string>
     <string name="shua_live">EN VIVO</string>
     <string name="shua_fullscreen">Pantalla completa</string>
-    <string name="shua_now_playing">Ahora · %1$s</string>
-    <string name="shua_no_program">Sin info de programación</string>
     <string name="shua_swipe_hint">Desliza para cambiar</string>
     <string name="shua_play_error">Canal no disponible. Sigue deslizando.</string>
     <string name="shua_empty_title">No hay canales</string>

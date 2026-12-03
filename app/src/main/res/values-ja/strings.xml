@@ -30,8 +30,6 @@
     <string name="shua_subtitle_no_source">上下にスワイプしてランダム切替</string>
     <string name="shua_live">ライブ</string>
     <string name="shua_fullscreen">全画面</string>
-    <string name="shua_now_playing">放送中・%1$s</string>
-    <string name="shua_no_program">番組情報なし</string>
     <string name="shua_swipe_hint">上下にスワイプで切替</string>
     <string name="shua_play_error">チャンネルを再生できません。スワイプで切替。</string>
     <string name="shua_empty_title">切替できるチャンネルがありません</string>

@@ -30,8 +30,6 @@
     <string name="shua_subtitle_no_source">Balayez vers le haut/bas pour zapper</string>
     <string name="shua_live">EN DIRECT</string>
     <string name="shua_fullscreen">Plein écran</string>
-    <string name="shua_now_playing">En direct · %1$s</string>
-    <string name="shua_no_program">Aucune info de programme</string>
     <string name="shua_swipe_hint">Balayez pour changer</string>
     <string name="shua_play_error">Chaîne indisponible. Continuez à balayer.</string>
     <string name="shua_empty_title">Aucune chaîne à balayer</string>

@@ -30,8 +30,6 @@
     <string name="shua_subtitle_no_source">Swipe up or down for a random channel</string>
     <string name="shua_live">LIVE</string>
     <string name="shua_fullscreen">Full screen</string>
-    <string name="shua_now_playing">On now · %1$s</string>
-    <string name="shua_no_program">No program info</string>
     <string name="shua_swipe_hint">Swipe for another random channel</string>
     <string name="shua_play_error">Channel unavailable. Swipe again to switch.</string>
     <string name="shua_empty_title">No channels to shuffle</string>

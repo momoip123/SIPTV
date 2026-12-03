@@ -25,7 +25,6 @@ import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.SwipeVertical
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -73,6 +72,7 @@ import com.iptv.player.ui.components.glassSurfaceColor
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ShuaShuaScreen(
+    isActive: Boolean,
     onPlayFullscreen: (channelId: Long, sourceId: Long?) -> Unit,
     onOpenConfig: () -> Unit,
     channelViewModel: ChannelViewModel = viewModel(factory = AppViewModels.channel),
@@ -88,19 +88,22 @@ fun ShuaShuaScreen(
         ShuaShuaFeed.build(channelState.channels)
     }
 
-    // 离开页面 / App 进入后台时暂停预览，避免和独立播放页同时出声。
-    DisposableEffect(lifecycleOwner, playerViewModel) {
+    // 离开页面 / App 进入后台时停止预览，避免和独立播放页同时出声。
+    // 仅 pause 时播放器仍持有媒体，因此切 tab 用 stopPreview 彻底清空。
+    DisposableEffect(lifecycleOwner, playerViewModel, isActive) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_PAUSE -> playerViewModel.onPauseCalled()
-                Lifecycle.Event.ON_RESUME -> playerViewModel.exoPlayer.value?.play()
+                Lifecycle.Event.ON_RESUME -> if (isActive) {
+                    playerViewModel.exoPlayer.value?.play()
+                }
                 else -> Unit
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
-            playerViewModel.onPauseCalled()
+            playerViewModel.stopPreview()
         }
     }
 
@@ -135,11 +138,15 @@ fun ShuaShuaScreen(
                 val page = pagerState.currentPage.coerceIn(feed.indices)
                 val channel = feed[page]
 
-                LaunchedEffect(feed, page) {
-                    playerViewModel.openChannel(channel.id)
+                LaunchedEffect(feed, page, isActive) {
+                    if (isActive) {
+                        playerViewModel.openChannel(channel.id)
+                    } else {
+                        playerViewModel.stopPreview()
+                    }
                 }
-                LaunchedEffect(channel.id, exoPlayer) {
-                    if (playerState.channel?.id == channel.id) {
+                LaunchedEffect(channel.id, exoPlayer, isActive, playerState.channel?.id) {
+                    if (isActive && playerState.channel?.id == channel.id) {
                         exoPlayer?.play()
                     }
                 }
@@ -162,7 +169,6 @@ fun ShuaShuaScreen(
                             isBuffering = playerState.isBuffering,
                             errorMessage = playerState.errorMessage,
                             logoUrl = channelState.localLogos[item.name.lowercase()] ?: item.logoUrl,
-                            epgTitle = channelState.epgNow[item.id]?.title,
                             onPlayFullscreen = {
                                 playerViewModel.onPauseCalled()
                                 onPlayFullscreen(item.id, item.sourceId)
@@ -183,7 +189,6 @@ private fun ShuaChannelPage(
     isBuffering: Boolean,
     errorMessage: String?,
     logoUrl: String?,
-    epgTitle: String?,
     onPlayFullscreen: () -> Unit
 ) {
     Column(
@@ -310,20 +315,6 @@ private fun ShuaChannelPage(
             lineHeight = 26.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center
-        )
-
-        Spacer(modifier = Modifier.height(6.dp))
-
-        Text(
-            text = epgTitle?.let { stringResource(R.string.shua_now_playing, it) }
-                ?: stringResource(R.string.shua_no_program),
-            modifier = Modifier.fillMaxWidth(),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontSize = 13.sp,
-            lineHeight = 18.sp,
-            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center
         )
