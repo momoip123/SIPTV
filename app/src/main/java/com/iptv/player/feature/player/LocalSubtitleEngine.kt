@@ -23,6 +23,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.concurrent.TimeUnit
 
@@ -60,6 +61,7 @@ class LocalSubtitleEngine(
     private var stopped = false
     private var lastShownText: String? = null
     private var lastFinalText: String? = null
+    private var lineJob: Job? = null
 
     fun start() {
         if (workerJob != null) return
@@ -114,7 +116,7 @@ class LocalSubtitleEngine(
         val vad = vad ?: return
         val buffer = SampleBuffer(SAMPLE_RATE * 8)
         var lastInterimAt = 0L
-        var interimIntervalMs = 1_200L
+        var interimIntervalMs = 700L
         var lastDecodeMs = 0L
         for (samples in pcmQueue) {
             if (stopped) break
@@ -141,7 +143,7 @@ class LocalSubtitleEngine(
                     recognize(buffer.toFloatArray(), final = false)
                     lastDecodeMs = SystemClock.elapsedRealtime() - started
                     // 设备较慢时拉长间隔，避免识别把音频线程拖垮
-                    interimIntervalMs = if (lastDecodeMs > 700) 2_500L else 1_200L
+                    interimIntervalMs = if (lastDecodeMs > 700) 1_600L else 700L
                 }
             }
         }
@@ -155,10 +157,10 @@ class LocalSubtitleEngine(
             sileroVadModelConfig = SileroVadModelConfig(
                 model = LocalSubtitleModels.vadFile(context).absolutePath,
                 threshold = 0.5f,
-                minSilenceDuration = 0.35f,
+                minSilenceDuration = 0.25f,
                 minSpeechDuration = 0.1f,
                 windowSize = 512,
-                maxSpeechDuration = 8.0f
+                maxSpeechDuration = 5.0f
             ),
             sampleRate = SAMPLE_RATE,
             numThreads = 1,
@@ -194,33 +196,47 @@ class LocalSubtitleEngine(
             val result = recognizer.getResult(stream)
             val text = cleanText(result.text)
             if (text.isEmpty()) return
-            // 中间的临时识别只做去重；最终结果即使原文相同也要再发一次，才能补上译文
             if (final) {
                 if (text == lastFinalText) return
                 lastFinalText = text
-            } else if (text == lastShownText) {
-                return
+                lastShownText = null
+            } else {
+                // 实时预览只保留正在说的最后一句，避免整段话不断累加
+                val preview = LocalSubtitleSegments.display(LocalSubtitleSegments.latest(text))
+                if (preview.isEmpty() || preview == lastShownText) return
+                lastShownText = preview
             }
-            lastShownText = text
             val source = if (config.sourceLanguage.equals("auto", true)) {
                 LocalSubtitleLanguages.normalize(result.lang)
             } else {
                 LocalSubtitleLanguages.normalize(config.sourceLanguage)
             }
-            onLine(
-                AiSubtitleLine(
-                    original = text,
-                    translations = emptyList(),
-                    detectedLanguage = source
-                )
-            )
-            if (!final) return
-            if (!config.bilingual) return
+            val parts = if (final) {
+                LocalSubtitleSegments.split(text)
+                    .map(LocalSubtitleSegments::display)
+                    .filter { it.isNotBlank() }
+            } else {
+                listOf(LocalSubtitleSegments.display(LocalSubtitleSegments.latest(text)))
+                    .filter { it.isNotBlank() }
+            }
+            if (parts.isEmpty()) return
+            lineJob?.cancel()
+            lineJob = scope.launch {
+                for ((index, part) in parts.withIndex()) {
+                    emitLine(part, source)
+                    if (index < parts.lastIndex) delay(450)
+                }
+            }
+        } finally {
+            stream.release()
+        }
+    }
 
+    /** 原文和译文一起发出，保证两行同时出现。 */
+    private suspend fun emitLine(text: String, source: String) {
+        val translations = if (config.bilingual) {
             val targets = LocalSubtitleLanguages.targetsFor(source, config.targetLanguage)
-            if (targets.isEmpty()) return
-            onStatus("正在本地翻译…")
-            val translations = targets.mapNotNull { target ->
+            targets.mapNotNull { target ->
                 val langCode = LocalSubtitleLanguages.mlKitCode(target) ?: return@mapNotNull null
                 val sourceCode = LocalSubtitleLanguages.mlKitCode(source)
                     ?: TranslateLanguage.CHINESE
@@ -232,19 +248,16 @@ class LocalSubtitleEngine(
                     AiSubtitleTranslation(target, it)
                 }
             }
-            onStatus(null)
-            if (translations.isNotEmpty()) {
-                onLine(
-                    AiSubtitleLine(
-                        original = text,
-                        translations = translations,
-                        detectedLanguage = source
-                    )
-                )
-            }
-        } finally {
-            stream.release()
+        } else {
+            emptyList()
         }
+        onLine(
+            AiSubtitleLine(
+                original = text,
+                translations = translations,
+                detectedLanguage = source
+            )
+        )
     }
 
     /** SenseVoice 的结果可能带 <|zh|><|NEUTRAL|><|Speech|> 这类标记，显示前统一清掉。 */

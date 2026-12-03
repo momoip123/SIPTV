@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -77,6 +78,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -89,6 +91,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
@@ -97,6 +100,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
 import androidx.core.view.WindowCompat
 import com.iptv.player.core.designsystem.theme.DividerLight
 import com.iptv.player.core.designsystem.theme.TextTertiary
@@ -153,7 +157,13 @@ fun PlayerScreen(
     val settings by viewModel.playerSettings.collectAsStateWithLifecycle()
     val subtitleStyle by viewModel.subtitleStyle.collectAsStateWithLifecycle()
     val playerViewRef = remember { mutableStateOf<PlayerView?>(null) }
-    var showAiSubtitleAlpha by remember { mutableStateOf(false) }
+    var showAiSubtitleSettings by remember { mutableStateOf(false) }
+    var aiSubtitlePosition by remember {
+        mutableFloatStateOf(subtitleStyle.aiSubtitleVerticalPosition)
+    }
+    LaunchedEffect(subtitleStyle.aiSubtitleVerticalPosition) {
+        aiSubtitlePosition = subtitleStyle.aiSubtitleVerticalPosition
+    }
 
     val context = LocalContext.current
     val activity = context as? Activity
@@ -527,7 +537,12 @@ fun PlayerScreen(
                     AiSubtitleOverlay(
                         line = line,
                         style = subtitleStyle,
-                        onAlphaClick = { showAiSubtitleAlpha = true },
+                        position = aiSubtitlePosition,
+                        onPositionChange = { aiSubtitlePosition = it },
+                        onPositionCommit = {
+                            viewModel.setAiSubtitleVerticalPosition(aiSubtitlePosition)
+                        },
+                        onSettingsClick = { showAiSubtitleSettings = true },
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .padding(
@@ -750,30 +765,52 @@ fun PlayerScreen(
         EpgProgramDialog(program = program, onDismiss = { selectedProgram = null })
     }
 
-    if (showAiSubtitleAlpha) {
+    if (showAiSubtitleSettings) {
         var alphaValue by remember { mutableFloatStateOf(subtitleStyle.aiSubtitleAlpha) }
+        var scaleValue by remember { mutableFloatStateOf(subtitleStyle.aiSubtitleFontScale) }
         AlertDialog(
-            onDismissRequest = {
-                viewModel.setAiSubtitleAlpha(alphaValue)
-                showAiSubtitleAlpha = false
-            },
-            title = { Text(stringResource(R.string.profile_ai_subtitle_alpha)) },
+            onDismissRequest = { showAiSubtitleSettings = false },
+            title = { Text(stringResource(R.string.profile_ai_subtitle_settings)) },
             text = {
                 Column {
                     Text(
-                        text = stringResource(R.string.profile_ai_subtitle_alpha_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        text = stringResource(R.string.profile_ai_subtitle_alpha),
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium
                     )
-                    Spacer(modifier = Modifier.height(12.dp))
                     Slider(
                         value = alphaValue,
                         onValueChange = { alphaValue = it },
                         valueRange = 0.3f..1f
                     )
                     Text(
-                        text = "${(alphaValue * 100).toInt()}%",
-                        style = MaterialTheme.typography.bodySmall
+                        text = "${(alphaValue * 100).roundToInt()}%",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    Spacer(modifier = Modifier.height(14.dp))
+                    Text(
+                        text = stringResource(R.string.profile_ai_subtitle_size),
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Slider(
+                        value = scaleValue,
+                        onValueChange = { scaleValue = it },
+                        valueRange = 0.7f..1.6f
+                    )
+                    Text(
+                        text = "${(subtitleStyle.fontSizeSp * scaleValue).roundToInt()} sp",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = stringResource(R.string.profile_ai_subtitle_position_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             },
@@ -783,14 +820,15 @@ fun PlayerScreen(
                     tone = PillTone.BRAND,
                     onClick = {
                         viewModel.setAiSubtitleAlpha(alphaValue)
-                        showAiSubtitleAlpha = false
+                        viewModel.setAiSubtitleFontScale(scaleValue)
+                        showAiSubtitleSettings = false
                     }
                 )
             },
             dismissButton = {
                 PillDialogButton(
                     text = stringResource(R.string.action_cancel),
-                    onClick = { showAiSubtitleAlpha = false }
+                    onClick = { showAiSubtitleSettings = false }
                 )
             }
         )
@@ -802,14 +840,38 @@ fun PlayerScreen(
 private fun AiSubtitleOverlay(
     line: AiSubtitleLine,
     style: SubtitleStyle,
-    onAlphaClick: () -> Unit,
+    position: Float,
+    onPositionChange: (Float) -> Unit,
+    onPositionCommit: () -> Unit,
+    onSettingsClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val configuration = LocalConfiguration.current
+    val density = LocalDensity.current
+    val screenHeightPx = with(density) { configuration.screenHeightDp.dp.toPx() }
+    val currentPosition by rememberUpdatedState(position)
+    val currentOnPositionChange by rememberUpdatedState(onPositionChange)
+    val currentOnPositionCommit by rememberUpdatedState(onPositionCommit)
+    val offsetY = ((position - 0.9f) * configuration.screenHeightDp * 0.9f).dp
+    val fontSize = (style.fontSizeSp * style.aiSubtitleFontScale).coerceIn(10f, 40f)
+
     Surface(
         modifier = modifier
+            .offset(y = offsetY)
             .widthIn(max = 720.dp)
             .alpha(style.aiSubtitleAlpha.coerceIn(0.3f, 1f))
-            .clickable(onClick = onAlphaClick),
+            .pointerInput(Unit) {
+                detectDragGestures(
+                    onDragEnd = { currentOnPositionCommit() },
+                    onDrag = { change, dragAmount ->
+                        change.consume()
+                        val next = (currentPosition + dragAmount.y / screenHeightPx)
+                            .coerceIn(0.2f, 0.95f)
+                        currentOnPositionChange(next)
+                    }
+                )
+            }
+            .clickable(onClick = onSettingsClick),
         color = Color.Black.copy(alpha = style.backgroundColorAlpha.coerceIn(0f, 0.8f)),
         shape = RoundedCornerShape(10.dp)
     ) {
@@ -820,8 +882,8 @@ private fun AiSubtitleOverlay(
             Text(
                 text = line.original,
                 color = Color.White,
-                fontSize = style.fontSizeSp.sp,
-                lineHeight = (style.fontSizeSp + 4).sp,
+                fontSize = fontSize.sp,
+                lineHeight = (fontSize + 4).sp,
                 fontWeight = FontWeight.Medium,
                 textAlign = TextAlign.Center,
                 maxLines = 3,
@@ -834,8 +896,8 @@ private fun AiSubtitleOverlay(
                 Text(
                     text = translation.text,
                     color = Color.White.copy(alpha = 0.88f),
-                    fontSize = (style.fontSizeSp - 1).coerceAtLeast(12).sp,
-                    lineHeight = (style.fontSizeSp + 3).sp,
+                    fontSize = (fontSize - 1).coerceAtLeast(10f).sp,
+                    lineHeight = (fontSize + 3).sp,
                     fontWeight = FontWeight.Normal,
                     textAlign = TextAlign.Center,
                     maxLines = 2,

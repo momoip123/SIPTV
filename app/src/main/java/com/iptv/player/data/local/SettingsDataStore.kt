@@ -63,6 +63,8 @@ class SettingsDataStore(private val context: Context) {
         val subtitleBackgroundAlpha = floatPreferencesKey("subtitle_bg_alpha")
         val subtitlePosition = floatPreferencesKey("subtitle_position")
         val aiSubtitleAlpha = floatPreferencesKey("ai_subtitle_alpha")
+        val aiSubtitleFontScale = floatPreferencesKey("ai_subtitle_font_scale")
+        val aiSubtitleVerticalPosition = floatPreferencesKey("ai_subtitle_vertical_position")
 
         val selectedSourceId = longPreferencesKey("selected_source_id")
 
@@ -138,7 +140,10 @@ class SettingsDataStore(private val context: Context) {
             outlineEnabled = prefs[Keys.subtitleOutline] ?: true,
             backgroundColorAlpha = prefs[Keys.subtitleBackgroundAlpha] ?: 0.35f,
             verticalPosition = prefs[Keys.subtitlePosition] ?: 0.9f,
-            aiSubtitleAlpha = prefs[Keys.aiSubtitleAlpha] ?: 1f
+            aiSubtitleAlpha = prefs[Keys.aiSubtitleAlpha] ?: 1f,
+            aiSubtitleFontScale = (prefs[Keys.aiSubtitleFontScale] ?: 1f).coerceIn(0.7f, 1.6f),
+            aiSubtitleVerticalPosition =
+                (prefs[Keys.aiSubtitleVerticalPosition] ?: 0.9f).coerceIn(0.2f, 1f)
         )
     }
 
@@ -236,6 +241,12 @@ class SettingsDataStore(private val context: Context) {
 
     suspend fun setAiSubtitleAlpha(alpha: Float) =
         edit { it[Keys.aiSubtitleAlpha] = alpha.coerceIn(0.3f, 1f) }
+
+    suspend fun setAiSubtitleFontScale(scale: Float) =
+        edit { it[Keys.aiSubtitleFontScale] = scale.coerceIn(0.7f, 1.6f) }
+
+    suspend fun setAiSubtitleVerticalPosition(position: Float) =
+        edit { it[Keys.aiSubtitleVerticalPosition] = position.coerceIn(0.2f, 1f) }
 
     suspend fun setSelectedSourceId(id: Long?) = edit {
         if (id == null) it.remove(Keys.selectedSourceId) else it[Keys.selectedSourceId] = id

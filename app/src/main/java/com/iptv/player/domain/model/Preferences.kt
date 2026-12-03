@@ -24,7 +24,11 @@ data class SubtitleStyle(
     val backgroundColorAlpha: Float = 0.35f,
     val verticalPosition: Float = 0.9f,
     /** AI 字幕覆盖层整体透明度，1f 为完全不透明 */
-    val aiSubtitleAlpha: Float = 1f
+    val aiSubtitleAlpha: Float = 1f,
+    /** AI 字幕字号相对倍数，1f 为默认 */
+    val aiSubtitleFontScale: Float = 1f,
+    /** AI 字幕在屏幕上的纵向位置，0f 顶部、1f 底部 */
+    val aiSubtitleVerticalPosition: Float = 0.9f
 )
 
 /** 本地离线 AI 字幕配置：识别源语言 + 翻译显示语言，不再保留云端接口。 */

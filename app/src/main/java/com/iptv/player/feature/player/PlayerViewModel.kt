@@ -1203,6 +1203,12 @@ class PlayerViewModel(
     fun setAiSubtitleAlpha(alpha: Float) =
         viewModelScope.launch { settingsDataStore.setAiSubtitleAlpha(alpha) }
 
+    fun setAiSubtitleFontScale(scale: Float) =
+        viewModelScope.launch { settingsDataStore.setAiSubtitleFontScale(scale) }
+
+    fun setAiSubtitleVerticalPosition(position: Float) =
+        viewModelScope.launch { settingsDataStore.setAiSubtitleVerticalPosition(position) }
+
     /** 导入外部字幕（SRT / WebVTT），复制到应用私有目录并重新装载媒体项 */
     fun importExternalSubtitle(uri: Uri) {
         val channel = currentChannel ?: return

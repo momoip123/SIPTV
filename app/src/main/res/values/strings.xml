@@ -256,7 +256,10 @@
     <string name="profile_ai_subtitle_downloading">下载中</string>
     <string name="profile_ai_subtitle_local_translation_pair">翻译模型 %1$s → %2$s（约 30 MB）</string>
     <string name="profile_ai_subtitle_language_auto">自动识别</string>
+    <string name="profile_ai_subtitle_settings">字幕设置</string>
     <string name="profile_ai_subtitle_alpha">字幕透明度</string>
+    <string name="profile_ai_subtitle_size">字幕大小</string>
+    <string name="profile_ai_subtitle_position_hint">按住字幕上下拖动即可调整显示位置，松手后自动保存。</string>
     <string name="profile_ai_subtitle_alpha_hint">仅调整 AI 字幕，不影响原生字幕样式</string>
     <string name="profile_ai_subtitle_language_zh">中文</string>
     <string name="profile_ai_subtitle_language_en">英文</string>
