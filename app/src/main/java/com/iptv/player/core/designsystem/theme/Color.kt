@@ -19,8 +19,8 @@ val BrandBlue90 = BrandBlue
 val BrandBlueLight = BrandBlueStart
 
 // ===== 背景与表面：偏中性的冷灰，避免整页蓝色 =====
-/** 页面背景：浅灰底 #E4E6EA */
-val AppBackground = Color(0xFFE4E6EA)
+/** 页面背景：统一的中性浅灰 #F2F3F5 */
+val AppBackground = Color(0xFFF2F3F5)
 
 /** 兼容旧调用的背景色，统一改为同色，杜绝残留渐变 */
 val BgGradientStart = AppBackground

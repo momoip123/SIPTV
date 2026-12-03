@@ -52,6 +52,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -72,16 +73,19 @@ val BrandGradient: Brush
         end = androidx.compose.ui.geometry.Offset(500f, 500f)
     )
 
-/** 页面底色：极浅的蓝紫洗色，给毛玻璃卡片提供可透出的层次。 */
+/** 页面底色：浅色模式为纯净浅灰，深色模式保留极浅的蓝紫洗色。 */
 @Composable
 fun Modifier.iptvPageGradient(): Modifier {
     val scheme = MaterialTheme.colorScheme
     val dark = scheme.background.luminance() < 0.5f
-    val top = if (dark) lerp(scheme.background, scheme.primary, 0.10f) else Color(0xFFECEEF1)
-    val middle = if (dark) scheme.background else scheme.background
-    val bottom = if (dark) lerp(scheme.background, scheme.secondary, 0.07f) else Color(0xFFDADDE2)
-    val primaryGlow = if (dark) 0.11f else 0.035f
-    val tertiaryGlow = if (dark) 0.07f else 0.025f
+    if (!dark) {
+        return this.drawBehind { drawRect(scheme.background) }
+    }
+    val top = lerp(scheme.background, scheme.primary, 0.10f)
+    val middle = scheme.background
+    val bottom = lerp(scheme.background, scheme.secondary, 0.07f)
+    val primaryGlow = 0.11f
+    val tertiaryGlow = 0.07f
     return this.drawBehind {
         drawRect(Brush.verticalGradient(listOf(top, middle, bottom)))
         drawCircle(
@@ -105,19 +109,22 @@ fun Modifier.iptvPageGradient(): Modifier {
     }
 }
 
-/** 页面背景：洗色渐变 + 两团柔和光斑，毛玻璃卡片压在上面时会有真实透光感。 */
+/** 页面背景：浅色模式为纯净浅灰，深色模式保留洗色渐变与柔和光斑。 */
 @Composable
 fun IptvPageBackground(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val dark = scheme.background.luminance() < 0.5f
-    val top = if (dark) lerp(scheme.background, scheme.primary, 0.12f) else Color(0xFFECEEF1)
-    val bottom = if (dark) lerp(scheme.background, scheme.secondary, 0.08f) else Color(0xFFDADDE2)
+    val top = lerp(scheme.background, scheme.primary, 0.12f)
+    val bottom = lerp(scheme.background, scheme.secondary, 0.08f)
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(top, scheme.background, bottom)))
+            .background(
+                if (dark) Brush.verticalGradient(listOf(top, scheme.background, bottom))
+                else SolidColor(scheme.background)
+            )
     ) {
-        Box(
+        if (dark) Box(
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .offset(x = 120.dp, y = (-90).dp)
@@ -125,14 +132,14 @@ fun IptvPageBackground(modifier: Modifier = Modifier, content: @Composable () ->
                 .background(
                     Brush.radialGradient(
                         listOf(
-                            scheme.primary.copy(alpha = if (dark) 0.13f else 0.04f),
+                            scheme.primary.copy(alpha = 0.13f),
                             Color.Transparent
                         )
                     ),
                     CircleShape
                 )
         )
-        Box(
+        if (dark) Box(
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .offset(x = (-100).dp, y = 110.dp)
@@ -140,7 +147,7 @@ fun IptvPageBackground(modifier: Modifier = Modifier, content: @Composable () ->
                 .background(
                     Brush.radialGradient(
                         listOf(
-                            scheme.tertiary.copy(alpha = if (dark) 0.09f else 0.03f),
+                            scheme.tertiary.copy(alpha = 0.09f),
                             Color.Transparent
                         )
                     ),
