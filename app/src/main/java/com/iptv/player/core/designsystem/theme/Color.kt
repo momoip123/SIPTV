@@ -19,33 +19,38 @@ val BrandBlue90 = BrandBlue
 val BrandBlueLight = BrandBlueStart
 
 // ===== 背景与表面：偏中性的冷灰，避免整页蓝色 =====
-/** 页面背景 #F5F6FA */
-val AppBackground = Color(0xFFF5F6FA)
+/** 页面背景：浅黑玻璃底 #13151A */
+val AppBackground = Color(0xFF13151A)
 
 /** 兼容旧调用的背景色，统一改为同色，杜绝残留渐变 */
 val BgGradientStart = AppBackground
 val BgGradientMid = AppBackground
 val BgGradientEnd = AppBackground
 
-/** 卡片纯白 */
+/** 纯白仅用于品牌按钮文字与需要高对比的图标；卡片不再使用实心白 */
 val SurfaceWhite = Color(0xFFFFFFFF)
 
-/** 卡片 / 输入框浅灰 */
-val SurfaceMist = Color(0xFFF7F8FC)
+/** 玻璃卡片底色（深色底上的半透明覆盖） */
+val GlassSurface = Color(0x14FFFFFF)
+val GlassBorder = Color(0x38FFFFFF)
+val GlassSurfaceSolid = Color(0xFF1A1D24)
+
+/** 卡片 / 输入框的次级玻璃底 */
+val SurfaceMist = Color(0xFF20242C)
 
 /** 次级填充 */
 val SurfaceBlueWhite = Color(0xFFF3F5FA)
 val SurfaceBlueWhiteAlt = Color(0xFFF7F8FB)
 
 // ===== 文字 =====
-/** 主文字 #151A24 */
-val TextPrimary = Color(0xFF151A24)
-/** 辅助文字 #5B6475 */
-val TextSecondary = Color(0xFF5B6475)
-/** 三级文字 #8E97A8 */
-val TextTertiary = Color(0xFF8E97A8)
-/** 分割线 #E7EAF1 */
-val DividerLight = Color(0xFFE7EAF1)
+/** 主文字：浅黑底上的高对比文字 */
+val TextPrimary = Color(0xFFF1F3F8)
+/** 辅助文字 */
+val TextSecondary = Color(0xFFA0A8B8)
+/** 三级文字 */
+val TextTertiary = Color(0xFF737D8E)
+/** 分割线：深色底上的细线 */
+val DividerLight = Color(0xFF2B303A)
 
 // ===== 语义色 =====
 val SuccessGreen = Color(0xFF16A36A)
@@ -61,12 +66,12 @@ val LiveGreen = Color(0xFF21B573)
 val FloatingShadowColor = Color(0x24151A24)
 
 // ===== 深色模式 =====
-val DarkSurface = Color(0xFF0B0E14)
-val DarkSurfaceElevated = Color(0xFF121722)
-val DarkSurfaceAlt = Color(0xFF1A2130)
+val DarkSurface = Color(0xFF101216)
+val DarkSurfaceElevated = Color(0xFF171A21)
+val DarkSurfaceAlt = Color(0xFF20242D)
 val DarkTextPrimary = Color(0xFFF3F5F9)
 val DarkTextSecondary = Color(0xFFA5ADBC)
-val DarkDivider = Color(0xFF252D3C)
+val DarkDivider = Color(0xFF2B303A)
 
 // ===== 播放页：真正的中性深色，不用深蓝渐变 =====
 val PlayerBg = Color(0xFF07090E)

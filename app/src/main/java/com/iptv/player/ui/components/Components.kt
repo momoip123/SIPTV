@@ -147,14 +147,15 @@ fun IptvPageBackground(modifier: Modifier = Modifier, content: @Composable () ->
 @Composable
 fun glassSurfaceColor(): Color {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    return MaterialTheme.colorScheme.surface.copy(alpha = if (dark) 0.56f else 0.76f)
+    return if (dark) Color.White.copy(alpha = 0.065f)
+    else MaterialTheme.colorScheme.surface.copy(alpha = 0.76f)
 }
 
 /** 玻璃高光边：浅色模式接近白边，深色模式只用极细白线勾边。 */
 @Composable
 fun glassBorderColor(): Color {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    return Color.White.copy(alpha = if (dark) 0.14f else 0.72f)
+    return Color.White.copy(alpha = if (dark) 0.22f else 0.72f)
 }
 
 /** 轻量图标底 / 小控件底：surfaceVariant + 细边，替代毛玻璃。 */
@@ -278,7 +279,7 @@ fun IptvIconButton(
 @Composable
 fun elevatedCardColor(): Color {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    return if (dark) MaterialTheme.colorScheme.surface else Color.White
+    return if (dark) glassSurfaceColor() else Color.White
 }
 
 /** 统一卡片：白卡 / 深色 surface，大圆角，淡蓝紫投影。 */
@@ -293,15 +294,9 @@ fun IptvCard(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .cardShadow(shape)
             .clip(shape)
             .background(container ?: elevatedCardColor())
-            .border(
-                1.dp,
-                if (MaterialTheme.colorScheme.background.luminance() < 0.5f) glassBorderColor()
-                else Color.Transparent,
-                shape
-            )
+            .border(1.dp, glassBorderColor(), shape)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
     ) {
         content()

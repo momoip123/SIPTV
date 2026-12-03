@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -39,24 +40,25 @@ object IptvSpacing {
     val titleGap: Dp = 14.dp
 }
 
+/** 浅黑玻璃主题：整体背景近黑，卡片以半透明玻璃叠在渐变上。 */
 private val LightColors = lightColorScheme(
     primary = BrandBlue,
     onPrimary = SurfaceWhite,
-    primaryContainer = BrandBlueSoft,
-    onPrimaryContainer = BrandBlue,
+    primaryContainer = Color(0xFF232A44),
+    onPrimaryContainer = Color(0xFFC9D1FF),
     secondary = BrandBlueStart,
     onSecondary = SurfaceWhite,
-    secondaryContainer = BrandBlueSoft,
-    onSecondaryContainer = BrandBlue,
+    secondaryContainer = Color(0xFF20263A),
+    onSecondaryContainer = DarkTextPrimary,
     tertiary = BrandBlueDeep,
     background = AppBackground,
     onBackground = TextPrimary,
-    surface = SurfaceWhite,
+    surface = GlassSurfaceSolid,
     onSurface = TextPrimary,
     surfaceVariant = SurfaceMist,
     onSurfaceVariant = TextSecondary,
-    surfaceContainer = SurfaceWhite,
-    surfaceContainerHigh = SurfaceBlueWhiteAlt,
+    surfaceContainer = GlassSurfaceSolid,
+    surfaceContainerHigh = SurfaceMist,
     outline = DividerLight,
     outlineVariant = DividerLight,
     error = ErrorRed,
@@ -101,14 +103,16 @@ fun IptvTheme(
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
     }
     val view = LocalView.current
+    val colors = if (darkTheme) DarkColors else LightColors
+    val lightSystemBars = colors.background.luminance() >= 0.5f
     SideEffect {
         val activity = view.context.findActivity() ?: return@SideEffect
         val controller = WindowCompat.getInsetsController(activity.window, view)
-        controller.isAppearanceLightStatusBars = !darkTheme
-        controller.isAppearanceLightNavigationBars = !darkTheme
+        controller.isAppearanceLightStatusBars = lightSystemBars
+        controller.isAppearanceLightNavigationBars = lightSystemBars
     }
     MaterialTheme(
-        colorScheme = if (darkTheme) DarkColors else LightColors,
+        colorScheme = colors,
         typography = IptvTypography,
         shapes = IptvShapes,
         content = content

@@ -114,7 +114,7 @@ fun PlayerInfoSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = SurfaceWhite,
+        containerColor = MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(topStart = IptvRadius.xl, topEnd = IptvRadius.xl),
         dragHandle = {
             Box(
@@ -122,7 +122,7 @@ fun PlayerInfoSheet(
                     .padding(top = IptvSpacing.md, bottom = IptvSpacing.xs)
                     .size(width = 40.dp, height = 4.dp)
                     .clip(RoundedCornerShape(IptvRadius.pill))
-                    .background(Color(0xFFE4E7EC))
+                    .background(Color.White.copy(alpha = 0.22f))
             )
         }
     ) {
@@ -717,7 +717,7 @@ fun PlayerEpgSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = SurfaceWhite,
+        containerColor = MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(topStart = IptvRadius.xl, topEnd = IptvRadius.xl),
         dragHandle = {
             Box(
@@ -725,7 +725,7 @@ fun PlayerEpgSheet(
                     .padding(top = IptvSpacing.md, bottom = IptvSpacing.xs)
                     .size(width = 40.dp, height = 4.dp)
                     .clip(RoundedCornerShape(IptvRadius.pill))
-                    .background(Color(0xFFE4E7EC))
+                    .background(Color.White.copy(alpha = 0.22f))
             )
         }
     ) {
@@ -820,7 +820,7 @@ fun ChannelListSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = SurfaceWhite,
+        containerColor = MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(topStart = IptvRadius.xl, topEnd = IptvRadius.xl),
         dragHandle = {
             Box(
@@ -828,7 +828,7 @@ fun ChannelListSheet(
                     .padding(top = IptvSpacing.md, bottom = IptvSpacing.xs)
                     .size(width = 40.dp, height = 4.dp)
                     .clip(RoundedCornerShape(IptvRadius.pill))
-                    .background(Color(0xFFE4E7EC))
+                    .background(Color.White.copy(alpha = 0.22f))
             )
         }
     ) {

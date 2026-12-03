@@ -375,8 +375,8 @@
     <string name="player_rotation">旋转屏幕</string>
 
     <!-- ===== 主题 / 说明 ===== -->
-    <string name="theme_light">浅色</string>
-    <string name="theme_dark">深色</string>
+    <string name="theme_light">浅黑</string>
+    <string name="theme_dark">深黑</string>
     <string name="theme_system">跟随系统</string>
 
     <!-- ===== 错误与提示 ===== -->

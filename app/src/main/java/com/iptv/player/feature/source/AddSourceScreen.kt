@@ -395,7 +395,6 @@ private fun ImportTabRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .cardShadow(shape)
             .clip(shape)
             .background(elevatedCardColor())
             .border(1.dp, glassBorderColor().copy(alpha = 0.35f), shape)
