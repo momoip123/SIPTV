@@ -92,6 +92,7 @@ import com.iptv.player.core.util.LocaleStore
 import com.iptv.player.core.util.findActivity
 import com.iptv.player.di.AppViewModels
 import com.iptv.player.domain.model.ThemeModeOption
+import com.iptv.player.domain.model.AiSubtitleEngine
 import com.iptv.player.ui.components.AutoFitText
 import com.iptv.player.ui.components.IptvCard
 import com.iptv.player.ui.components.IptvTopBar
@@ -152,9 +153,17 @@ fun ProfileScreen(
         else -> stringResource(R.string.profile_ai_subtitle_language_en)
     }
     val aiSubtitleValue = when {
-        downloading -> subtitleDownload.summary?.label
-            ?: stringResource(R.string.profile_ai_subtitle_downloading)
+        aiSubtitle.engine == AiSubtitleEngine.LOCAL && downloading ->
+            subtitleDownload.summary?.label
+                ?: stringResource(R.string.profile_ai_subtitle_downloading)
         !aiSubtitle.enabled -> stringResource(R.string.profile_ai_subtitle_off)
+        aiSubtitle.engine == AiSubtitleEngine.CLOUD && !aiSubtitle.bilingual ->
+            stringResource(R.string.profile_ai_subtitle_on_api_single)
+        aiSubtitle.engine == AiSubtitleEngine.CLOUD -> stringResource(
+            R.string.profile_ai_subtitle_on_api_pair,
+            sourceLabel,
+            targetLabel
+        )
         !aiSubtitle.bilingual -> stringResource(R.string.profile_ai_subtitle_on_single)
         else -> stringResource(
             R.string.profile_ai_subtitle_on_pair,

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -27,6 +28,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -43,16 +45,24 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.iptv.player.R
 import com.iptv.player.domain.model.AiSubtitleConfig
+import com.iptv.player.domain.model.AiSubtitleEngine
+import com.iptv.player.feature.player.AiSubtitleClient
 import com.iptv.player.feature.player.LocalSubtitleModels
 import com.iptv.player.ui.components.PillDialogButton
 import com.iptv.player.ui.components.PillTone
 import com.iptv.player.ui.components.glassBorderColor
 import com.iptv.player.ui.components.glassSurfaceColor
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import java.util.concurrent.TimeUnit
 
 private data class LocalSubtitleTestResult(val ok: Boolean, val message: String)
 
@@ -81,6 +91,13 @@ internal fun AiSubtitleSettingsDialog(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var enabled by remember(initial) { mutableStateOf(initial.enabled) }
+    var engine by remember(initial) { mutableStateOf(initial.engine) }
+    var baseUrl by remember(initial) { mutableStateOf(initial.baseUrl) }
+    var apiKey by remember(initial) { mutableStateOf(initial.apiKey) }
+    var asrModel by remember(initial) { mutableStateOf(initial.asrModel) }
+    var translationModel by remember(initial) {
+        mutableStateOf(initial.translationModel)
+    }
     var sourceLanguage by remember(initial) {
         mutableStateOf(initial.sourceLanguage.ifEmpty { "auto" })
     }
@@ -103,9 +120,15 @@ internal fun AiSubtitleSettingsDialog(
     val downloadState by LocalSubtitleModels.downloadState.collectAsStateWithLifecycle()
     val asrTask = downloadState.asr
     val translationTask = downloadState.translation
-    val downloading = asrTask.active || translationTask.active
+    val downloading = engine == AiSubtitleEngine.LOCAL &&
+        (asrTask.active || translationTask.active)
     val needsTranslation = bilingual &&
         (sourceLanguage == "auto" || sourceLanguage != targetLanguage)
+    val invalidUrl = baseUrl.isNotBlank() && !isSubtitleHttpUrl(baseUrl)
+    val canSave = !testing && when (engine) {
+        AiSubtitleEngine.LOCAL -> true
+        AiSubtitleEngine.CLOUD -> baseUrl.trim().isNotEmpty() && !invalidUrl
+    }
 
     LaunchedEffect(Unit) {
         asrReady = LocalSubtitleModels.isAsrReady(context)
@@ -129,6 +152,9 @@ internal fun AiSubtitleSettingsDialog(
                 context, sourceLanguage, targetLanguage
             )
         }
+    }
+    LaunchedEffect(engine, baseUrl, asrModel, translationModel) {
+        testResult = null
     }
     LaunchedEffect(sourceLanguage, targetLanguage, bilingual) {
         translationReady = LocalSubtitleModels.isTranslationReady(
@@ -161,15 +187,44 @@ internal fun AiSubtitleSettingsDialog(
 
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
+                    text = stringResource(R.string.profile_ai_subtitle_engine),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PillDialogButton(
+                        text = stringResource(R.string.profile_ai_subtitle_engine_local),
+                        tone = if (engine == AiSubtitleEngine.LOCAL) PillTone.BRAND
+                        else PillTone.NEUTRAL,
+                        modifier = Modifier.weight(1f),
+                        onClick = { engine = AiSubtitleEngine.LOCAL }
+                    )
+                    PillDialogButton(
+                        text = stringResource(R.string.profile_ai_subtitle_engine_cloud),
+                        tone = if (engine == AiSubtitleEngine.CLOUD) PillTone.BRAND
+                        else PillTone.NEUTRAL,
+                        modifier = Modifier.weight(1f),
+                        onClick = { engine = AiSubtitleEngine.CLOUD }
+                    )
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = stringResource(
+                        if (engine == AiSubtitleEngine.LOCAL) {
+                            R.string.profile_ai_subtitle_local_hint
+                        } else {
+                            R.string.profile_ai_subtitle_api_hint
+                        }
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+                Text(
                     text = stringResource(R.string.profile_ai_subtitle_language_settings),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = stringResource(R.string.profile_ai_subtitle_local_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
                 Spacer(modifier = Modifier.height(14.dp))
@@ -221,6 +276,75 @@ internal fun AiSubtitleSettingsDialog(
                     Switch(checked = bilingual, onCheckedChange = { bilingual = it })
                 }
 
+                if (engine == AiSubtitleEngine.CLOUD) {
+                    Spacer(modifier = Modifier.height(16.dp))
+                    OutlinedTextField(
+                        value = baseUrl,
+                        onValueChange = { baseUrl = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text(stringResource(R.string.profile_ai_subtitle_base_url)) },
+                        placeholder = { Text("https://api.openai.com/v1") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                        isError = invalidUrl,
+                        shape = RoundedCornerShape(14.dp)
+                    )
+                    if (invalidUrl) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = stringResource(R.string.profile_ai_subtitle_api_invalid_url),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+                    OutlinedTextField(
+                        value = apiKey,
+                        onValueChange = { apiKey = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text(stringResource(R.string.profile_ai_subtitle_api_key)) },
+                        placeholder = { Text("sk-…") },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        shape = RoundedCornerShape(14.dp)
+                    )
+
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = asrModel,
+                            onValueChange = { asrModel = it },
+                            modifier = Modifier.weight(1f),
+                            label = {
+                                Text(stringResource(R.string.profile_ai_subtitle_asr_model))
+                            },
+                            singleLine = true,
+                            shape = RoundedCornerShape(14.dp)
+                        )
+                        OutlinedTextField(
+                            value = translationModel,
+                            onValueChange = { translationModel = it },
+                            modifier = Modifier.weight(1f),
+                            label = {
+                                Text(
+                                    stringResource(
+                                        R.string.profile_ai_subtitle_translation_model
+                                    )
+                                )
+                            },
+                            singleLine = true,
+                            shape = RoundedCornerShape(14.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = stringResource(R.string.profile_ai_subtitle_api_model_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
                 Spacer(modifier = Modifier.height(16.dp))
                 LocalModelRow(
                     title = stringResource(R.string.profile_ai_subtitle_local_asr),
@@ -271,49 +395,98 @@ internal fun AiSubtitleSettingsDialog(
                     )
                 }
 
+                }
+
                 Spacer(modifier = Modifier.height(14.dp))
                 PillDialogButton(
                     text = stringResource(
-                        if (testing) R.string.profile_ai_subtitle_local_testing
-                        else R.string.profile_ai_subtitle_local_test
+                        when {
+                            testing && engine == AiSubtitleEngine.LOCAL ->
+                                R.string.profile_ai_subtitle_local_testing
+                            testing -> R.string.profile_ai_subtitle_api_testing
+                            engine == AiSubtitleEngine.LOCAL ->
+                                R.string.profile_ai_subtitle_local_test
+                            else -> R.string.profile_ai_subtitle_api_test
+                        }
                     ),
-                    enabled = !testing && !downloading,
+                    enabled = canSave,
                     modifier = Modifier.fillMaxWidth(),
                     onClick = {
                         testing = true
                         testResult = null
                         scope.launch {
-                            val asrResult = LocalSubtitleModels.testRecognition(context)
-                            if (asrResult.isFailure) {
-                                testResult = LocalSubtitleTestResult(
-                                    false,
-                                    asrResult.exceptionOrNull()?.message ?: "识别模型加载失败"
-                                )
-                                testing = false
-                                return@launch
-                            }
-                            if (needsTranslation) {
-                                val translateResult = LocalSubtitleModels.testTranslation(
-                                    context, sourceLanguage, targetLanguage
-                                )
-                                testResult = translateResult.fold(
-                                    onSuccess = {
-                                        LocalSubtitleTestResult(
-                                            true,
-                                            "${asrResult.getOrThrow()}；翻译「$it」"
-                                        )
-                                    },
-                                    onFailure = {
+                            try {
+                                testResult = if (engine == AiSubtitleEngine.LOCAL) {
+                                    val asrResult = LocalSubtitleModels.testRecognition(context)
+                                    if (asrResult.isFailure) {
                                         LocalSubtitleTestResult(
                                             false,
-                                            it.message ?: it.javaClass.simpleName
+                                            asrResult.exceptionOrNull()?.message
+                                                ?: "识别模型加载失败"
+                                        )
+                                    } else if (needsTranslation) {
+                                        LocalSubtitleModels.testTranslation(
+                                            context, sourceLanguage, targetLanguage
+                                        ).fold(
+                                            onSuccess = {
+                                                LocalSubtitleTestResult(
+                                                    true,
+                                                    "${asrResult.getOrThrow()}；翻译「$it」"
+                                                )
+                                            },
+                                            onFailure = {
+                                                LocalSubtitleTestResult(
+                                                    false,
+                                                    it.message ?: it.javaClass.simpleName
+                                                )
+                                            }
+                                        )
+                                    } else {
+                                        LocalSubtitleTestResult(
+                                            true,
+                                            asrResult.getOrThrow()
                                         )
                                     }
-                                )
-                            } else {
-                                testResult = LocalSubtitleTestResult(true, asrResult.getOrThrow())
+                                } else {
+                                    withContext(Dispatchers.IO) {
+                                        val config = buildConfig(
+                                            enabled, engine, baseUrl, apiKey, asrModel,
+                                            translationModel, sourceLanguage, targetLanguage,
+                                            bilingual, initial.asrPath,
+                                            initial.translationPath
+                                        )
+                                        val client = AiSubtitleClient(
+                                            OkHttpClient.Builder()
+                                                .connectTimeout(10, TimeUnit.SECONDS)
+                                                .readTimeout(45, TimeUnit.SECONDS)
+                                                .build()
+                                        )
+                                        val asr = client.testRecognition(config)
+                                        if (!asr.ok) {
+                                            LocalSubtitleTestResult(false, asr.message)
+                                        } else if (needsTranslation) {
+                                            val translation = client.testTranslation(
+                                                config, targetLanguage
+                                            )
+                                            if (translation.ok) {
+                                                LocalSubtitleTestResult(
+                                                    true,
+                                                    "${asr.message}；翻译「${translation.message}」"
+                                                )
+                                            } else {
+                                                LocalSubtitleTestResult(
+                                                    false,
+                                                    "识别已连通，翻译失败：${translation.message}"
+                                                )
+                                            }
+                                        } else {
+                                            LocalSubtitleTestResult(true, asr.message)
+                                        }
+                                    }
+                                }
+                            } finally {
+                                testing = false
                             }
-                            testing = false
                         }
                     }
                 )
@@ -322,12 +495,20 @@ internal fun AiSubtitleSettingsDialog(
                     Text(
                         text = if (result.ok) {
                             stringResource(
-                                R.string.profile_ai_subtitle_local_test_ok,
+                                if (engine == AiSubtitleEngine.LOCAL) {
+                                    R.string.profile_ai_subtitle_local_test_ok
+                                } else {
+                                    R.string.profile_ai_subtitle_api_test_ok
+                                },
                                 result.message
                             )
                         } else {
                             stringResource(
-                                R.string.profile_ai_subtitle_local_test_failed,
+                                if (engine == AiSubtitleEngine.LOCAL) {
+                                    R.string.profile_ai_subtitle_local_test_failed
+                                } else {
+                                    R.string.profile_ai_subtitle_api_test_failed
+                                },
                                 result.message
                             )
                         },
@@ -339,7 +520,13 @@ internal fun AiSubtitleSettingsDialog(
 
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = stringResource(R.string.profile_ai_subtitle_local_play_hint),
+                    text = stringResource(
+                        if (engine == AiSubtitleEngine.LOCAL) {
+                            R.string.profile_ai_subtitle_local_play_hint
+                        } else {
+                            R.string.profile_ai_subtitle_api_play_hint
+                        }
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -349,14 +536,21 @@ internal fun AiSubtitleSettingsDialog(
             PillDialogButton(
                 text = stringResource(R.string.action_save),
                 tone = PillTone.BRAND,
-                enabled = !testing && !downloading,
+                enabled = canSave,
                 onClick = {
                     onSave(
-                        AiSubtitleConfig(
+                        buildConfig(
                             enabled = enabled,
+                            engine = engine,
+                            baseUrl = baseUrl,
+                            apiKey = apiKey,
+                            asrModel = asrModel,
+                            translationModel = translationModel,
                             sourceLanguage = sourceLanguage,
                             targetLanguage = targetLanguage,
-                            bilingual = bilingual
+                            bilingual = bilingual,
+                            asrPath = initial.asrPath,
+                            translationPath = initial.translationPath
                         )
                     )
                 }
@@ -369,6 +563,38 @@ internal fun AiSubtitleSettingsDialog(
             )
         }
     )
+}
+
+private fun buildConfig(
+    enabled: Boolean,
+    engine: AiSubtitleEngine,
+    baseUrl: String,
+    apiKey: String,
+    asrModel: String,
+    translationModel: String,
+    sourceLanguage: String,
+    targetLanguage: String,
+    bilingual: Boolean,
+    asrPath: String,
+    translationPath: String
+): AiSubtitleConfig = AiSubtitleConfig(
+    enabled = enabled,
+    engine = engine,
+    baseUrl = baseUrl.trim(),
+    apiKey = apiKey.trim(),
+    asrModel = asrModel.trim(),
+    translationModel = translationModel.trim(),
+    sourceLanguage = sourceLanguage,
+    targetLanguage = targetLanguage,
+    bilingual = bilingual,
+    asrPath = asrPath,
+    translationPath = translationPath
+)
+
+private fun isSubtitleHttpUrl(value: String): Boolean {
+    val trimmed = value.trim()
+    return trimmed.startsWith("http://", ignoreCase = true) ||
+        trimmed.startsWith("https://", ignoreCase = true)
 }
 
 @Composable

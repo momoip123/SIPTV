@@ -13,6 +13,7 @@ import org.json.JSONArray
 import androidx.datastore.preferences.preferencesDataStore
 import com.iptv.player.domain.model.AppPreferences
 import com.iptv.player.domain.model.AiSubtitleConfig
+import com.iptv.player.domain.model.AiSubtitleEngine
 import com.iptv.player.domain.model.AspectRatioMode
 import com.iptv.player.domain.model.ChannelSort
 import com.iptv.player.domain.model.DecoderMode
@@ -90,9 +91,16 @@ class SettingsDataStore(private val context: Context) {
         val weatherApiUrls = stringPreferencesKey("weather_api_urls")
 
         val aiSubtitleEnabled = booleanPreferencesKey("ai_subtitle_enabled")
+        val aiSubtitleEngine = stringPreferencesKey("ai_subtitle_engine")
         val aiSubtitleSourceLanguage = stringPreferencesKey("ai_subtitle_source_language")
         val aiSubtitleTargetLanguage = stringPreferencesKey("ai_subtitle_target_language")
         val aiSubtitleBilingual = booleanPreferencesKey("ai_subtitle_bilingual")
+        val aiSubtitleBaseUrl = stringPreferencesKey("ai_subtitle_base_url")
+        val aiSubtitleApiKey = stringPreferencesKey("ai_subtitle_api_key")
+        val aiSubtitleAsrModel = stringPreferencesKey("ai_subtitle_asr_model")
+        val aiSubtitleTranslationModel = stringPreferencesKey("ai_subtitle_translation_model")
+        val aiSubtitleAsrPath = stringPreferencesKey("ai_subtitle_asr_path")
+        val aiSubtitleTranslationPath = stringPreferencesKey("ai_subtitle_translation_path")
     }
 
     val appPreferences: Flow<AppPreferences> = context.dataStore.data.map { prefs ->
@@ -109,9 +117,20 @@ class SettingsDataStore(private val context: Context) {
             },
             aiSubtitle = AiSubtitleConfig(
                 enabled = prefs[Keys.aiSubtitleEnabled] ?: false,
+                engine = runCatching {
+                    AiSubtitleEngine.valueOf(
+                        prefs[Keys.aiSubtitleEngine] ?: AiSubtitleEngine.LOCAL.name
+                    )
+                }.getOrDefault(AiSubtitleEngine.LOCAL),
                 sourceLanguage = prefs[Keys.aiSubtitleSourceLanguage] ?: "auto",
                 targetLanguage = prefs[Keys.aiSubtitleTargetLanguage] ?: "en",
-                bilingual = prefs[Keys.aiSubtitleBilingual] ?: true
+                bilingual = prefs[Keys.aiSubtitleBilingual] ?: true,
+                baseUrl = prefs[Keys.aiSubtitleBaseUrl] ?: "https://api.openai.com/v1",
+                apiKey = prefs[Keys.aiSubtitleApiKey].orEmpty(),
+                asrModel = prefs[Keys.aiSubtitleAsrModel] ?: "whisper-1",
+                translationModel = prefs[Keys.aiSubtitleTranslationModel] ?: "gpt-4o-mini",
+                asrPath = prefs[Keys.aiSubtitleAsrPath] ?: "/audio/transcriptions",
+                translationPath = prefs[Keys.aiSubtitleTranslationPath] ?: "/chat/completions"
             )
         )
     }
@@ -211,11 +230,23 @@ class SettingsDataStore(private val context: Context) {
 
     suspend fun setAiSubtitleConfig(config: AiSubtitleConfig) = edit {
         it[Keys.aiSubtitleEnabled] = config.enabled
+        it[Keys.aiSubtitleEngine] = config.engine.name
         it[Keys.aiSubtitleSourceLanguage] =
             config.sourceLanguage.trim().ifEmpty { "auto" }
         it[Keys.aiSubtitleTargetLanguage] =
             config.targetLanguage.trim().ifEmpty { "en" }
         it[Keys.aiSubtitleBilingual] = config.bilingual
+        it[Keys.aiSubtitleBaseUrl] =
+            config.baseUrl.trim().ifEmpty { "https://api.openai.com/v1" }
+        it[Keys.aiSubtitleApiKey] = config.apiKey.trim()
+        it[Keys.aiSubtitleAsrModel] =
+            config.asrModel.trim().ifEmpty { "whisper-1" }
+        it[Keys.aiSubtitleTranslationModel] =
+            config.translationModel.trim().ifEmpty { "gpt-4o-mini" }
+        it[Keys.aiSubtitleAsrPath] =
+            config.asrPath.trim().ifEmpty { "/audio/transcriptions" }
+        it[Keys.aiSubtitleTranslationPath] =
+            config.translationPath.trim().ifEmpty { "/chat/completions" }
     }
 
     suspend fun setDecoderMode(mode: DecoderMode) = edit { it[Keys.decoderMode] = mode.name }
