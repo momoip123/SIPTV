@@ -266,7 +266,6 @@ fun PlayerScreen(
     var showAspectRatioSheet by remember { mutableStateOf(false) }
     var showAudioSheet by remember { mutableStateOf(false) }
     var showChannelList by remember { mutableStateOf(false) }
-    var selectedProgram by remember { mutableStateOf<EpgProgram?>(null) }
 
     // ---------------------------------------------------------- DLNA 投屏状态
     val castManager = remember { DlnaCastManager(context.applicationContext) }
@@ -732,7 +731,6 @@ fun PlayerScreen(
                 EpgListPanel(
                     state = state,
                     modifier = Modifier.weight(1f),
-                    onProgramClick = { selectedProgram = it },
                     onOpenConfig = onOpenConfig
                 )
             }
@@ -793,10 +791,6 @@ fun PlayerScreen(
             },
             onDismiss = { showChannelList = false }
         )
-    }
-
-    selectedProgram?.let { program ->
-        EpgProgramDialog(program = program, onDismiss = { selectedProgram = null })
     }
 
     if (showAiSubtitleSettings) {
@@ -1637,10 +1631,12 @@ private val AspectRatioMode.fixedRatio: Float?
     }
 
 private fun AspectRatioMode.toResizeMode(): Int = when (this) {
-    AspectRatioMode.FIT,
+    // 默认保留片源比例，只做完整显示
+    AspectRatioMode.FIT -> AspectRatioFrameLayout.RESIZE_MODE_FIT
+    // 16:9 / 4:3 / 电影：把视频画面本身拉伸到目标比例，而不是只缩放播放器外框
     AspectRatioMode.RATIO_16_9,
     AspectRatioMode.RATIO_4_3,
-    AspectRatioMode.CINEMA -> AspectRatioFrameLayout.RESIZE_MODE_FIT
+    AspectRatioMode.CINEMA -> AspectRatioFrameLayout.RESIZE_MODE_FILL
     AspectRatioMode.FILL -> AspectRatioFrameLayout.RESIZE_MODE_FILL
     AspectRatioMode.ZOOM -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
 }
@@ -1939,7 +1935,6 @@ private fun videoInfoLines(info: VideoInfo?, buffering: Boolean, ipFamily: Strin
 private fun EpgListPanel(
     state: PlayerUiState,
     modifier: Modifier = Modifier,
-    onProgramClick: (EpgProgram) -> Unit,
     onOpenConfig: () -> Unit
 ) {
     val listState = rememberLazyListState()
@@ -2027,8 +2022,7 @@ private fun EpgListPanel(
                             program = program,
                             isCurrent = program.id == state.epgNow?.id,
                             isPast = program.endTime <= System.currentTimeMillis() &&
-                                program.id != state.epgNow?.id,
-                            onClick = { onProgramClick(program) }
+                                program.id != state.epgNow?.id
                         )
                     }
                 }
@@ -2041,42 +2035,35 @@ private fun EpgListPanel(
 private fun EpgListRow(
     program: EpgProgram,
     isCurrent: Boolean,
-    isPast: Boolean,
-    onClick: () -> Unit
+    isPast: Boolean
 ) {
     val alpha = if (isPast) 0.55f else 1f
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
             .background(if (isCurrent) playerAccentColor().copy(alpha = 0.10f) else Color.Transparent)
             .padding(horizontal = 8.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = TimeFormat.shortDateTime(program.startTime).substringAfter(' '),
+            text = "${TimeFormat.shortDateTime(program.startTime).substringAfter(' ')} - " +
+                TimeFormat.shortDateTime(program.endTime).substringAfter(' '),
             style = IptvText.badge,
             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha),
-            modifier = Modifier.width(52.dp)
+            modifier = Modifier.width(90.dp),
+            maxLines = 1
         )
-        Spacer(modifier = Modifier.width(10.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = program.title,
-                style = IptvText.chip.copy(fontSize = 13.sp),
-                fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
-                color = if (isCurrent) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = alpha),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-        if (isCurrent) {
-            Text(
-                text = stringResource(R.string.player_epg_now),
-                style = IptvText.badge,
-                color = playerAccentColor()
-            )
-        }
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+            text = program.title,
+            style = IptvText.chip.copy(fontSize = 13.sp),
+            fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
+            color = if (isCurrent) MaterialTheme.colorScheme.onSurface
+            else MaterialTheme.colorScheme.onSurface.copy(alpha = alpha),
+            modifier = Modifier.weight(1f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 

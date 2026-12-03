@@ -906,32 +906,3 @@ fun ChannelListSheet(
     }
 }
 
-@Composable
-fun EpgProgramDialog(program: EpgProgram, onDismiss: () -> Unit) {
-    androidx.compose.material3.AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(program.title) },
-        text = {
-            Column {
-                Text(
-                    text = TimeFormat.shortDateTime(program.startTime) + " - " +
-                        TimeFormat.shortDateTime(program.endTime),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Spacer(modifier = Modifier.height(IptvSpacing.sm))
-                Text(
-                    text = program.description ?: stringResource(R.string.unknown),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-            }
-        },
-        confirmButton = {
-            com.iptv.player.ui.components.PillDialogButton(
-                text = stringResource(R.string.action_close),
-                onClick = onDismiss
-            )
-        }
-    )
-}
