@@ -78,6 +78,7 @@ import com.iptv.player.core.designsystem.theme.BrandBlueStart
 import com.iptv.player.core.designsystem.theme.IptvSpacing
 import com.iptv.player.core.designsystem.theme.IptvText
 import com.iptv.player.di.AppViewModels
+import com.iptv.player.ui.components.AutoFitText
 import com.iptv.player.ui.components.IptvCard
 import com.iptv.player.ui.components.cardShadow
 import com.iptv.player.ui.components.IptvTopBar
@@ -211,10 +212,14 @@ fun AddSourceScreen(
 
             if (state.previewChannels != null) {
                 IptvCard(
-                    modifier = Modifier.padding(horizontal = IptvSpacing.screenHorizontal)
+                    modifier = Modifier
+                        .padding(horizontal = IptvSpacing.screenHorizontal)
+                        .height(56.dp)
                 ) {
                     Row(
-                        modifier = Modifier.padding(IptvSpacing.lg),
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .padding(IptvSpacing.lg),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
@@ -223,14 +228,15 @@ fun AddSourceScreen(
                             tint = MaterialTheme.colorScheme.primary
                         )
                         Spacer(modifier = Modifier.size(IptvSpacing.md))
-                        Text(
+                        AutoFitText(
                             text = stringResource(
                                 R.string.add_parse_result,
                                 state.previewChannels ?: 0,
                                 state.previewGroups ?: 0
                             ),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1
                         )
                     }
                 }

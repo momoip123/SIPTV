@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -50,6 +51,7 @@ import com.iptv.player.domain.model.FavoriteItem
 import com.iptv.player.domain.model.PlaybackRecord
 import com.iptv.player.feature.channel.ChannelLogo
 import com.iptv.player.ui.components.EmptyState
+import com.iptv.player.ui.components.AutoFitText
 import com.iptv.player.ui.components.IptvCard
 import com.iptv.player.ui.components.IptvTopBar
 import com.iptv.player.ui.components.iptvPageGradient
@@ -109,9 +111,9 @@ fun FavoritesScreen(
 @Composable
 private fun FavoriteRow(item: FavoriteItem, onClick: () -> Unit, onRemove: () -> Unit) {
     val channel = item.channel ?: return
-    IptvCard(onClick = onClick) {
+    IptvCard(modifier = Modifier.height(68.dp), onClick = onClick) {
         Row(
-            modifier = Modifier.height(68.dp).padding(horizontal = 16.dp),
+            modifier = Modifier.fillMaxHeight().padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             ChannelLogo(
@@ -122,20 +124,18 @@ private fun FavoriteRow(item: FavoriteItem, onClick: () -> Unit, onRemove: () ->
             )
             Spacer(modifier = Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(
+                AutoFitText(
                     text = channel.name,
                     style = IptvText.cardTitle.copy(fontSize = 17.sp, fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    maxLines = 1
                 )
                 Spacer(modifier = Modifier.height(4.dp))
-                Text(
+                AutoFitText(
                     text = channel.groupName ?: channel.sourceName,
                     style = IptvText.caption,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    maxLines = 1
                 )
             }
             Spacer(modifier = Modifier.width(10.dp))
@@ -218,9 +218,9 @@ fun HistoryScreen(
 
 @Composable
 private fun HistoryRow(record: PlaybackRecord, lastWatchedLabel: String, onClick: () -> Unit) {
-    IptvCard(onClick = onClick) {
+    IptvCard(modifier = Modifier.height(68.dp), onClick = onClick) {
         Row(
-            modifier = Modifier.height(68.dp).padding(horizontal = 16.dp),
+            modifier = Modifier.fillMaxHeight().padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             ChannelLogo(
@@ -231,20 +231,18 @@ private fun HistoryRow(record: PlaybackRecord, lastWatchedLabel: String, onClick
             )
             Spacer(modifier = Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(
+                AutoFitText(
                     text = record.channelName,
                     style = IptvText.cardTitle.copy(fontSize = 17.sp, fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    maxLines = 1
                 )
                 Spacer(modifier = Modifier.height(4.dp))
-                Text(
+                AutoFitText(
                     text = lastWatchedLabel,
                     style = IptvText.caption,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    maxLines = 1
                 )
             }
             Spacer(modifier = Modifier.width(10.dp))

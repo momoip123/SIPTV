@@ -91,6 +91,7 @@ import com.iptv.player.core.util.LocaleStore
 import com.iptv.player.core.util.findActivity
 import com.iptv.player.di.AppViewModels
 import com.iptv.player.domain.model.ThemeModeOption
+import com.iptv.player.ui.components.AutoFitText
 import com.iptv.player.ui.components.IptvCard
 import com.iptv.player.ui.components.IptvTopBar
 import com.iptv.player.ui.components.glassBorderColor
@@ -466,10 +467,16 @@ fun ProfileScreen(
 @Composable
 private fun ProfileHeader(versionName: String, onLogin: () -> Unit) {
     IptvCard(
-        modifier = Modifier.padding(horizontal = IptvSpacing.screenHorizontal),
+        modifier = Modifier
+            .padding(horizontal = IptvSpacing.screenHorizontal)
+            .height(150.dp),
         shape = RoundedCornerShape(IptvRadius.hero)
     ) {
-        Column(modifier = Modifier.padding(18.dp)) {
+        Column(
+            modifier = Modifier
+                .fillMaxHeight()
+                .padding(18.dp)
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
@@ -488,16 +495,20 @@ private fun ProfileHeader(versionName: String, onLogin: () -> Unit) {
                 }
                 Spacer(modifier = Modifier.width(14.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
+                    AutoFitText(
                         text = stringResource(R.string.profile_guest),
                         style = IptvText.statValue.copy(fontSize = 20.sp, fontWeight = FontWeight.SemiBold),
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        minFontSize = 12.sp
                     )
                     Spacer(modifier = Modifier.height(3.dp))
-                    Text(
+                    AutoFitText(
                         text = stringResource(R.string.profile_guest_desc),
                         style = IptvText.caption,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        minFontSize = 9.sp
                     )
                 }
                 InfoPill(text = "v$versionName")
@@ -538,10 +549,15 @@ private fun ProfileSection(content: @Composable () -> Unit) {
 
 @Composable
 private fun StatsRow(sources: Int, channels: Int, favorites: Int, history: Int) {
-    IptvCard(modifier = Modifier.padding(horizontal = IptvSpacing.screenHorizontal)) {
+    IptvCard(
+        modifier = Modifier
+            .padding(horizontal = IptvSpacing.screenHorizontal)
+            .height(74.dp)
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .fillMaxHeight()
                 .padding(vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -572,17 +588,21 @@ private fun StatItem(label: String, value: Int, modifier: Modifier = Modifier, h
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(
+        AutoFitText(
             text = value.toString(),
             style = IptvText.statValue,
             color = if (highlight) MaterialTheme.colorScheme.primary
-            else MaterialTheme.colorScheme.onSurface
+            else MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            minFontSize = 14.sp
         )
         Spacer(modifier = Modifier.height(3.dp))
-        Text(
+        AutoFitText(
             text = label,
             style = IptvText.statLabel,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            minFontSize = 8.sp
         )
     }
 }
@@ -597,12 +617,12 @@ private fun MenuRow(
     onClick: () -> Unit
 ) {
     IptvCard(
-        modifier = modifier,
+        modifier = modifier.height(52.dp),
         onClick = if (enabled) onClick else null
     ) {
         Row(
             modifier = Modifier
-                .height(52.dp)
+                .fillMaxHeight()
                 .padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -626,7 +646,7 @@ private fun MenuRow(
             }
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(
+                AutoFitText(
                     text = title,
                     style = IptvText.body16.copy(
                         fontSize = 15.sp,
@@ -638,7 +658,7 @@ private fun MenuRow(
                 )
                 if (value != null) {
                     Spacer(modifier = Modifier.height(2.dp))
-                    Text(
+                    AutoFitText(
                         text = value,
                         style = IptvText.caption.copy(fontSize = 12.sp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,

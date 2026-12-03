@@ -79,6 +79,7 @@ import com.iptv.player.domain.model.Channel
 import com.iptv.player.domain.model.ChannelTab
 import com.iptv.player.domain.model.EpgProgram
 import com.iptv.player.ui.components.EmptyState
+import com.iptv.player.ui.components.AutoFitText
 import com.iptv.player.ui.components.IptvCard
 import com.iptv.player.ui.components.IptvPageBackground
 import com.iptv.player.ui.components.glassBorderColor
@@ -450,9 +451,9 @@ private fun ChannelRow(
     onToggleFavorite: () -> Unit
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    IptvCard(onClick = onClick) {
+    IptvCard(modifier = Modifier.height(52.dp), onClick = onClick) {
         Row(
-            modifier = Modifier.height(52.dp).padding(horizontal = 14.dp),
+            modifier = Modifier.fillMaxHeight().padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             ChannelLogo(
@@ -462,25 +463,23 @@ private fun ChannelRow(
             )
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(
+                AutoFitText(
                     text = channel.name,
                     style = IptvText.cardTitle.copy(
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold
                     ),
                     color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    maxLines = 1
                 )
                 if (now != null) {
                     Spacer(modifier = Modifier.height(2.dp))
-                    Text(
+                    AutoFitText(
                         text = TimeFormat.time(context, now.startTime) + "–" +
                             TimeFormat.time(context, now.endTime) + "  " + now.title,
                         style = IptvText.caption.copy(fontSize = 12.sp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        maxLines = 1
                     )
                 }
             }

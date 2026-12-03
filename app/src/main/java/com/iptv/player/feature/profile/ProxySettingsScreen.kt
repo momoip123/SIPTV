@@ -55,6 +55,7 @@ import com.iptv.player.data.proxy.ProxyProfile
 import com.iptv.player.data.proxy.ProxyTestResult
 import com.iptv.player.data.proxy.ProxyType
 import com.iptv.player.domain.model.PlayerSettings
+import com.iptv.player.ui.components.AutoFitText
 import com.iptv.player.ui.components.IptvCard
 import com.iptv.player.ui.components.IptvTopBar
 import com.iptv.player.ui.components.InfoPill
@@ -146,12 +147,18 @@ fun ProxySettingsScreen(onBack: () -> Unit) {
                     }
                 }
                 if (profiles.isEmpty()) {
-                    IptvCard(shape = RoundedCornerShape(IptvRadius.cardTight)) {
-                        Text(
+                    IptvCard(
+                        modifier = Modifier.height(48.dp),
+                        shape = RoundedCornerShape(IptvRadius.cardTight)
+                    ) {
+                        AutoFitText(
                             text = stringResource(R.string.proxy_empty),
                             style = IptvText.body15,
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
-                            modifier = Modifier.padding(14.dp)
+                            maxLines = 1,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(14.dp)
                         )
                     }
                 }

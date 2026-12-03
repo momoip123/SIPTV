@@ -107,6 +107,7 @@ import com.iptv.player.domain.model.EpgSource
 import com.iptv.player.domain.model.LiveSource
 import com.iptv.player.domain.model.SourceType
 import com.iptv.player.ui.components.AddSourceTypeDialog
+import com.iptv.player.ui.components.AutoFitText
 import com.iptv.player.ui.components.IptvCard
 import com.iptv.player.ui.components.cardShadow
 import com.iptv.player.ui.components.IptvDivider
@@ -624,12 +625,17 @@ private fun SourceField(
 
 @Composable
 private fun ConfigEmptyCard(text: String, actionLabel: String, onAction: () -> Unit) {
-    IptvCard(shape = RoundedCornerShape(IptvRadius.card)) {
+    IptvCard(
+        modifier = Modifier.height(214.dp),
+        shape = RoundedCornerShape(IptvRadius.card)
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .fillMaxHeight()
                 .padding(horizontal = 18.dp, vertical = 26.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
         ) {
             Box(
                 modifier = Modifier
@@ -647,10 +653,11 @@ private fun ConfigEmptyCard(text: String, actionLabel: String, onAction: () -> U
                 )
             }
             Spacer(modifier = Modifier.height(12.dp))
-            Text(
+            AutoFitText(
                 text = text,
                 style = IptvText.caption,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
             )
             Spacer(modifier = Modifier.height(16.dp))
@@ -765,6 +772,7 @@ private fun SourceSection(
                     IptvCard(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .height(52.dp)
                             .offset { IntOffset(offsetX.value.roundToInt(), 0) }
                             .pointerInput(source.id) {
                                 detectHorizontalDragGestures(
@@ -843,7 +851,7 @@ private fun SourceSection(
                                 )
                             }
                             Spacer(modifier = Modifier.height(3.dp))
-                            Text(
+                            AutoFitText(
                                 text = stringResource(R.string.config_source_channels, source.channelCount) +
                                     " · " + stringResource(
                                         R.string.config_source_updated,
@@ -851,8 +859,7 @@ private fun SourceSection(
                                     ),
                                 style = IptvText.caption.copy(fontSize = 12.sp),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                maxLines = 1
                             )
                         }
                         Spacer(modifier = Modifier.width(8.dp))
@@ -1095,6 +1102,7 @@ private fun EpgSection(
                     IptvCard(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .height(52.dp)
                             .offset { IntOffset(offsetX.value.roundToInt(), 0) }
                             .pointerInput(source.id) {
                                 detectHorizontalDragGestures(
@@ -1144,7 +1152,7 @@ private fun EpgSection(
                     ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
+                                    AutoFitText(
                                         text = source.name,
                                         style = IptvText.cardTitle.copy(
                                         fontSize = 15.sp,
@@ -1152,7 +1160,6 @@ private fun EpgSection(
                                     ),
                                         color = MaterialTheme.colorScheme.onSurface,
                                         maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.weight(1f)
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
@@ -1173,7 +1180,7 @@ private fun EpgSection(
                                 )
                             }
                             Spacer(modifier = Modifier.height(3.dp))
-                            Text(
+                            AutoFitText(
                                 text = stringResource(R.string.config_epg_programs, source.programCount) +
                                     " · " + stringResource(
                                         R.string.config_epg_updated,
@@ -1181,8 +1188,7 @@ private fun EpgSection(
                                     ),
                                 style = IptvText.caption.copy(fontSize = 12.sp),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                maxLines = 1
                             )
                         }
                         Spacer(modifier = Modifier.width(8.dp))
