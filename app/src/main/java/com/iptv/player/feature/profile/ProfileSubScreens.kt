@@ -119,8 +119,7 @@ private fun FavoriteRow(item: FavoriteItem, onClick: () -> Unit, onRemove: () ->
             ChannelLogo(
                 logoUrl = channel.logoUrl,
                 name = channel.name,
-                size = 48.dp,
-                withPlate = true
+                size = 48.dp
             )
             Spacer(modifier = Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
@@ -226,8 +225,7 @@ private fun HistoryRow(record: PlaybackRecord, lastWatchedLabel: String, onClick
             ChannelLogo(
                 logoUrl = record.channelLogo,
                 name = record.channelName,
-                size = 48.dp,
-                withPlate = true
+                size = 48.dp
             )
             Spacer(modifier = Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {

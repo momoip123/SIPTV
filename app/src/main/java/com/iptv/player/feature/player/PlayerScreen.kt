@@ -1426,8 +1426,7 @@ private fun PlayerTopOverlay(
         ChannelLogo(
             logoUrl = state.channel?.logoUrl,
             name = state.channel?.name ?: "",
-            size = 42.dp,
-            withPlate = false
+            size = 42.dp
         )
         Spacer(modifier = Modifier.width(IptvSpacing.sm))
         Column(modifier = Modifier.weight(1f)) {

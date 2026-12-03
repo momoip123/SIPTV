@@ -84,7 +84,6 @@ import com.iptv.player.ui.components.AutoFitText
 import com.iptv.player.ui.components.IptvCard
 import com.iptv.player.ui.components.IptvPageBackground
 import com.iptv.player.ui.components.glassBorderColor
-import com.iptv.player.ui.components.glassPlate
 import com.iptv.player.ui.components.glassSurfaceColor
 import com.iptv.player.ui.components.TimeFormat
 
@@ -458,12 +457,15 @@ private fun ChannelRow(
             modifier = Modifier.fillMaxHeight().padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            ChannelLogo(
-                logoUrl = localLogoUrl ?: channel.logoUrl,
-                name = channel.name,
-                size = 40.dp
-            )
-            Spacer(modifier = Modifier.width(12.dp))
+            val logo = localLogoUrl ?: channel.logoUrl
+            if (!logo.isNullOrBlank()) {
+                ChannelLogo(
+                    logoUrl = logo,
+                    name = channel.name,
+                    size = 40.dp
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+            }
             Column(modifier = Modifier.weight(1f)) {
                 AutoFitText(
                     text = channel.name,
@@ -546,19 +548,14 @@ private fun ChannelSkeletonList(modifier: Modifier = Modifier) {
 fun ChannelLogo(
     logoUrl: String?,
     name: String,
-    size: androidx.compose.ui.unit.Dp = 46.dp,
-    withPlate: Boolean = false
+    size: androidx.compose.ui.unit.Dp = 46.dp
 ) {
-    val shape = RoundedCornerShape(IptvRadius.logo)
-    val plateModifier = if (withPlate) Modifier.glassPlate(shape) else Modifier
     var failed by remember(logoUrl) { mutableStateOf(false) }
-    Box(
-        modifier = Modifier
-            .size(size)
-            .then(plateModifier),
-        contentAlignment = Alignment.Center
-    ) {
-        if (!logoUrl.isNullOrBlank() && !failed) {
+    if (!logoUrl.isNullOrBlank() && !failed) {
+        Box(
+            modifier = Modifier.size(size),
+            contentAlignment = Alignment.Center
+        ) {
             AsyncImage(
                 model = logoUrl,
                 contentDescription = name,
@@ -568,14 +565,7 @@ fun ChannelLogo(
                 onError = { failed = true },
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(if (withPlate) 3.dp else 1.dp)
-            )
-        } else {
-            Text(
-                text = name.take(2),
-                style = IptvText.chip.copy(fontWeight = FontWeight.Bold),
-                color = if (withPlate) Color.White.copy(alpha = 0.92f)
-                else MaterialTheme.colorScheme.primary.copy(alpha = 0.72f)
+                    .padding(1.dp)
             )
         }
     }
