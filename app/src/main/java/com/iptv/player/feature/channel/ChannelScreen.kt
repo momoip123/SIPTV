@@ -547,7 +547,7 @@ fun ChannelLogo(
     logoUrl: String?,
     name: String,
     size: androidx.compose.ui.unit.Dp = 46.dp,
-    withPlate: Boolean = true
+    withPlate: Boolean = false
 ) {
     val shape = RoundedCornerShape(IptvRadius.logo)
     val plateModifier = if (withPlate) Modifier.glassPlate(shape) else Modifier
