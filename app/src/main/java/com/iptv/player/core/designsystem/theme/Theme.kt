@@ -40,27 +40,27 @@ object IptvSpacing {
     val titleGap: Dp = 14.dp
 }
 
-/** 浅灰玻璃主题：整体背景浅灰，卡片仍是半透明空心玻璃。 */
-private val LightColors = lightColorScheme(
+/** 黑色玻璃主题：页面纯黑，文字反转成浅色，卡片使用半透明深色玻璃。 */
+private val LightColors = darkColorScheme(
     primary = BrandBlue,
     onPrimary = SurfaceWhite,
-    primaryContainer = BrandBlueSoft,
-    onPrimaryContainer = BrandBlue,
+    primaryContainer = Color(0xFF1B2250),
+    onPrimaryContainer = Color(0xFFC8D0FF),
     secondary = BrandBlueStart,
     onSecondary = SurfaceWhite,
-    secondaryContainer = BrandBlueSoft,
-    onSecondaryContainer = BrandBlue,
-    tertiary = BrandBlueDeep,
+    secondaryContainer = Color(0xFF20242D),
+    onSecondaryContainer = DarkTextPrimary,
+    tertiary = BrandBlueLight,
     background = AppBackground,
-    onBackground = TextPrimary,
-    surface = LightSurfaceSolid,
-    onSurface = TextPrimary,
-    surfaceVariant = Color(0xFFEDEFF3),
-    onSurfaceVariant = TextSecondary,
-    surfaceContainer = LightSurfaceSolid,
-    surfaceContainerHigh = Color(0xFFEDEFF3),
-    outline = DividerLight,
-    outlineVariant = DividerLight,
+    onBackground = DarkTextPrimary,
+    surface = Color(0xFF0E0F12),
+    onSurface = DarkTextPrimary,
+    surfaceVariant = Color(0xFF1C1F26),
+    onSurfaceVariant = DarkTextSecondary,
+    surfaceContainer = Color(0xFF111318),
+    surfaceContainerHigh = Color(0xFF1A1D24),
+    outline = Color(0xFF343943),
+    outlineVariant = Color(0xFF272B33),
     error = ErrorRed,
     onError = SurfaceWhite
 )

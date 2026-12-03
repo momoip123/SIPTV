@@ -40,8 +40,6 @@ import androidx.compose.ui.window.DialogProperties
 import com.iptv.player.core.designsystem.theme.BrandBlue
 import com.iptv.player.core.designsystem.theme.BrandBlueSoft
 import com.iptv.player.core.designsystem.theme.IptvRadius
-import com.iptv.player.core.designsystem.theme.TextPrimary
-import com.iptv.player.core.designsystem.theme.TextTertiary
 
 /** 播放器选择器里的一条选项 */
 data class PickerOption(
@@ -98,7 +96,7 @@ fun PlayerOptionDialog(
                 Column(modifier = Modifier.padding(vertical = 6.dp)) {
                     Text(
                         text = title,
-                        color = TextPrimary,
+                        color = MaterialTheme.colorScheme.onSurface,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(
@@ -170,7 +168,7 @@ private fun OptionRow(option: PickerOption) {
                 Spacer(modifier = Modifier.height(3.dp))
                 Text(
                     text = detail,
-                    color = TextTertiary.copy(alpha = alpha),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha),
                     fontSize = 12.sp,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
@@ -218,7 +216,7 @@ fun PickerHint(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
         modifier = modifier,
-        color = TextTertiary,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         fontSize = 12.sp,
         textAlign = TextAlign.Center,
         lineHeight = 18.sp

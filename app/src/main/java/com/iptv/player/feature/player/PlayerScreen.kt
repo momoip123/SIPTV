@@ -107,8 +107,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 import androidx.core.view.WindowCompat
-import com.iptv.player.core.designsystem.theme.DividerLight
-import com.iptv.player.core.designsystem.theme.TextTertiary
 import com.iptv.player.ui.components.iptvPageGradient
 import com.iptv.player.ui.components.cardShadow
 import androidx.compose.ui.viewinterop.AndroidView
@@ -133,8 +131,6 @@ import com.iptv.player.core.designsystem.theme.IptvText
 import com.iptv.player.core.designsystem.theme.PlayerAccent
 import com.iptv.player.core.designsystem.theme.PlayerStageEnd
 import com.iptv.player.core.designsystem.theme.PlayerStageStart
-import com.iptv.player.core.designsystem.theme.TextPrimary
-import com.iptv.player.core.designsystem.theme.TextSecondary
 import com.iptv.player.domain.model.AspectRatioMode
 import com.iptv.player.domain.model.EpgProgram
 import com.iptv.player.domain.model.SubtitleStyle
@@ -362,13 +358,13 @@ fun PlayerScreen(
                             Text(
                                 text = context.getString(R.string.cast_searching),
                                 style = IptvText.body15,
-                                color = TextSecondary
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         } else if (castDevices.isEmpty()) {
                             Text(
                                 text = context.getString(R.string.cast_no_device),
                                 style = IptvText.body15,
-                                color = TextSecondary
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         castDevices.forEach { device ->
@@ -384,7 +380,7 @@ fun PlayerScreen(
                         Text(
                             text = context.getString(R.string.cast_live_no_seek),
                             style = IptvText.caption,
-                            color = TextTertiary
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -428,7 +424,7 @@ fun PlayerScreen(
         AlertDialog(
             onDismissRequest = { castWarning = null },
             title = { Text(context.getString(R.string.cast_warning_title)) },
-            text = { Text(warning.message, style = IptvText.body15, color = TextSecondary) },
+            text = { Text(warning.message, style = IptvText.body15, color = MaterialTheme.colorScheme.onSurfaceVariant) },
             confirmButton = {
                 PillDialogButton(
                     text = context.getString(R.string.cast_continue),

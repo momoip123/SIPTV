@@ -19,8 +19,8 @@ val BrandBlue90 = BrandBlue
 val BrandBlueLight = BrandBlueStart
 
 // ===== 背景与表面：偏中性的冷灰，避免整页蓝色 =====
-/** 页面背景：统一的中性浅灰 #F2F3F5 */
-val AppBackground = Color(0xFFF2F3F5)
+/** 页面背景：纯黑 #000000 */
+val AppBackground = Color(0xFF000000)
 
 /** 兼容旧调用的背景色，统一改为同色，杜绝残留渐变 */
 val BgGradientStart = AppBackground
@@ -31,13 +31,13 @@ val BgGradientEnd = AppBackground
 val SurfaceWhite = Color(0xFFFFFFFF)
 
 /** 玻璃卡片底色（深色底上的半透明覆盖） */
-val GlassSurface = Color(0x14FFFFFF)
-val GlassBorder = Color(0x38FFFFFF)
+val GlassSurface = Color(0x1FFFFFFF)
+val GlassBorder = Color(0x42FFFFFF)
 val GlassSurfaceSolid = Color(0xFF1A1D24)
-val LightSurfaceSolid = Color(0xFFF1F2F5)
+val LightSurfaceSolid = Color(0xFF0E0F12)
 
 /** 卡片 / 输入框的次级玻璃底 */
-val SurfaceMist = Color(0xFFF1F3F6)
+val SurfaceMist = Color(0xFF17191E)
 
 /** 次级填充 */
 val SurfaceBlueWhite = Color(0xFFF3F5FA)
@@ -67,9 +67,9 @@ val LiveGreen = Color(0xFF21B573)
 val FloatingShadowColor = Color(0x24151A24)
 
 // ===== 深色模式 =====
-val DarkSurface = Color(0xFF101216)
-val DarkSurfaceElevated = Color(0xFF171A21)
-val DarkSurfaceAlt = Color(0xFF20242D)
+val DarkSurface = Color(0xFF000000)
+val DarkSurfaceElevated = Color(0xFF0E0F12)
+val DarkSurfaceAlt = Color(0xFF1A1C22)
 val DarkTextPrimary = Color(0xFFF3F5F9)
 val DarkTextSecondary = Color(0xFFA5ADBC)
 val DarkDivider = Color(0xFF2B303A)

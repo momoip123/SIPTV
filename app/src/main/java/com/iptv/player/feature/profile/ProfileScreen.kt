@@ -59,7 +59,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -226,13 +225,11 @@ fun ProfileScreen(
 
             ProfileSection {
                 MenuRow(
-                    icon = Icons.Filled.Language,
                     title = stringResource(R.string.profile_language),
                     value = AppLanguage.displayName(state.preferences.appLanguage),
                     onClick = { showLanguagePicker = true }
                 )
                 MenuRow(
-                    icon = Icons.Filled.Palette,
                     title = stringResource(R.string.profile_appearance),
                     value = stringResource(state.preferences.themeMode.labelRes()),
                     onClick = { showThemePicker = true }
@@ -243,24 +240,20 @@ fun ProfileScreen(
 
             ProfileSection {
                 MenuRow(
-                    icon = Icons.Filled.VpnLock,
                     title = stringResource(R.string.profile_proxy),
                     onClick = onOpenProxy
                 )
                 MenuRow(
-                    icon = Icons.Filled.Image,
                     title = stringResource(R.string.profile_logo_manager),
                     value = logoFolderName ?: stringResource(R.string.profile_logo_none),
                     onClick = { showLogoManager = true }
                 )
                 MenuRow(
-                    icon = Icons.Filled.Cloud,
                     title = stringResource(R.string.profile_weather_api),
                     value = weatherApiValue,
                     onClick = { showWeatherApiManager = true }
                 )
                 MenuRow(
-                    icon = Icons.Filled.Subtitles,
                     title = stringResource(R.string.profile_ai_subtitle),
                     value = aiSubtitleValue,
                     onClick = { showAiSubtitleSettings = true }
@@ -271,22 +264,18 @@ fun ProfileScreen(
 
             ProfileSection {
                 MenuRow(
-                    icon = Icons.Filled.Info,
                     title = stringResource(R.string.profile_about),
                     onClick = onOpenAbout
                 )
                 MenuRow(
-                    icon = Icons.Filled.Send,
                     title = stringResource(R.string.profile_feedback),
                     onClick = { showFeedback = true }
                 )
                 MenuRow(
-                    icon = Icons.Filled.SystemUpdate,
                     title = stringResource(R.string.profile_check_update),
                     onClick = viewModel::checkUpdate
                 )
                 MenuRow(
-                    icon = Icons.Filled.Info,
                     title = stringResource(R.string.profile_version),
                     value = state.versionName,
                     onClick = onOpenAbout
@@ -655,7 +644,6 @@ private fun StatItem(label: String, value: Int, modifier: Modifier = Modifier, h
 
 @Composable
 private fun MenuRow(
-    icon: ImageVector,
     title: String,
     modifier: Modifier = Modifier,
     value: String? = null,
@@ -672,25 +660,6 @@ private fun MenuRow(
                 .padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(38.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(
-                        if (enabled) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
-                        else glassSurfaceColor()
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = if (enabled) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(17.dp)
-                )
-            }
-            Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 AutoFitText(
                     text = title,

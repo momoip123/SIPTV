@@ -73,87 +73,21 @@ val BrandGradient: Brush
         end = androidx.compose.ui.geometry.Offset(500f, 500f)
     )
 
-/** 页面底色：浅色模式为纯净浅灰，深色模式保留极浅的蓝紫洗色。 */
+/** 页面底色：整体纯黑，去掉所有渐变与彩色光斑。 */
 @Composable
 fun Modifier.iptvPageGradient(): Modifier {
-    val scheme = MaterialTheme.colorScheme
-    val dark = scheme.background.luminance() < 0.5f
-    if (!dark) {
-        return this.drawBehind { drawRect(scheme.background) }
-    }
-    val top = lerp(scheme.background, scheme.primary, 0.10f)
-    val middle = scheme.background
-    val bottom = lerp(scheme.background, scheme.secondary, 0.07f)
-    val primaryGlow = 0.11f
-    val tertiaryGlow = 0.07f
-    return this.drawBehind {
-        drawRect(Brush.verticalGradient(listOf(top, middle, bottom)))
-        drawCircle(
-            brush = Brush.radialGradient(
-                listOf(scheme.primary.copy(alpha = primaryGlow), Color.Transparent),
-                center = Offset(size.width * 0.92f, size.height * 0.02f),
-                radius = size.width * 0.62f
-            ),
-            radius = size.width * 0.62f,
-            center = Offset(size.width * 0.92f, size.height * 0.02f)
-        )
-        drawCircle(
-            brush = Brush.radialGradient(
-                listOf(scheme.tertiary.copy(alpha = tertiaryGlow), Color.Transparent),
-                center = Offset(size.width * 0.02f, size.height * 0.92f),
-                radius = size.width * 0.55f
-            ),
-            radius = size.width * 0.55f,
-            center = Offset(size.width * 0.02f, size.height * 0.92f)
-        )
-    }
+    val background = MaterialTheme.colorScheme.background
+    return this.drawBehind { drawRect(background) }
 }
 
-/** 页面背景：浅色模式为纯净浅灰，深色模式保留洗色渐变与柔和光斑。 */
+/** 页面背景：纯黑铺底，所有页面统一。 */
 @Composable
 fun IptvPageBackground(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    val dark = scheme.background.luminance() < 0.5f
-    val top = lerp(scheme.background, scheme.primary, 0.12f)
-    val bottom = lerp(scheme.background, scheme.secondary, 0.08f)
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(
-                if (dark) Brush.verticalGradient(listOf(top, scheme.background, bottom))
-                else SolidColor(scheme.background)
-            )
+            .background(MaterialTheme.colorScheme.background)
     ) {
-        if (dark) Box(
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .offset(x = 120.dp, y = (-90).dp)
-                .size(340.dp)
-                .background(
-                    Brush.radialGradient(
-                        listOf(
-                            scheme.primary.copy(alpha = 0.13f),
-                            Color.Transparent
-                        )
-                    ),
-                    CircleShape
-                )
-        )
-        if (dark) Box(
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .offset(x = (-100).dp, y = 110.dp)
-                .size(300.dp)
-                .background(
-                    Brush.radialGradient(
-                        listOf(
-                            scheme.tertiary.copy(alpha = 0.09f),
-                            Color.Transparent
-                        )
-                    ),
-                    CircleShape
-                )
-        )
         content()
     }
 }
@@ -162,7 +96,7 @@ fun IptvPageBackground(modifier: Modifier = Modifier, content: @Composable () ->
 @Composable
 fun glassSurfaceColor(): Color {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    return if (dark) Color.White.copy(alpha = 0.075f)
+    return if (dark) Color.White.copy(alpha = 0.10f)
     else Color.White.copy(alpha = 0.52f)
 }
 
@@ -172,7 +106,7 @@ fun glassCardBrush(): Brush {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     return if (dark) {
         Brush.verticalGradient(
-            listOf(Color.White.copy(alpha = 0.09f), Color.White.copy(alpha = 0.045f))
+            listOf(Color.White.copy(alpha = 0.14f), Color.White.copy(alpha = 0.07f))
         )
     } else {
         Brush.verticalGradient(
@@ -185,7 +119,7 @@ fun glassCardBrush(): Brush {
 @Composable
 fun glassBorderColor(): Color {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    return if (dark) Color.White.copy(alpha = 0.22f)
+    return if (dark) Color.White.copy(alpha = 0.28f)
     else Color.White.copy(alpha = 0.94f)
 }
 
@@ -321,10 +255,10 @@ fun IptvCard(
     content: @Composable () -> Unit
 ) {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val fillModifier = when {
-        container != null -> Modifier.background(container)
-        dark -> Modifier.background(glassSurfaceColor())
-        else -> Modifier.background(glassCardBrush())
+    val fillModifier = if (container != null) {
+        Modifier.background(container)
+    } else {
+        Modifier.background(glassCardBrush())
     }
     Box(
         modifier = modifier

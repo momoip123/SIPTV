@@ -492,7 +492,6 @@ private fun ChannelRow(
                 modifier = Modifier
                     .size(30.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
                     .clickable(onClick = onToggleFavorite),
                 contentAlignment = Alignment.Center
             ) {

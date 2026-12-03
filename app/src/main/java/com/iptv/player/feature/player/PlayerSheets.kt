@@ -60,10 +60,8 @@ import androidx.compose.ui.unit.sp
 import com.iptv.player.R
 import com.iptv.player.core.designsystem.theme.IptvRadius
 import com.iptv.player.core.designsystem.theme.BrandBlue
-import com.iptv.player.core.designsystem.theme.TextTertiary
 import com.iptv.player.core.designsystem.theme.IptvSpacing
 import com.iptv.player.core.designsystem.theme.IptvText
-import com.iptv.player.core.designsystem.theme.TextPrimary
 import com.iptv.player.core.media.HdrDetection
 import com.iptv.player.core.media.HdrFormat
 import com.iptv.player.domain.model.Channel
@@ -139,7 +137,7 @@ fun PlayerInfoSheet(
                 Text(
                     text = stringResource(R.string.player_info),
                     style = IptvText.sheetTitle,
-                    color = TextPrimary,
+                    color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f)
                 )
                 Text(
@@ -382,7 +380,7 @@ fun SubtitleOptionsSheet(
                 state.externalSubtitleName?.let { name ->
                     Text(
                         text = "${stringResource(R.string.player_subtitle_import)}: $name",
-                        color = TextTertiary,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 12.sp
                     )
                 }
