@@ -295,12 +295,12 @@ fun AboutScreen(onBack: () -> Unit) {
                     Text(
                         text = "Android 原生 · Kotlin · Jetpack Compose",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
                         text = "Media3 ExoPlayer · Room · DataStore · MVVM",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
             }
@@ -318,7 +318,7 @@ fun AboutScreen(onBack: () -> Unit) {
                     Text(
                         text = "https://github.com/momoip123/SIPTV",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.primary
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
             }

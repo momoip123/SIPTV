@@ -189,7 +189,7 @@ fun IptvGlassTopBar(
             Text(
                 text = title,
                 style = IptvText.pageTitle,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = Color.White,
                 maxLines = 1
             )
             if (subtitle != null) {
@@ -342,7 +342,7 @@ fun SecondaryButton(
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Text(text = text, style = IptvText.chip, color = MaterialTheme.colorScheme.primary)
+        Text(text = text, style = IptvText.chip, color = MaterialTheme.colorScheme.onSurface)
     }
 }
 
@@ -363,14 +363,14 @@ fun SectionHeader(
         Text(
             text = title,
             style = IptvText.sectionTitle,
-            color = MaterialTheme.colorScheme.onSurface,
+            color = Color.White,
             modifier = Modifier.weight(1f)
         )
         if (actionLabel != null && onAction != null) {
             Text(
                 text = actionLabel,
                 style = IptvText.chip,
-                color = MaterialTheme.colorScheme.primary,
+                color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier
                     .clip(RoundedCornerShape(10.dp))
                     .clickable(onClick = onAction)
@@ -621,7 +621,7 @@ fun InfoPill(
         Text(
             text = text,
             style = IptvText.badge,
-            color = tint ?: if (highlighted) MaterialTheme.colorScheme.primary
+            color = tint ?: if (highlighted) MaterialTheme.colorScheme.onSurface
             else MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1
         )
@@ -663,8 +663,8 @@ fun NetworkTestRow(
                 text = if (testing) context.getString(com.iptv.player.R.string.test_testing)
                 else context.getString(com.iptv.player.R.string.test_action),
                 style = IptvText.chip,
-                color = if (enabled && url.isNotBlank()) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
+                color = if (enabled && url.isNotBlank()) MaterialTheme.colorScheme.onSurface
+                else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f)
             )
         }
         Spacer(modifier = Modifier.width(10.dp))
@@ -676,7 +676,7 @@ fun NetworkTestRow(
                     r.message ?: context.getString(com.iptv.player.R.string.test_action)
                 ),
                 style = IptvText.caption,
-                color = if (r.ok) MaterialTheme.colorScheme.primary
+                color = if (r.ok) MaterialTheme.colorScheme.onSurface
                 else MaterialTheme.colorScheme.error,
                 maxLines = 2
             )

@@ -144,7 +144,7 @@ private fun WeatherApiRow(
                     Text(
                         text = stringResource(R.string.profile_weather_api_primary),
                         style = IptvText.badge.copy(fontSize = 10.sp),
-                        color = MaterialTheme.colorScheme.primary
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
             }

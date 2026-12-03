@@ -343,7 +343,7 @@ internal fun AiSubtitleSettingsDialog(
                             )
                         },
                         style = MaterialTheme.typography.bodySmall,
-                        color = if (result.ok) MaterialTheme.colorScheme.primary
+                        color = if (result.ok) MaterialTheme.colorScheme.onSurface
                         else MaterialTheme.colorScheme.error
                     )
                 }
@@ -495,7 +495,7 @@ private fun LocalModelRow(
                 Text(
                     text = task.label,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
         }

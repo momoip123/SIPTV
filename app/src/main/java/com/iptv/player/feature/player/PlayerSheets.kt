@@ -143,7 +143,7 @@ fun PlayerInfoSheet(
                 Text(
                     text = stringResource(R.string.player_info_dynamic),
                     style = IptvText.caption,
-                    color = BrandBlue
+                    color = Color.White
                 )
             }
             Spacer(modifier = Modifier.height(IptvSpacing.md))
@@ -241,7 +241,7 @@ fun PlayerInfoSheet(
             Text(
                 text = stringResource(R.string.player_info_dynamic),
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.primary
+                color = MaterialTheme.colorScheme.onSurface
             )
         }
     }
@@ -273,7 +273,7 @@ private fun SectionLabel(text: String) {
     Text(
         text = text,
         style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary,
+        color = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.padding(top = IptvSpacing.sm, bottom = IptvSpacing.xs)
     )
 }
@@ -582,8 +582,7 @@ private fun TrackRow(
             Text(
                 text = title,
                 style = MaterialTheme.typography.bodyMedium,
-                color = (if (selected) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.onSurface).copy(alpha = contentAlpha)
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = contentAlpha)
             )
             if (subtitle != null) {
                 Text(
@@ -795,8 +794,7 @@ private fun ProgramRow(program: EpgProgram, isCurrent: Boolean, onClick: (() -> 
             Text(
                 text = program.title,
                 style = MaterialTheme.typography.bodyMedium,
-                color = if (isCurrent) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.onSurface,
+                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -821,7 +819,7 @@ private fun ProgramRow(program: EpgProgram, isCurrent: Boolean, onClick: (() -> 
                 text = stringResource(R.string.player_epg_now),
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.primary
+                color = MaterialTheme.colorScheme.onSurface
             )
         }
     }
@@ -886,8 +884,7 @@ fun ChannelListSheet(
                         Text(
                             text = channel.name,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = if (channel.id == currentId) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.onSurface,
+                            color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f)

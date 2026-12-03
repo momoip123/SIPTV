@@ -664,8 +664,8 @@ private fun SecondaryAction(
         Text(
             text = text,
             style = IptvText.chip,
-            color = if (enabled) MaterialTheme.colorScheme.primary
-            else MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
+            color = if (enabled) MaterialTheme.colorScheme.onSurface
+            else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f)
         )
     }
 }

@@ -492,7 +492,7 @@ fun ConfigScreen(
                     Text(
                         text = "${value.toInt()} ${request.unit}",
                         style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.primary
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     Slider(
                         value = value,
@@ -560,6 +560,12 @@ private fun ConfigSectionItem(
         modifier = modifier
             .height(38.dp)
             .clip(RoundedCornerShape(12.dp))
+            .background(if (selected) Color(0xFF050607) else Color.Transparent)
+            .border(
+                width = 1.dp,
+                color = if (selected) Color.White.copy(alpha = 0.16f) else Color.Transparent,
+                shape = RoundedCornerShape(12.dp)
+            )
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
@@ -865,7 +871,7 @@ private fun SourceSection(
                                     CircularProgressIndicator(
                                         modifier = Modifier.size(12.dp),
                                         strokeWidth = 1.5.dp,
-                                        color = MaterialTheme.colorScheme.primary
+                                        color = MaterialTheme.colorScheme.onSurface
                                     )
                                 } else if (source.type == com.iptv.player.domain.model.SourceType.URL) {
                                     LatencyTag(latency = latency[source.id])
@@ -874,7 +880,7 @@ private fun SourceSection(
                                 Text(
                                     text = sourceTypeLabel(source.type),
                                     style = IptvText.badge.copy(fontWeight = FontWeight.SemiBold),
-                                    color = MaterialTheme.colorScheme.primary
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                             }
                             Spacer(modifier = Modifier.height(3.dp))
@@ -951,12 +957,12 @@ private fun LatencyTag(latency: LatencyState?) {
         LatencyState.Testing -> CircularProgressIndicator(
             modifier = Modifier.size(11.dp),
             strokeWidth = 1.5.dp,
-            color = BrandBlue
+            color = Color.White
         )
         is LatencyState.Success -> Text(
             text = "${latency.millis}ms",
             style = IptvText.badge.copy(fontSize = 11.sp),
-            color = BrandBlue,
+            color = Color.White,
             maxLines = 1
         )
         LatencyState.Timeout -> Text(
@@ -1227,7 +1233,7 @@ private fun EpgSection(
                                     CircularProgressIndicator(
                                         modifier = Modifier.size(12.dp),
                                         strokeWidth = 1.5.dp,
-                                        color = MaterialTheme.colorScheme.primary
+                                        color = MaterialTheme.colorScheme.onSurface
                                     )
                                 } else {
                                     LatencyTag(latency = latency[source.id])
@@ -1236,7 +1242,7 @@ private fun EpgSection(
                                 Text(
                                     text = "节目单",
                                     style = IptvText.badge.copy(fontWeight = FontWeight.SemiBold),
-                                    color = MaterialTheme.colorScheme.primary
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                             }
                             Spacer(modifier = Modifier.height(3.dp))

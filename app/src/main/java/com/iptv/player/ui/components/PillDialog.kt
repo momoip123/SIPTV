@@ -139,8 +139,7 @@ fun PillOptionButton(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = text,
-                color = (if (selected) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.onSurface).copy(alpha = alpha),
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = alpha),
                 fontSize = 14.sp,
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                 maxLines = 2,

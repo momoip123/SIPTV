@@ -462,7 +462,7 @@ private fun ProfileHeader(versionName: String, onLogin: () -> Unit) {
                     AutoFitText(
                         text = stringResource(R.string.profile_guest),
                         style = IptvText.statValue.copy(fontSize = 20.sp, fontWeight = FontWeight.SemiBold),
-                        color = MaterialTheme.colorScheme.onSurface,
+                        color = Color.White,
                         maxLines = 1,
                         minFontSize = 12.sp
                     )
@@ -555,7 +555,7 @@ private fun StatItem(label: String, value: Int, modifier: Modifier = Modifier, h
         AutoFitText(
             text = value.toString(),
             style = IptvText.statValue,
-            color = if (highlight) MaterialTheme.colorScheme.primary
+            color = if (highlight) MaterialTheme.colorScheme.onSurface
             else MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             minFontSize = 14.sp

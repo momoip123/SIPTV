@@ -197,13 +197,13 @@ fun PickerActionButton(
         modifier = modifier
             .height(40.dp)
             .clip(RoundedCornerShape(20.dp))
-            .background(BrandBlueSoft)
+            .background(Color(0xFF1A1D24))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = text,
-            color = BrandBlue,
+            color = Color.White,
             fontSize = 13.sp,
             fontWeight = FontWeight.Medium
         )

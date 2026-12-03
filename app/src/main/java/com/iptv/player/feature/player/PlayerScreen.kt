@@ -1413,7 +1413,7 @@ private fun PortraitControlBar(
             Icon(
                 imageVector = Icons.Filled.SkipPrevious,
                 contentDescription = stringResource(R.string.player_prev_channel),
-                tint = playerAccentColor(),
+                tint = Color.White,
                 modifier = Modifier.size(20.dp)
             )
         }
@@ -1422,14 +1422,14 @@ private fun PortraitControlBar(
             modifier = Modifier
                 .size(40.dp)
                 .clip(CircleShape)
-                .background(playerAccentColor())
+                .background(Color.White)
                 .clickable(onClick = onPlayPause),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
                 contentDescription = stringResource(R.string.player_play_pause),
-                tint = Color.White,
+                tint = Color(0xFF07090E),
                 modifier = Modifier.size(22.dp)
             )
         }
@@ -1445,7 +1445,7 @@ private fun PortraitControlBar(
             Icon(
                 imageVector = Icons.Filled.SkipNext,
                 contentDescription = stringResource(R.string.player_next_channel),
-                tint = playerAccentColor(),
+                tint = Color.White,
                 modifier = Modifier.size(20.dp)
             )
         }
@@ -1455,6 +1455,7 @@ private fun PortraitControlBar(
             label = stringResource(R.string.player_ai_subtitle),
             onClick = onAiSubtitle,
             active = state.aiSubtitleEnabled,
+            stateful = true,
             modifier = Modifier.weight(1f)
         )
         PortraitFunction(
@@ -1498,6 +1499,8 @@ private fun PortraitControlBar(
                 if (recording) R.string.player_record_stop else R.string.player_record
             ),
             onClick = onToggleRecord,
+            active = recording,
+            stateful = true,
             modifier = Modifier.weight(1f)
         )
         PortraitFunction(
@@ -1516,8 +1519,11 @@ private fun PortraitFunction(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    active: Boolean = false
+    active: Boolean = false,
+    stateful: Boolean = false
 ) {
+    val lit = enabled && (!stateful || active)
+    val controlColor = if (lit) Color.White else Color.White.copy(alpha = 0.32f)
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(10.dp))
@@ -1528,21 +1534,19 @@ private fun PortraitFunction(
         Icon(
             imageVector = icon,
             contentDescription = label,
-            tint = when {
-                !enabled -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
-                active -> Color(0xFF7FA6FF)
-                else -> playerAccentColor()
-            },
+            tint = controlColor,
             modifier = Modifier.size(18.dp)
         )
         Spacer(modifier = Modifier.height(3.dp))
-        AutoFitText(
+        Text(
             text = label,
-            style = IptvText.badge,
             modifier = Modifier.fillMaxWidth(),
-            color = if (enabled) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f),
+            fontSize = 10.sp,
+            lineHeight = 12.sp,
+            fontWeight = FontWeight.Medium,
+            color = controlColor,
             maxLines = 1,
-            minFontSize = 7.sp,
+            overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center
         )
     }
@@ -1742,6 +1746,7 @@ private fun PlayerBottomOverlay(
                 label = stringResource(R.string.player_ai_subtitle),
                 available = true,
                 active = state.aiSubtitleEnabled,
+                stateful = true,
                 onClick = onAiSubtitle
             )
             TrackButton(
@@ -1782,6 +1787,8 @@ private fun PlayerBottomOverlay(
                     if (recording) R.string.player_record_stop else R.string.player_record
                 ),
                 available = true,
+                active = recording,
+                stateful = true,
                 onClick = onToggleRecord
             )
             TrackButton(
@@ -1805,14 +1812,14 @@ private fun TransportButton(
         modifier = Modifier
             .size(40.dp)
             .clip(if (highlighted) CircleShape else RoundedCornerShape(10.dp))
-            .background(if (highlighted) Color(0x33FFFFFF) else Color.Transparent)
+            .background(if (highlighted) Color.White else Color.Transparent)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Icon(
             imageVector = icon,
             contentDescription = description,
-            tint = Color.White,
+            tint = if (highlighted) Color(0xFF07090E) else Color.White,
             modifier = Modifier.size(22.dp)
         )
     }
@@ -1824,8 +1831,11 @@ private fun TrackButton(
     label: String,
     available: Boolean,
     onClick: () -> Unit,
-    active: Boolean = false
+    active: Boolean = false,
+    stateful: Boolean = false
 ) {
+    val lit = available && (!stateful || active)
+    val controlColor = if (lit) Color.White else Color.White.copy(alpha = 0.32f)
     // 没有可切换轨道时置灰且不响应点击（和竖屏口径一致）
     Column(
         modifier = Modifier
@@ -1837,14 +1847,17 @@ private fun TrackButton(
         Icon(
             imageVector = icon,
             contentDescription = label,
-            tint = if (active) Color(0xFF9AA9FF) else Color.White.copy(alpha = if (available) 1f else 0.45f),
+            tint = controlColor,
             modifier = Modifier.size(20.dp)
         )
         Text(
             text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = if (active) Color(0xFF9AA9FF) else Color.White.copy(alpha = if (available) 0.9f else 0.45f),
-            maxLines = 1
+            fontSize = 10.sp,
+            lineHeight = 12.sp,
+            fontWeight = FontWeight.Medium,
+            color = controlColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
@@ -2010,7 +2023,7 @@ private fun EpgListPanel(
                             Text(
                                 text = stringResource(R.string.player_go_config),
                                 style = IptvText.chip,
-                                color = playerAccentColor()
+                                color = Color.White
                             )
                         }
                     }
