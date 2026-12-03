@@ -81,7 +81,6 @@ import com.iptv.player.domain.model.ChannelTab
 import com.iptv.player.domain.model.EpgProgram
 import com.iptv.player.ui.components.EmptyState
 import com.iptv.player.ui.components.AutoFitText
-import com.iptv.player.ui.components.IptvCard
 import com.iptv.player.ui.components.IptvPageBackground
 import com.iptv.player.ui.components.glassBorderColor
 import com.iptv.player.ui.components.glassSurfaceColor
@@ -450,9 +449,15 @@ private fun ChannelRow(
     onToggleFavorite: () -> Unit
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    IptvCard(modifier = Modifier.height(52.dp), onClick = onClick, darkMask = true) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(52.dp)
+            .clip(RoundedCornerShape(IptvRadius.card))
+            .clickable(onClick = onClick)
+    ) {
         Row(
-            modifier = Modifier.fillMaxHeight().padding(horizontal = 14.dp),
+            modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             val logo = localLogoUrl ?: channel.logoUrl
@@ -474,7 +479,7 @@ private fun ChannelRow(
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold
                     ),
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1
                 )
                 if (now != null) {
@@ -483,7 +488,7 @@ private fun ChannelRow(
                         text = TimeFormat.time(context, now.startTime) + "–" +
                             TimeFormat.time(context, now.endTime) + "  " + now.title,
                         style = IptvText.caption.copy(fontSize = 12.sp),
-                        color = Color(0xFFB6C2D2),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1
                     )
                 }
@@ -503,8 +508,8 @@ private fun ChannelRow(
                         if (channel.isFavorite) R.string.channel_favorite_remove
                         else R.string.channel_favorite_add
                     ),
-                    tint = if (channel.isFavorite) Color(0xFF9BB3FF)
-                    else Color.White.copy(alpha = 0.55f),
+                    tint = if (channel.isFavorite) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.primary.copy(alpha = 0.72f),
                     modifier = Modifier.size(16.dp)
                 )
             }
