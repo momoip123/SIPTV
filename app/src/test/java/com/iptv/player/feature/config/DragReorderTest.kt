@@ -35,4 +35,24 @@ class DragReorderTest {
         assertEquals(2, dragTargetIndex(2, 0f, itemHeight, 5))
         assertEquals(0, dragTargetIndex(0, 30f, itemHeight, -1))
     }
+
+    @Test
+    fun `cards below move up while dragging down`() {
+        assertEquals(-60f, reorderOffsetForIndex(1, 0, 2, itemHeight))
+        assertEquals(-60f, reorderOffsetForIndex(2, 0, 2, itemHeight))
+        assertEquals(0f, reorderOffsetForIndex(3, 0, 2, itemHeight))
+    }
+
+    @Test
+    fun `cards above move down while dragging up`() {
+        assertEquals(60f, reorderOffsetForIndex(0, 2, 0, itemHeight))
+        assertEquals(60f, reorderOffsetForIndex(1, 2, 0, itemHeight))
+        assertEquals(0f, reorderOffsetForIndex(2, 2, 0, itemHeight))
+    }
+
+    @Test
+    fun `dragged card and unchanged target do not shift`() {
+        assertEquals(0f, reorderOffsetForIndex(2, 2, 2, itemHeight))
+        assertEquals(0f, reorderOffsetForIndex(-1, -1, 0, itemHeight))
+    }
 }

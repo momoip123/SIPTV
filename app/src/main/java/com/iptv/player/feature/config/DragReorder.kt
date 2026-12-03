@@ -20,3 +20,21 @@ internal fun dragTargetIndex(
     val steps = (dragOffsetPx / itemHeightPx).roundToInt()
     return (fromIndex + steps).coerceIn(0, lastIndex)
 }
+
+/**
+ * 拖动期间其他卡片的让位位移：
+ * - 向下拖：原位置之后的卡片上移一格；
+ * - 向上拖：目标位置到原位置之前的卡片下移一格；
+ * - 被拖动卡片自身不做让位位移。
+ */
+internal fun reorderOffsetForIndex(
+    index: Int,
+    fromIndex: Int,
+    targetIndex: Int,
+    itemHeightPx: Float
+): Float {
+    if (fromIndex < 0 || targetIndex < 0 || index == fromIndex) return 0f
+    if (fromIndex < targetIndex && index in (fromIndex + 1)..targetIndex) return -itemHeightPx
+    if (fromIndex > targetIndex && index in targetIndex until fromIndex) return itemHeightPx
+    return 0f
+}

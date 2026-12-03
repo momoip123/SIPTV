@@ -2,6 +2,7 @@ package com.iptv.player.feature.config
 
 import android.content.Context
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -68,6 +69,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
@@ -678,6 +681,13 @@ private fun SourceSection(
     var dragOffset by remember { mutableFloatStateOf(0f) }
     val latestSources = rememberUpdatedState(sources)
     val itemHeightPx = with(LocalDensity.current) { 60.dp.toPx() }
+    val fromIndex = sources.indexOfFirst { it.id == draggingId }
+    val targetIndex = if (fromIndex >= 0) {
+        dragTargetIndex(fromIndex, dragOffset, itemHeightPx, sources.lastIndex)
+    } else {
+        -1
+    }
+    val haptic = LocalHapticFeedback.current
     val onDragDelta: (Float) -> Unit = { dy ->
         val list = latestSources.value
         val from = list.indexOfFirst { it.id == draggingId }
@@ -713,12 +723,19 @@ private fun SourceSection(
                 onAction = onAdd
             )
         } else {
-            sources.forEach { source ->
+            sources.forEachIndexed { index, source ->
                 val shape = RoundedCornerShape(IptvRadius.card)
                 val deleteWidthPx = with(LocalDensity.current) { 76.dp.toPx() }
                 val offsetX = remember(source.id) { Animatable(0f) }
                 var revealed by remember(source.id) { mutableStateOf(false) }
                 val scope = rememberCoroutineScope()
+                // 其他卡片根据实时落点自动上移/下移，给被拖动卡片让位
+                val shiftTarget = reorderOffsetForIndex(index, fromIndex, targetIndex, itemHeightPx)
+                val shiftY by animateFloatAsState(
+                    targetValue = shiftTarget,
+                    animationSpec = tween(durationMillis = 160),
+                    label = "sourceReorderShift"
+                )
 
                 // 左滑露出右侧删除按钮；点击卡片进入编辑
                 Box(
@@ -729,7 +746,8 @@ private fun SourceSection(
                             id = source.id,
                             draggingId = { draggingId },
                             offset = { dragOffset },
-                            onStart = { draggingId = source.id; dragOffset = 0f },
+                            displacement = { shiftY },
+                            onStart = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); draggingId = source.id; dragOffset = 0f },
                             onDelta = onDragDelta,
                             onFinish = finishDrag,
                             onCancel = cancelDrag
@@ -874,11 +892,12 @@ private fun SourceSection(
     }
 }
 
-/** 长按后上下拖动排序：拖动期间只移动卡片本身，松手时才按落点提交换位。 */
+/** 长按后上下拖动排序：拖动卡片跟随手指，其他卡片自动让位，松手后落库。 */
 private fun Modifier.longPressReorder(
     id: Long,
     draggingId: () -> Long?,
     offset: () -> Float,
+    displacement: () -> Float,
     onStart: () -> Unit,
     onDelta: (Float) -> Unit,
     onFinish: () -> Unit,
@@ -887,7 +906,7 @@ private fun Modifier.longPressReorder(
     .zIndex(if (draggingId() == id) 1f else 0f)
     .graphicsLayer {
         val dragging = draggingId() == id
-        translationY = if (dragging) offset() else 0f
+        translationY = if (dragging) offset() else displacement()
         scaleX = if (dragging) 1.02f else 1f
         scaleY = if (dragging) 1.02f else 1f
         alpha = if (dragging) 0.97f else 1f
@@ -1010,6 +1029,13 @@ private fun EpgSection(
     var dragOffset by remember { mutableFloatStateOf(0f) }
     val latestEpg = rememberUpdatedState(sources)
     val itemHeightPx = with(LocalDensity.current) { 60.dp.toPx() }
+    val fromIndex = sources.indexOfFirst { it.id == draggingId }
+    val targetIndex = if (fromIndex >= 0) {
+        dragTargetIndex(fromIndex, dragOffset, itemHeightPx, sources.lastIndex)
+    } else {
+        -1
+    }
+    val haptic = LocalHapticFeedback.current
     val onDragDelta: (Float) -> Unit = { dy ->
         val list = latestEpg.value
         val from = list.indexOfFirst { it.id == draggingId }
@@ -1044,12 +1070,18 @@ private fun EpgSection(
                 onAction = onAdd
             )
         } else {
-            sources.forEach { source ->
+            sources.forEachIndexed { index, source ->
                 val shape = RoundedCornerShape(IptvRadius.card)
                 val deleteWidthPx = with(LocalDensity.current) { 76.dp.toPx() }
                 val offsetX = remember(source.id) { Animatable(0f) }
                 var revealed by remember(source.id) { mutableStateOf(false) }
                 val scope = rememberCoroutineScope()
+                val shiftTarget = reorderOffsetForIndex(index, fromIndex, targetIndex, itemHeightPx)
+                val shiftY by animateFloatAsState(
+                    targetValue = shiftTarget,
+                    animationSpec = tween(durationMillis = 160),
+                    label = "epgReorderShift"
+                )
 
                 Box(
                     modifier = Modifier
@@ -1059,7 +1091,8 @@ private fun EpgSection(
                             id = source.id,
                             draggingId = { draggingId },
                             offset = { dragOffset },
-                            onStart = { draggingId = source.id; dragOffset = 0f },
+                            displacement = { shiftY },
+                            onStart = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); draggingId = source.id; dragOffset = 0f },
                             onDelta = onDragDelta,
                             onFinish = finishDrag,
                             onCancel = cancelDrag
