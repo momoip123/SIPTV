@@ -41,6 +41,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -59,10 +60,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
+import android.os.Build
+import android.view.View
 import com.iptv.player.core.designsystem.theme.TransparentCardBorder
 import com.iptv.player.core.designsystem.theme.BrandBlueDeep
 import com.iptv.player.core.designsystem.theme.BrandBlueStart
@@ -159,11 +164,11 @@ fun IptvPageBackground(modifier: Modifier = Modifier, content: @Composable () ->
     }
 }
 
-/** 卡片 / 输入框的玻璃底色：浅色模式偏白半透明，深色模式偏深半透明。 */
+/** 卡片 / 输入框的毛玻璃底色：深色模式用不透明度更高的冷灰，避免页面文字透出。 */
 @Composable
 fun glassSurfaceColor(): Color {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    return if (dark) Color.White.copy(alpha = 0.10f)
+    return if (dark) Color(0xCC1A1D24)
     else Color(0xFFF7FAFF).copy(alpha = 0.82f)
 }
 
@@ -173,7 +178,7 @@ fun glassCardBrush(): Brush {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     return if (dark) {
         Brush.verticalGradient(
-            listOf(Color.White.copy(alpha = 0.14f), Color.White.copy(alpha = 0.07f))
+            listOf(Color(0xE61A1D24), Color(0xD914171D))
         )
     } else {
         Brush.verticalGradient(
@@ -309,7 +314,27 @@ fun IptvGlassTopBar(
     }
 }
 
-/** 弹窗面板：使用不透明深色底，避免页面文字/卡片从弹窗背后透出来。 */
+/** Android 12+ 给弹窗窗口加背景模糊；低版本由半透明深色底兜底。 */
+@Composable
+internal fun DialogWindowBlur(radiusDp: Int = 28) {
+    val view = LocalView.current
+    LaunchedEffect(view) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return@LaunchedEffect
+        var current: View? = view
+        while (current != null) {
+            if (current is DialogWindowProvider) {
+                runCatching {
+                    val radiusPx = (radiusDp * view.resources.displayMetrics.density).toInt()
+                    current.window?.setBackgroundBlurRadius(radiusPx)
+                }
+                break
+            }
+            current = current.parent as? View
+        }
+    }
+}
+
+/** 弹窗面板：高不透明深色底 + Android 12+ 背景模糊，避免页面文字透出。 */
 @Composable
 fun GlassAlertDialog(
     onDismissRequest: () -> Unit,
@@ -324,14 +349,17 @@ fun GlassAlertDialog(
     val shape = RoundedCornerShape(24.dp)
     AlertDialog(
         onDismissRequest = onDismissRequest,
-        confirmButton = confirmButton,
+        confirmButton = {
+            DialogWindowBlur()
+            confirmButton()
+        },
         modifier = modifier.border(1.dp, TransparentCardBorder, shape),
         dismissButton = dismissButton,
         icon = icon,
         title = title,
         text = text,
         shape = shape,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.92f),
         tonalElevation = 0.dp,
         properties = properties
     )

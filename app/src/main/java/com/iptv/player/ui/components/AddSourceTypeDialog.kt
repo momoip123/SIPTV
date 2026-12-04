@@ -1,6 +1,5 @@
 package com.iptv.player.ui.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.border
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,8 +23,8 @@ import com.iptv.player.core.designsystem.theme.IptvSpacing
 import com.iptv.player.core.designsystem.theme.IptvText
 
 /**
- * 添加类型选择弹窗：两个文字操作项放在一块不透明深色底板上，
- * 避免背后的「我的」页面文字透进弹窗。
+ * 添加类型选择弹窗：每个操作项自己是高不透明毛玻璃，弹窗窗口做背景模糊，
+ * 不加额外的大底板，避免背后的「我的」页面文字透出。
  */
 @Composable
 fun AddSourceTypeDialog(
@@ -38,15 +36,13 @@ fun AddSourceTypeDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = true)
     ) {
-        val panelShape = RoundedCornerShape(20.dp)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh, panelShape)
-                .border(1.dp, glassBorderColor(), panelShape)
                 .padding(horizontal = 14.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(IptvSpacing.md)
         ) {
+            DialogWindowBlur()
             PillAction(
                 label = stringResource(R.string.config_add_source),
                 onClick = onAddSource
@@ -67,7 +63,8 @@ private fun PillAction(
     IptvCard(
         modifier = Modifier.height(68.dp),
         onClick = onClick,
-        shape = RoundedCornerShape(16.dp)
+        shape = RoundedCornerShape(16.dp),
+        container = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.92f)
     ) {
         Row(
             modifier = Modifier
