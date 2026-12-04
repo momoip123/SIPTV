@@ -4,14 +4,14 @@
         <item name="android:statusBarColor">@color/app_background</item>
         <item name="android:navigationBarColor">@color/app_background</item>
         <item name="android:windowBackground">@color/app_background</item>
-        <item name="android:windowLightStatusBar">true</item>
-        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
     </style>
 
     <style name="Theme.IPTVPlayer.Player" parent="android:Theme.Material.NoActionBar">
-        <item name="android:statusBarColor">@color/player_background</item>
-        <item name="android:navigationBarColor">@color/player_background</item>
-        <item name="android:windowBackground">@color/player_background</item>
+        <item name="android:statusBarColor">@color/app_background</item>
+        <item name="android:navigationBarColor">@color/app_background</item>
+        <item name="android:windowBackground">@color/app_background</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
 </resources>

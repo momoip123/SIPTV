@@ -98,8 +98,6 @@ import com.iptv.player.ui.components.PillOptionButton
 import com.iptv.player.ui.components.PillTone
 import com.iptv.player.core.designsystem.theme.IptvRadius
 import com.iptv.player.core.designsystem.theme.BrandBlue
-import com.iptv.player.core.designsystem.theme.CardGray
-import com.iptv.player.core.designsystem.theme.CardGrayBorder
 import com.iptv.player.core.designsystem.theme.BrandBlueDeep
 import com.iptv.player.core.designsystem.theme.BrandBlueSoft
 import com.iptv.player.core.designsystem.theme.BrandBlueStart
@@ -560,14 +558,10 @@ private fun ConfigSectionItem(
         modifier = modifier
             .height(38.dp)
             .clip(RoundedCornerShape(12.dp))
-            .background(
-                if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
-                else Color.Transparent
-            )
+            .background(if (selected) Color.White.copy(alpha = 0.14f) else Color.Transparent)
             .border(
                 width = 1.dp,
-                color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.42f)
-                else Color.Transparent,
+                color = if (selected) Color.White.copy(alpha = 0.28f) else Color.Transparent,
                 shape = RoundedCornerShape(12.dp)
             )
             .clickable(onClick = onClick),
@@ -576,7 +570,7 @@ private fun ConfigSectionItem(
         Text(
             text = label,
             style = IptvText.body15.copy(fontWeight = FontWeight.SemiBold),
-            color = if (selected) MaterialTheme.colorScheme.primary
+            color = if (selected) Color.White
             else MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1
         )
@@ -840,8 +834,8 @@ private fun SourceSection(
                             ),
                         onClick = null,
                         shape = shape,
-                        container = CardGray,
-                        borderColor = CardGrayBorder
+                        container = TransparentCardFill,
+                        borderColor = TransparentCardBorder
                     ) {
                         Row(
                         modifier = Modifier
@@ -868,16 +862,16 @@ private fun SourceSection(
                                     CircularProgressIndicator(
                                         modifier = Modifier.size(12.dp),
                                         strokeWidth = 1.5.dp,
-                                        color = MaterialTheme.colorScheme.primary
+                                        color = MaterialTheme.colorScheme.onSurface
                                     )
                                 } else if (source.type == com.iptv.player.domain.model.SourceType.URL) {
-                                    LatencyTag(latency = latency[source.id])
+                                    LatencyTag(latency = latency[source.id], onDark = true)
                                     Spacer(modifier = Modifier.width(5.dp))
                                 }
                                 Text(
                                     text = sourceTypeLabel(source.type),
                                     style = IptvText.badge.copy(fontWeight = FontWeight.SemiBold),
-                                    color = MaterialTheme.colorScheme.primary
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                             }
                             Spacer(modifier = Modifier.height(3.dp))
@@ -958,20 +952,20 @@ private fun LatencyTag(latency: LatencyState?, onDark: Boolean = false) {
         is LatencyState.Success -> Text(
             text = "${latency.millis}ms",
             style = IptvText.badge.copy(fontSize = 11.sp),
-            color = if (onDark) Color.White.copy(alpha = 0.85f)
+            color = if (onDark) Color.White.copy(alpha = 0.75f)
             else MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1
         )
         LatencyState.Timeout -> Text(
             text = stringResource(R.string.config_latency_timeout),
             style = IptvText.badge.copy(fontSize = 11.sp),
-            color = if (onDark) Color(0xFFFFD1D1) else ErrorRed,
+            color = if (onDark) Color(0xFFFF9A9A) else ErrorRed,
             maxLines = 1
         )
     }
 }
 
-/** 带圈对勾：浅灰卡片上用蓝底白勾，未选中为白底灰圈 */
+/** 带圈对勾：选中（启用）为蓝底白勾，未选中为灰圈灰勾 */
 @Composable
 private fun ActiveCheckButton(
     active: Boolean,
@@ -983,13 +977,13 @@ private fun ActiveCheckButton(
             .size(22.dp)
             .clip(CircleShape)
             .background(
-                if (active) MaterialTheme.colorScheme.primary
-                else Color.White
+                if (active) Color.White.copy(alpha = 0.92f)
+                else Color.White.copy(alpha = 0.05f)
             )
             .border(
                 width = 1.dp,
-                color = if (active) MaterialTheme.colorScheme.primary
-                else CardGrayBorder,
+                color = if (active) Color.White.copy(alpha = 0.92f)
+                else Color.White.copy(alpha = 0.22f),
                 shape = CircleShape
             )
             .clickable(onClick = onClick)
@@ -999,7 +993,7 @@ private fun ActiveCheckButton(
         Icon(
             imageVector = Icons.Filled.Check,
             contentDescription = null,
-            tint = if (active) Color.White else Color(0xFF9AA7B8),
+            tint = if (active) Color(0xFF07090E) else Color.White.copy(alpha = 0.50f),
             modifier = Modifier.size(11.dp)
         )
     }
@@ -1198,8 +1192,8 @@ private fun EpgSection(
                             ),
                         onClick = null,
                         shape = shape,
-                        container = CardGray,
-                        borderColor = CardGrayBorder
+                        container = TransparentCardFill,
+                        borderColor = TransparentCardBorder
                     ) {
                     Row(
                         modifier = Modifier
@@ -1216,7 +1210,7 @@ private fun EpgSection(
                                         fontSize = 15.sp,
                                         fontWeight = FontWeight.Bold
                                     ),
-                                        color = MaterialTheme.colorScheme.onSurface,
+                                        color = Color.White,
                                         maxLines = 1,
                                         modifier = Modifier.weight(1f)
                                     )
@@ -1225,16 +1219,16 @@ private fun EpgSection(
                                     CircularProgressIndicator(
                                         modifier = Modifier.size(12.dp),
                                         strokeWidth = 1.5.dp,
-                                        color = MaterialTheme.colorScheme.primary
+                                        color = Color.White
                                     )
                                 } else {
-                                    LatencyTag(latency = latency[source.id])
+                                    LatencyTag(latency = latency[source.id], onDark = true)
                                     Spacer(modifier = Modifier.width(5.dp))
                                 }
                                 Text(
                                     text = "节目单",
                                     style = IptvText.badge.copy(fontWeight = FontWeight.SemiBold),
-                                    color = MaterialTheme.colorScheme.primary
+                                    color = Color.White
                                 )
                             }
                             Spacer(modifier = Modifier.height(3.dp))
@@ -1254,7 +1248,7 @@ private fun EpgSection(
                             CompactIconAction(
                                 icon = Icons.Filled.Refresh,
                                 contentDescription = stringResource(R.string.config_epg_update),
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = Color(0xFF9BB3FF),
                                 onClick = { onRefresh(source) }
                             )
                         }

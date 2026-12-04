@@ -10,7 +10,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import com.iptv.player.MainActivity
 import androidx.compose.runtime.LaunchedEffect
-import com.iptv.player.core.designsystem.theme.IptvPlayerTheme
+import com.iptv.player.core.designsystem.theme.IptvTheme
 import com.iptv.player.di.AppViewModels
 
 /**
@@ -40,7 +40,7 @@ class PlayerActivity : ComponentActivity() {
         intent.removeExtra(EXTRA_START_FULLSCREEN)
 
         setContent {
-            IptvPlayerTheme {
+            IptvTheme {
                 LaunchedEffect(channelId) {
                     if (channelId > 0) playerViewModel.openChannel(channelId)
                 }

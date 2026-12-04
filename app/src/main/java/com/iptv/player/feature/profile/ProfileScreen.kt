@@ -75,8 +75,7 @@ import com.iptv.player.feature.player.LocalSubtitleModels
 import com.iptv.player.ui.components.PillDialogButton
 import com.iptv.player.ui.components.GlassAlertDialog
 import com.iptv.player.ui.components.PillOptionButton
-import com.iptv.player.core.designsystem.theme.CardGray
-import com.iptv.player.core.designsystem.theme.CardGrayBorder
+import com.iptv.player.core.designsystem.theme.BrandBlue
 import com.iptv.player.core.designsystem.theme.BrandBlueDeep
 import com.iptv.player.core.designsystem.theme.BrandBlueSoft
 import com.iptv.player.core.designsystem.theme.BrandBlueStart
@@ -605,8 +604,8 @@ private fun MenuRow(
     IptvCard(
         modifier = modifier.height(52.dp),
         onClick = if (enabled) onClick else null,
-        container = CardGray,
-        borderColor = CardGrayBorder
+        container = TransparentCardFill,
+        borderColor = TransparentCardBorder
     ) {
         Row(
             modifier = Modifier
@@ -621,8 +620,8 @@ private fun MenuRow(
                         fontSize = 15.sp,
                         fontWeight = FontWeight.SemiBold
                     ),
-                    color = if (enabled) MaterialTheme.colorScheme.onSurface
-                    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
+                    color = if (enabled) Color.White
+                    else Color.White.copy(alpha = 0.48f),
                     maxLines = 1
                 )
                 if (value != null) {
@@ -630,7 +629,7 @@ private fun MenuRow(
                     AutoFitText(
                         text = value,
                         style = IptvText.caption.copy(fontSize = 12.sp),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = Color(0xFFB6C2D2),
                         maxLines = 1
                     )
                 }
@@ -641,13 +640,13 @@ private fun MenuRow(
                     modifier = Modifier
                         .size(30.dp)
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)),
+                        .background(Color.White.copy(alpha = 0.10f)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = Color.White,
                         modifier = Modifier.size(16.dp)
                     )
                 }

@@ -2,79 +2,75 @@ package com.iptv.player.core.designsystem.theme
 
 import androidx.compose.ui.graphics.Color
 
-// ===== 品牌色：清爽蓝，大众最熟悉的“科技蓝”，克制使用 =====
-/** 主色 #0065F5：与参考图「全屏播放」按钮一致的高饱和蓝 */
-val BrandBlue = Color(0xFF0065F5)
+// ===== 品牌色：蓝紫系，克制使用，不做大面积渐变 =====
+/** 主色 #4F63F5 */
+val BrandBlue = Color(0xFF4F63F5)
 
-/** 辅助亮色 #3D8BFF */
-val BrandBlueStart = Color(0xFF3D8BFF)
+/** 辅助亮色 #7183FF */
+val BrandBlueStart = Color(0xFF7183FF)
 
-/** 深色按压 / 强调 #0050D6 */
-val BrandBlueDeep = Color(0xFF0050D6)
+/** 深色按压 / 强调 #3B4EDB */
+val BrandBlueDeep = Color(0xFF3B4EDB)
 
-/** 主色浅底 #E8F1FF */
-val BrandBlueSoft = Color(0xFFE8F1FF)
+/** 主色浅底 #EEF1FF */
+val BrandBlueSoft = Color(0xFFEEF1FF)
 
 val BrandBlue90 = BrandBlue
 val BrandBlueLight = BrandBlueStart
 
-// ===== 背景与表面：蓝白基底，白卡 + 淡蓝描边 =====
-/** 页面背景：纯白 */
-val AppBackground = Color(0xFFFFFFFF)
+// ===== 背景与表面：偏中性的冷灰，避免整页蓝色 =====
+/** 页面背景：深色弥散基底（完整柔光在 IptvPageBackground 中绘制） */
+val AppBackground = Color(0xFF2B2A31)
 
 /** 兼容旧调用的背景色，统一改为同色 */
 val BgGradientStart = AppBackground
 val BgGradientMid = AppBackground
 val BgGradientEnd = AppBackground
 
-/** 纯白：卡片、底栏、按钮文字 */
+/** 纯白仅用于品牌按钮文字与需要高对比的图标；卡片不再使用实心白 */
 val SurfaceWhite = Color(0xFFFFFFFF)
 
-/** 玻璃卡片底色（白底上的浅灰覆盖） */
-val GlassSurface = Color(0xFFFFFFFF)
-val GlassBorder = Color(0xFFE3E8F0)
-val GlassSurfaceSolid = Color(0xFFFFFFFF)
-val LightSurfaceSolid = Color(0xFFF1F3F6)
+/** 玻璃卡片底色（深色底上的半透明覆盖） */
+val GlassSurface = Color(0x1FFFFFFF)
+val GlassBorder = Color(0x42FFFFFF)
+val GlassSurfaceSolid = Color(0xFF1A1D24)
+val LightSurfaceSolid = Color(0xFF0E0F12)
 
-/** 页面卡片专用浅灰 */
-val CardGray = Color(0xFFF1F3F6)
-val CardGrayBorder = Color(0xFFE4E8EE)
-
-/** 卡片 / 输入框的次级浅灰底 */
-val SurfaceMist = Color(0xFFF1F3F6)
+/** 卡片 / 输入框的次级玻璃底 */
+val SurfaceMist = Color(0xFF17191E)
 
 /** 次级填充 */
-val SurfaceBlueWhite = Color(0xFFF1F3F6)
-val SurfaceBlueWhiteAlt = Color(0xFFF6F8FA)
+val SurfaceBlueWhite = Color(0xFFF3F5FA)
+val SurfaceBlueWhiteAlt = Color(0xFFF7F8FB)
 
 // ===== 文字 =====
-/** 主文字：深蓝黑 */
-val TextPrimary = Color(0xFF16202E)
+/** 主文字：浅灰底上的高对比文字 */
+val TextPrimary = Color(0xFF1A1E26)
 /** 辅助文字 */
-val TextSecondary = Color(0xFF5B6B82)
+val TextSecondary = Color(0xFF5B6475)
 /** 三级文字 */
-val TextTertiary = Color(0xFF8A99AD)
-/** 分割线：淡蓝细线 */
-val DividerLight = Color(0xFFDCE8F6)
+val TextTertiary = Color(0xFF7C8494)
+/** 分割线：浅灰底上的细线 */
+val DividerLight = Color(0xFFD2D6DD)
 
 // ===== 语义色 =====
-val SuccessGreen = Color(0xFF10A56A)
-val WarningAmber = Color(0xFFE08600)
+val SuccessGreen = Color(0xFF16A36A)
+val WarningAmber = Color(0xFFD97706)
 val ErrorRed = Color(0xFFE5484D)
-val FavoriteRed = Color(0xFFF0546A)
+val FavoriteRed = Color(0xFFE5484D)
 
-// ===== 阴影：淡蓝，轻而干净 =====
-val CardShadowColor = Color(0x14202A37)
+// ===== 阴影：轻、自然 =====
+val CardShadowColor = Color(0x1F1A1F28)
 
-/** 卡片模板：浅灰卡 + 灰色细边 */
-val TransparentCardFill = CardGray
-val TransparentCardBorder = CardGrayBorder
+/** 透明玻璃卡片模板：极低白膜 + 细白边，背景渐变透出 */
+val TransparentCardFill = Color(0x0CFFFFFF)
+val TransparentCardBorder = Color(0x1AFFFFFF)
 
 /** 直播状态：克制的绿色，只用于小圆点与状态文字。 */
-val LiveGreen = Color(0xFF12B76A)
-val FloatingShadowColor = Color(0x1F2C5A96)
+val LiveGreen = Color(0xFF21B573)
+val FloatingShadowColor = Color(0x24151A24)
 
-// ===== 深色模式（仅播放页等沉浸场景使用） =====
+// ===== 深色模式 =====
 val DarkSurface = Color(0xFF000000)
 val DarkSurfaceElevated = Color(0xFF0E0F12)
 val DarkSurfaceAlt = Color(0xFF1A1C22)
@@ -82,7 +78,7 @@ val DarkTextPrimary = Color(0xFFF3F5F9)
 val DarkTextSecondary = Color(0xFFA5ADBC)
 val DarkDivider = Color(0xFF2B303A)
 
-// ===== 播放页：沉浸深色，不跟随主界面蓝白 =====
+// ===== 播放页：真正的中性深色，不用深蓝渐变 =====
 val PlayerBg = Color(0xFF07090E)
 val PlayerCard = Color(0xFF11151E)
 val PlayerStageStart = Color(0xFF10141C)

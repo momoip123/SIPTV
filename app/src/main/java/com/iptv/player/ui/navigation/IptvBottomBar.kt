@@ -50,8 +50,8 @@ import com.iptv.player.ui.components.glassBorderColor
 import com.iptv.player.ui.components.glassSurfaceColor
 
 /**
- * 底部导航：白底 + 淡蓝描边 + 轻阴影，5 个 tab 与「+」在同一容器内。
- * 选中态为浅蓝图标底 + 蓝色图标文字。
+ * 底部导航：实心 surface + 1dp 边框 + 轻阴影，5 个 tab 与「+」在同一容器内。
+ * 选中态只做图标底色与文字色变化，不再套胶囊、不再用蓝色渐变。
  */
 @Composable
 fun IptvBottomBar(
@@ -160,17 +160,13 @@ private fun NavItem(
         Box(
             modifier = Modifier
                 .size(32.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(
-                    if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
-                    else Color.Transparent
-                ),
+                .clip(RoundedCornerShape(10.dp)),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = label,
-                tint = if (selected) MaterialTheme.colorScheme.primary
+                tint = if (selected) MaterialTheme.colorScheme.onSurface
                 else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(20.dp)
             )
@@ -179,7 +175,7 @@ private fun NavItem(
         Text(
             text = label,
             style = IptvText.navLabel,
-            color = if (selected) MaterialTheme.colorScheme.primary
+            color = if (selected) MaterialTheme.colorScheme.onSurface
             else MaterialTheme.colorScheme.onSurfaceVariant,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
         )
