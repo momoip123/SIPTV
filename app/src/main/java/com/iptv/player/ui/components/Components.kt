@@ -934,11 +934,11 @@ fun SettingSwitchRow(
                 )
             }
         }
-        CircleCheckToggle(
-            checked = checked,
+        GreenCheckToggle(
+            active = checked,
+            size = 26.dp,
             contentDescription = title,
-            onCheckedChange = onCheckedChange,
-            enabled = enabled
+            onClick = if (enabled) ({ onCheckedChange(!checked) }) else null
         )
     }
 }

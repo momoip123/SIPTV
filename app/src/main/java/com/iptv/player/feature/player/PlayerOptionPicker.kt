@@ -31,7 +31,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import androidx.compose.ui.graphics.Brush
+import com.iptv.player.ui.components.DialogWindowBlur
+import android.os.Build
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -76,7 +78,8 @@ fun PlayerOptionDialog(
     onDismiss: () -> Unit,
     footer: (@Composable () -> Unit)? = null,
     extra: (@Composable () -> Unit)? = null,
-    fullscreen: Boolean = false
+    fullscreen: Boolean = false,
+    glass: Boolean = false
 ) {
     val screenHeight = LocalConfiguration.current.screenHeightDp.dp
     var shown by remember { mutableStateOf(false) }
@@ -89,11 +92,18 @@ fun PlayerOptionDialog(
         )
     ) {
         ImmersiveSheetEffect()
+        if (glass) DialogWindowBlur(radiusDp = 44)
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 // 不再铺满整屏：非全屏是居中的小悬浮窗，全屏是从右侧滑入的窄抽屉
-                .background(if (fullscreen) Color(0x4D03050A) else Color(0x3303050A))
+                .background(
+                    when {
+                        glass -> Color(0x1A03050A)
+                        fullscreen -> Color(0x4D03050A)
+                        else -> Color(0x3303050A)
+                    }
+                )
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -114,14 +124,19 @@ fun PlayerOptionDialog(
                     fadeOut(tween(120))
                 }
             ) {
-            Surface(
-                // 与 App 背景同色，切页时不会出现一块更黑的实心面板
-                color = AppBackground,
-                shape = if (fullscreen) {
-                    RoundedCornerShape(topStart = IptvRadius.lg, bottomStart = IptvRadius.lg)
-                } else {
-                    RoundedCornerShape(IptvRadius.lg)
-                },
+            val panelShape = if (fullscreen) {
+                RoundedCornerShape(topStart = IptvRadius.lg, bottomStart = IptvRadius.lg)
+            } else {
+                RoundedCornerShape(IptvRadius.lg)
+            }
+            // 字幕面板要玻璃质感：半透白膜 + 系统背景模糊；比例等面板仍用 App 背景色
+            val canBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+            val glassColors = if (canBlur) {
+                listOf(Color(0x1FFFFFFF), Color(0x12FFFFFF), Color(0x0CFFFFFF))
+            } else {
+                listOf(Color(0x4D1A1D24), Color(0x451A1D24), Color(0x3D1A1D24))
+            }
+            Box(
                 modifier = Modifier
                     .then(
                         if (fullscreen) {
@@ -135,6 +150,16 @@ fun PlayerOptionDialog(
                                 .heightIn(max = screenHeight * 0.66f)
                         }
                     )
+                    .clip(panelShape)
+                    .then(
+                        if (glass) {
+                            Modifier
+                                .background(Brush.verticalGradient(glassColors))
+                                .border(1.dp, Color(0x33FFFFFF), panelShape)
+                        } else {
+                            Modifier.background(AppBackground)
+                        }
+                    )
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -144,7 +169,7 @@ fun PlayerOptionDialog(
                 Column(modifier = Modifier.padding(vertical = 6.dp)) {
                     Text(
                         text = title,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        color = Color.White,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(
@@ -157,7 +182,7 @@ fun PlayerOptionDialog(
 
                     LazyColumn(modifier = Modifier.heightIn(max = if (fullscreen) 320.dp else 360.dp)) {
                         items(options) { option ->
-                            OptionRow(option)
+                            OptionRow(option, card = glass)
                         }
                     }
 
@@ -185,32 +210,51 @@ fun PlayerOptionDialog(
 }
 
 @Composable
-private fun OptionRow(option: PickerOption) {
-    val shape = RoundedCornerShape(percent = 50)
+private fun OptionRow(option: PickerOption, card: Boolean = false) {
     val active = option.selected && option.enabled
     val alpha = if (option.enabled) 1f else 0.45f
+    // 卡片形态完全对齐频道卡片：52dp 高、白膜 0.045、10% 白边、14dp 内边距
+    val shape = if (card) RoundedCornerShape(IptvRadius.card) else RoundedCornerShape(percent = 50)
+    val labelColor = if (card) Color.White.copy(alpha = alpha)
+    else MaterialTheme.colorScheme.onSurface.copy(alpha = alpha)
+    val detailColor = if (card) Color(0xFFB6C2D2).copy(alpha = alpha)
+    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha)
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 2.dp)
-            .height(44.dp)
+            .padding(
+                horizontal = if (card) 8.dp else 12.dp,
+                vertical = if (card) 3.dp else 2.dp
+            )
+            .height(if (card) 52.dp else 44.dp)
             .clip(shape)
+            .then(
+                if (card) {
+                    Modifier
+                        .background(Color.White.copy(alpha = if (active) 0.10f else 0.045f))
+                        .border(
+                            1.dp,
+                            Color.White.copy(alpha = if (active) 0.22f else 0.10f),
+                            shape
+                        )
+                } else Modifier
+            )
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 enabled = option.enabled,
                 onClick = option.onClick
             )
-            .padding(horizontal = 18.dp),
+            .padding(horizontal = if (card) 14.dp else 18.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = option.label,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = alpha),
-                fontSize = 14.sp,
-                fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
+                color = labelColor,
+                fontSize = if (card) 15.sp else 14.sp,
+                fontWeight = if (active || card) FontWeight.SemiBold else FontWeight.Medium,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
@@ -218,7 +262,7 @@ private fun OptionRow(option: PickerOption) {
                 Spacer(modifier = Modifier.height(3.dp))
                 Text(
                     text = detail,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha),
+                    color = detailColor,
                     fontSize = 12.sp,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
@@ -229,8 +273,8 @@ private fun OptionRow(option: PickerOption) {
             Icon(
                 imageVector = Icons.Filled.Check,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.size(17.dp)
+                tint = if (card) Color(0xFF34C759) else MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(if (card) 18.dp else 17.dp)
             )
         }
     }
@@ -247,14 +291,14 @@ fun PickerActionButton(
         modifier = modifier
             .height(40.dp)
             .clip(RoundedCornerShape(20.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(20.dp))
+            .background(Color(0x1FFFFFFF))
+            .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(20.dp))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = text,
-            color = MaterialTheme.colorScheme.onSurface,
+            color = Color.White,
             fontSize = 13.sp,
             fontWeight = FontWeight.Medium
         )
@@ -267,7 +311,7 @@ fun PickerHint(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
         modifier = modifier,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = Color.White.copy(alpha = 0.72f),
         fontSize = 12.sp,
         textAlign = TextAlign.Center,
         lineHeight = 18.sp

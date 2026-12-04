@@ -58,7 +58,7 @@ import com.iptv.player.data.proxy.ProxyTestResult
 import com.iptv.player.data.proxy.ProxyType
 import com.iptv.player.domain.model.PlayerSettings
 import com.iptv.player.ui.components.AutoFitText
-import com.iptv.player.ui.components.CircleCheckToggle
+import com.iptv.player.ui.components.GreenCheckToggle
 import com.iptv.player.ui.components.GlassAlertDialog
 import com.iptv.player.ui.components.IptvCard
 import com.iptv.player.ui.components.IptvFixedTopBarPage
@@ -267,10 +267,11 @@ private fun ProxyCard(
                     highlighted = profile.enabled
                 )
                 Spacer(modifier = Modifier.size(8.dp))
-                CircleCheckToggle(
-                    checked = profile.enabled,
+                GreenCheckToggle(
+                    active = profile.enabled,
+                    size = 26.dp,
                     contentDescription = profile.name,
-                    onCheckedChange = onToggle
+                    onClick = { onToggle(!profile.enabled) }
                 )
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -511,11 +512,15 @@ private fun ProxyEditorDialog(
                             .padding(vertical = 7.dp, horizontal = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        CircleCheckToggle(
-                            checked = checked,
+                        GreenCheckToggle(
+                            active = checked,
                             contentDescription = sourceName,
-                            onCheckedChange = { on ->
-                                selectedSources = if (on) selectedSources + id else selectedSources - id
+                            onClick = {
+                                selectedSources = if (checked) {
+                                    selectedSources - id
+                                } else {
+                                    selectedSources + id
+                                }
                             },
                             size = 22.dp
                         )

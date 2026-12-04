@@ -54,8 +54,6 @@ import androidx.compose.material.icons.filled.Brightness6
 import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material.icons.filled.HighQuality
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material.icons.filled.SkipPrevious
@@ -642,31 +640,6 @@ fun PlayerScreen(
                             .align(Alignment.Center)
                             .padding(IptvSpacing.xxl)
                     )
-                }
-
-                if (state.errorMessage == null && isLandscape) {
-                    // 全屏画面左下角悬浮播放/暂停键；竖屏不再显示，双击画面即可暂停
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.BottomStart)
-                            .padding(
-                                start = 14.dp,
-                                bottom = if (isLandscape && showControls) 82.dp else 14.dp
-                            )
-                            .size(44.dp)
-                            .clip(CircleShape)
-                            .background(Color.White)
-                            .clickable(onClick = viewModel::togglePlayPause),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = if (state.isPlaying) Icons.Filled.Pause
-                            else Icons.Filled.PlayArrow,
-                            contentDescription = stringResource(R.string.player_play_pause),
-                            tint = Color(0xFF07090E),
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
                 }
 
                 if (showControls && state.errorMessage == null) {

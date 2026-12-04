@@ -353,6 +353,7 @@ fun SubtitleOptionsSheet(
         options = options,
         onDismiss = onDismiss,
         fullscreen = fullscreen,
+        glass = true,
         footer = {
             Row(
                 modifier = Modifier
