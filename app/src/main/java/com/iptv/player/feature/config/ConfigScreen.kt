@@ -59,6 +59,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -733,6 +734,7 @@ private fun SourceSection(
             )
         } else {
             sources.forEachIndexed { index, source ->
+                key(source.id) {
                 val shape = RoundedCornerShape(IptvRadius.card)
                 val deleteWidthPx = with(LocalDensity.current) { 76.dp.toPx() }
                 val offsetX = remember(source.id) { Animatable(0f) }
@@ -764,28 +766,22 @@ private fun SourceSection(
                         )
                         .clip(shape)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .matchParentSize()
-                            .background(MaterialTheme.colorScheme.surfaceVariant)
-                    ) {
-                        // 只在左滑时渲染删除层，避免半透明玻璃卡片透出红色
-                        if (offsetX.value < -1f) {
-                            Box(
-                                modifier = Modifier
-                                    .align(Alignment.CenterEnd)
-                                    .fillMaxHeight()
-                                    .width(76.dp)
-                                    .background(ErrorRed)
-                                    .clickable { onDelete(source) },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.action_delete),
-                                    style = IptvText.badge.copy(fontWeight = FontWeight.SemiBold),
-                                    color = Color.White
-                                )
-                            }
+                    // 只渲染右侧删除层，不再铺满整卡深色底，透明玻璃才能透出页面背景
+                    if (offsetX.value < -1f) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.CenterEnd)
+                                .fillMaxHeight()
+                                .width(76.dp)
+                                .background(ErrorRed)
+                                .clickable { onDelete(source) },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = stringResource(R.string.action_delete),
+                                style = IptvText.badge.copy(fontWeight = FontWeight.SemiBold),
+                                color = Color.White
+                            )
                         }
                     }
 
@@ -906,6 +902,7 @@ private fun SourceSection(
                             onClick = { onSetDefault(source) }
                         )
                     }
+                }
                 }
                 }
             }
@@ -1096,6 +1093,7 @@ private fun EpgSection(
             )
         } else {
             sources.forEachIndexed { index, source ->
+                key(source.id) {
                 val shape = RoundedCornerShape(IptvRadius.card)
                 val deleteWidthPx = with(LocalDensity.current) { 76.dp.toPx() }
                 val offsetX = remember(source.id) { Animatable(0f) }
@@ -1125,27 +1123,22 @@ private fun EpgSection(
                         )
                         .clip(shape)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .matchParentSize()
-                            .background(MaterialTheme.colorScheme.surfaceVariant)
-                    ) {
-                        if (offsetX.value < -1f) {
-                            Box(
-                                modifier = Modifier
-                                    .align(Alignment.CenterEnd)
-                                    .fillMaxHeight()
-                                    .width(76.dp)
-                                    .background(ErrorRed)
-                                    .clickable { onDelete(source) },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.action_delete),
-                                    style = IptvText.badge.copy(fontWeight = FontWeight.SemiBold),
-                                    color = Color.White
-                                )
-                            }
+                    // 只渲染右侧删除层，不再铺满整卡深色底，透明玻璃才能透出页面背景
+                    if (offsetX.value < -1f) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.CenterEnd)
+                                .fillMaxHeight()
+                                .width(76.dp)
+                                .background(ErrorRed)
+                                .clickable { onDelete(source) },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = stringResource(R.string.action_delete),
+                                style = IptvText.badge.copy(fontWeight = FontWeight.SemiBold),
+                                color = Color.White
+                            )
                         }
                     }
 
@@ -1265,6 +1258,7 @@ private fun EpgSection(
                             onClick = { onSetDefault(source) }
                         )
                     }
+                }
                 }
                 }
             }

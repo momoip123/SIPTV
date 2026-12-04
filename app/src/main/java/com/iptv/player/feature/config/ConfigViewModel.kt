@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -64,6 +65,13 @@ sealed interface ConfigEvent {
     data class SourceUpdated(val name: String, val channels: Int) : ConfigEvent
 }
 
+private fun <T> reorderById(list: List<T>, order: List<Long>?, id: (T) -> Long): List<T> {
+    if (order == null || order.size != list.size) return list
+    val byId = list.associateBy(id)
+    val reordered = order.mapNotNull(byId::get)
+    return if (reordered.size == list.size) reordered else list
+}
+
 class ConfigViewModel(
     private val sourceRepository: SourceRepository,
     private val epgRepository: EpgRepository,
@@ -82,9 +90,31 @@ class ConfigViewModel(
         val latency: Map<String, LatencyState> = emptyMap()
     )
 
+    /** 排序后的乐观顺序：松手立刻按新顺序重组，等 Room 推送同序数据后再释放，避免先弹回原位再跳过去 */
+    private val pendingSourceOrder = kotlinx.coroutines.flow.MutableStateFlow<List<Long>?>(null)
+    private val pendingEpgOrder = kotlinx.coroutines.flow.MutableStateFlow<List<Long>?>(null)
+
+    private val orderedSources = sourceRepository.observeSources()
+        .onEach { list ->
+            val order = pendingSourceOrder.value
+            if (order != null && list.map { it.id } == order) {
+                pendingSourceOrder.value = null
+            }
+        }
+        .combine(pendingSourceOrder) { list, order -> reorderById(list, order) { it.id } }
+
+    private val orderedEpgSources = epgRepository.observeSources()
+        .onEach { list ->
+            val order = pendingEpgOrder.value
+            if (order != null && list.map { it.id } == order) {
+                pendingEpgOrder.value = null
+            }
+        }
+        .combine(pendingEpgOrder) { list, order -> reorderById(list, order) { it.id } }
+
     val uiState: StateFlow<ConfigUiState> = combine(
-        sourceRepository.observeSources(),
-        epgRepository.observeSources(),
+        orderedSources,
+        orderedEpgSources,
         settings.playerSettings,
         settings.subtitleStyle,
         busy
@@ -231,7 +261,12 @@ class ConfigViewModel(
         val list = uiState.value.sources.toMutableList()
         if (from !in list.indices || to !in list.indices || from == to) return
         list.add(to, list.removeAt(from))
-        viewModelScope.launch { sourceRepository.reorderSources(list.map { it.id }) }
+        val ids = list.map { it.id }
+        pendingSourceOrder.value = ids
+        viewModelScope.launch {
+            runCatching { sourceRepository.reorderSources(ids) }
+                .onFailure { if (pendingSourceOrder.value == ids) pendingSourceOrder.value = null }
+        }
     }
 
     fun setDefaultSource(source: LiveSource) {
@@ -301,7 +336,12 @@ class ConfigViewModel(
         val list = uiState.value.epgSources.toMutableList()
         if (from !in list.indices || to !in list.indices || from == to) return
         list.add(to, list.removeAt(from))
-        viewModelScope.launch { epgRepository.reorderSources(list.map { it.id }) }
+        val ids = list.map { it.id }
+        pendingEpgOrder.value = ids
+        viewModelScope.launch {
+            runCatching { epgRepository.reorderSources(ids) }
+                .onFailure { if (pendingEpgOrder.value == ids) pendingEpgOrder.value = null }
+        }
     }
 
     fun setDefaultEpg(source: EpgSource) {
