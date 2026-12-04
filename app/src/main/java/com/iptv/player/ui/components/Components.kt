@@ -309,7 +309,7 @@ fun IptvGlassTopBar(
     }
 }
 
-/** 透明玻璃弹窗：低透明白膜 + 细边，替代默认深色实体面板。 */
+/** 弹窗面板：使用不透明深色底，避免页面文字/卡片从弹窗背后透出来。 */
 @Composable
 fun GlassAlertDialog(
     onDismissRequest: () -> Unit,
@@ -331,7 +331,7 @@ fun GlassAlertDialog(
         title = title,
         text = text,
         shape = shape,
-        containerColor = Color.White.copy(alpha = 0.10f),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         tonalElevation = 0.dp,
         properties = properties
     )

@@ -1,5 +1,6 @@
 package com.iptv.player.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.border
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,7 +25,8 @@ import com.iptv.player.core.designsystem.theme.IptvSpacing
 import com.iptv.player.core.designsystem.theme.IptvText
 
 /**
- * 添加类型选择弹窗：只保留两个文字操作项，无图标、无箭头、无外层底板。
+ * 添加类型选择弹窗：两个文字操作项放在一块不透明深色底板上，
+ * 避免背后的「我的」页面文字透进弹窗。
  */
 @Composable
 fun AddSourceTypeDialog(
@@ -35,9 +38,12 @@ fun AddSourceTypeDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = true)
     ) {
+        val panelShape = RoundedCornerShape(20.dp)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh, panelShape)
+                .border(1.dp, glassBorderColor(), panelShape)
                 .padding(horizontal = 14.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(IptvSpacing.md)
         ) {
