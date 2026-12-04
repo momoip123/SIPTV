@@ -186,6 +186,12 @@
     <string name="profile_view_poster_desc">Cartes 16:9 sur deux colonnes mettant en avant l’image et le nom</string>
     <string name="profile_view_logo">Grille de logos</string>
     <string name="profile_view_logo_desc">Tuiles de logos sur quatre colonnes pour parcourir rapidement</string>
+    <string name="profile_decoder">Réglages de décodage</string>
+    <string name="profile_decoder_hardware">Décodage matériel</string>
+    <string name="profile_decoder_hardware_desc">Privilégie le décodeur matériel de l appareil: consommation réduite et meilleures performances</string>
+    <string name="profile_decoder_software">Décodage logiciel</string>
+    <string name="profile_decoder_software_desc">Privilégie le décodage logiciel du système: meilleure compatibilité, consommation plus élevée</string>
+    <string name="profile_decoder_hint">S applique après réouverture d une chaîne. La lecture peut échouer si l appareil n a pas de décodeur pour ce codec.</string>
     <string name="profile_language">Langue de l\'application</string>
     <string name="profile_appearance">Apparence</string>
     <string name="profile_appearance_light">Clair</string>

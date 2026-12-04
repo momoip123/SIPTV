@@ -186,6 +186,12 @@
     <string name="profile_view_poster_desc">Zweispaltige 16:9-Karten mit Sendergrafik und Namen</string>
     <string name="profile_view_logo">Logo-Raster</string>
     <string name="profile_view_logo_desc">Vierspalten-Raster für schnelles Durchblättern</string>
+    <string name="profile_decoder">Decoder-Einstellungen</string>
+    <string name="profile_decoder_hardware">Hardware-Dekodierung</string>
+    <string name="profile_decoder_hardware_desc">Bevorzugt den Hardware-Decoder des Geräts: wenig Strom, gute Leistung</string>
+    <string name="profile_decoder_software">Software-Dekodierung</string>
+    <string name="profile_decoder_software_desc">Bevorzugt die System-Software-Dekodierung: bessere Kompatibilität, höherer Stromverbrauch</string>
+    <string name="profile_decoder_hint">Gilt nach erneutem Öffnen eines Kanals. Ohne passenden Decoder kann die Wiedergabe weiterhin fehlschlagen.</string>
     <string name="profile_language">App-Sprache</string>
     <string name="profile_appearance">Darstellung</string>
     <string name="profile_appearance_light">Hell</string>

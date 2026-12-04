@@ -6,6 +6,7 @@ import com.iptv.player.BuildConfig
 import com.iptv.player.data.local.SettingsDataStore
 import com.iptv.player.domain.model.AppPreferences
 import com.iptv.player.domain.model.ChannelLayout
+import com.iptv.player.domain.model.DecoderMode
 import com.iptv.player.domain.model.AiSubtitleConfig
 import com.iptv.player.domain.model.FavoriteItem
 import com.iptv.player.domain.model.PlaybackRecord
@@ -18,6 +19,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -69,6 +71,10 @@ class ProfileViewModel(
         initialValue = ProfileUiState()
     )
 
+    val decoderMode: StateFlow<DecoderMode> = settings.playerSettings
+        .map { it.decoderMode }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), DecoderMode.HARDWARE)
+
     val favorites: StateFlow<List<FavoriteItem>> = channelRepository.observeFavorites()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
@@ -81,6 +87,11 @@ class ProfileViewModel(
 
     fun setChannelLayout(layout: ChannelLayout) {
         viewModelScope.launch { settings.setChannelLayout(layout) }
+    }
+
+    /** 硬件/软件解码切换；下次打开播放页时生效。 */
+    fun setDecoderMode(mode: DecoderMode) {
+        viewModelScope.launch { settings.setDecoderMode(mode) }
     }
 
     private val weatherApiMutex = Mutex()

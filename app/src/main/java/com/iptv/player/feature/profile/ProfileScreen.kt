@@ -94,6 +94,7 @@ import com.iptv.player.core.util.AppLanguage
 import com.iptv.player.core.util.LocaleStore
 import com.iptv.player.core.util.findActivity
 import com.iptv.player.domain.model.ChannelLayout
+import com.iptv.player.domain.model.DecoderMode
 import com.iptv.player.di.AppViewModels
 import com.iptv.player.ui.components.AutoFitText
 import com.iptv.player.ui.components.IptvCard
@@ -112,11 +113,13 @@ fun ProfileScreen(
     viewModel: ProfileViewModel = viewModel(factory = AppViewModels.profile)
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val decoderMode by viewModel.decoderMode.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
     var showLanguagePicker by remember { mutableStateOf(false) }
+    var showDecoderPicker by remember { mutableStateOf(false) }
     var showViewPicker by remember { mutableStateOf(false) }
     var showUpdateInfo by remember { mutableStateOf(false) }
     var showLogoManager by remember { mutableStateOf(false) }
@@ -222,6 +225,15 @@ fun ProfileScreen(
                     title = stringResource(R.string.profile_language),
                     value = AppLanguage.displayName(state.preferences.appLanguage),
                     onClick = { showLanguagePicker = true }
+                )
+                MenuRow(
+                    title = stringResource(R.string.profile_decoder),
+                    value = if (decoderMode == DecoderMode.SOFTWARE) {
+                        stringResource(R.string.profile_decoder_software)
+                    } else {
+                        stringResource(R.string.profile_decoder_hardware)
+                    },
+                    onClick = { showDecoderPicker = true }
                 )
             }
 
@@ -348,6 +360,48 @@ fun ProfileScreen(
                 PillDialogButton(
                     text = stringResource(R.string.action_close),
                     onClick = { showLanguagePicker = false }
+                )
+            }
+        )
+    }
+
+    if (showDecoderPicker) {
+        GlassAlertDialog(
+            onDismissRequest = { showDecoderPicker = false },
+            title = { Text(stringResource(R.string.profile_decoder)) },
+            text = {
+                Column {
+                    PillOptionButton(
+                        text = stringResource(R.string.profile_decoder_hardware),
+                        detail = stringResource(R.string.profile_decoder_hardware_desc),
+                        selected = decoderMode != DecoderMode.SOFTWARE,
+                        onClick = {
+                            viewModel.setDecoderMode(DecoderMode.HARDWARE)
+                            showDecoderPicker = false
+                        }
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    PillOptionButton(
+                        text = stringResource(R.string.profile_decoder_software),
+                        detail = stringResource(R.string.profile_decoder_software_desc),
+                        selected = decoderMode == DecoderMode.SOFTWARE,
+                        onClick = {
+                            viewModel.setDecoderMode(DecoderMode.SOFTWARE)
+                            showDecoderPicker = false
+                        }
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text(
+                        text = stringResource(R.string.profile_decoder_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            },
+            confirmButton = {
+                PillDialogButton(
+                    text = stringResource(R.string.action_close),
+                    onClick = { showDecoderPicker = false }
                 )
             }
         )
