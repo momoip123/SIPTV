@@ -45,6 +45,7 @@ import com.iptv.player.R
 import com.iptv.player.core.designsystem.theme.IptvText
 import com.iptv.player.feature.channel.HeaderWeather
 import com.iptv.player.ui.components.PillDialogButton
+import com.iptv.player.ui.components.GlassAlertDialog
 import com.iptv.player.ui.components.PillTone
 import com.iptv.player.ui.components.glassBorderColor
 import com.iptv.player.ui.components.glassSurfaceColor
@@ -59,7 +60,7 @@ internal fun WeatherApiManagerDialog(
     onDelete: (Int) -> Unit,
     onClose: () -> Unit
 ) {
-    AlertDialog(
+    GlassAlertDialog(
         onDismissRequest = onClose,
         title = { Text(stringResource(R.string.profile_weather_api)) },
         text = {
@@ -192,7 +193,7 @@ internal fun WeatherApiEditorDialog(
     val invalidUrl = draft.isNotBlank() && !isHttpUrl(draft)
     val canSave = draft.trim().isNotEmpty() && !invalidUrl && !testing
 
-    AlertDialog(
+    GlassAlertDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(

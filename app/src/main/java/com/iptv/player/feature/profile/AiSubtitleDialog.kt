@@ -50,6 +50,7 @@ import com.iptv.player.R
 import com.iptv.player.domain.model.AiSubtitleConfig
 import com.iptv.player.feature.player.LocalSubtitleModels
 import com.iptv.player.ui.components.PillDialogButton
+import com.iptv.player.ui.components.GlassAlertDialog
 import com.iptv.player.ui.components.PillTone
 import com.iptv.player.ui.components.glassBorderColor
 import com.iptv.player.ui.components.glassSurfaceColor
@@ -138,7 +139,7 @@ internal fun AiSubtitleSettingsDialog(
         testResult = null
     }
 
-    AlertDialog(
+    GlassAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.profile_ai_subtitle)) },
         text = {

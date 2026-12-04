@@ -73,6 +73,7 @@ import kotlinx.coroutines.launch
 import com.iptv.player.R
 import com.iptv.player.feature.player.LocalSubtitleModels
 import com.iptv.player.ui.components.PillDialogButton
+import com.iptv.player.ui.components.GlassAlertDialog
 import com.iptv.player.ui.components.PillOptionButton
 import com.iptv.player.core.designsystem.theme.BrandBlue
 import com.iptv.player.core.designsystem.theme.BrandBlueDeep
@@ -203,15 +204,6 @@ fun ProfileScreen(
                 Spacer(modifier = Modifier.height(14.dp))
             }
         ) {
-            StatsRow(
-                sources = state.sourceCount,
-                channels = state.channelCount,
-                favorites = state.favoriteCount,
-                history = state.historyCount
-            )
-
-            Spacer(modifier = Modifier.height(20.dp))
-
             ProfileSection {
                 MenuRow(
                     title = stringResource(R.string.profile_language),
@@ -265,7 +257,7 @@ fun ProfileScreen(
     }
 
     if (showLanguagePicker) {
-        AlertDialog(
+        GlassAlertDialog(
             onDismissRequest = { showLanguagePicker = false },
             title = { Text(stringResource(R.string.profile_language)) },
             text = {
@@ -303,7 +295,7 @@ fun ProfileScreen(
     }
 
     if (showLogoManager) {
-        AlertDialog(
+        GlassAlertDialog(
             onDismissRequest = { showLogoManager = false },
             title = { Text(stringResource(R.string.profile_logo_manager)) },
             text = {
@@ -393,7 +385,7 @@ fun ProfileScreen(
     }
 
     if (showUpdateInfo) {
-        AlertDialog(
+        GlassAlertDialog(
             onDismissRequest = { showUpdateInfo = false },
             title = { Text(stringResource(R.string.profile_check_update)) },
             text = { Text(stringResource(R.string.profile_update_latest)) },

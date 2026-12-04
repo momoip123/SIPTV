@@ -56,6 +56,7 @@ import com.iptv.player.data.proxy.ProxyTestResult
 import com.iptv.player.data.proxy.ProxyType
 import com.iptv.player.domain.model.PlayerSettings
 import com.iptv.player.ui.components.AutoFitText
+import com.iptv.player.ui.components.GlassAlertDialog
 import com.iptv.player.ui.components.IptvCard
 import com.iptv.player.ui.components.IptvFixedTopBarPage
 import com.iptv.player.ui.components.InfoPill
@@ -202,7 +203,7 @@ fun ProxySettingsScreen(onBack: () -> Unit) {
     }
 
     deleteTarget?.let { target ->
-        AlertDialog(
+        GlassAlertDialog(
             onDismissRequest = { deleteTarget = null },
             title = { Text(stringResource(R.string.proxy_delete_title)) },
             text = { Text(stringResource(R.string.proxy_delete_desc, target.name)) },
@@ -362,7 +363,7 @@ private fun ProxyEditorDialog(
         )
     }
 
-    AlertDialog(
+    GlassAlertDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
