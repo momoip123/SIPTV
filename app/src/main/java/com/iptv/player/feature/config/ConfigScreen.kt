@@ -102,10 +102,8 @@ import com.iptv.player.core.designsystem.theme.BrandBlueSoft
 import com.iptv.player.core.designsystem.theme.BrandBlueStart
 import com.iptv.player.core.designsystem.theme.ErrorRed
 import com.iptv.player.core.designsystem.theme.IptvSpacing
-import com.iptv.player.core.designsystem.theme.OptionCardSurface
-import com.iptv.player.core.designsystem.theme.OptionCardBorder
-import com.iptv.player.core.designsystem.theme.OptionCardText
-import com.iptv.player.core.designsystem.theme.OptionCardSecondary
+import com.iptv.player.core.designsystem.theme.TransparentCardFill
+import com.iptv.player.core.designsystem.theme.TransparentCardBorder
 import com.iptv.player.core.designsystem.theme.IptvText
 import com.iptv.player.core.media.DecoderCapabilities
 import com.iptv.player.di.AppViewModels
@@ -849,8 +847,8 @@ private fun SourceSection(
                             ),
                         onClick = null,
                         shape = shape,
-                        container = OptionCardSurface,
-                        borderColor = OptionCardBorder
+                        container = TransparentCardFill,
+                        borderColor = TransparentCardBorder
                     ) {
                         Row(
                         modifier = Modifier
@@ -867,7 +865,7 @@ private fun SourceSection(
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.Bold
                                 ),
-                                    color = OptionCardText,
+                                    color = MaterialTheme.colorScheme.onSurface,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f)
@@ -877,16 +875,16 @@ private fun SourceSection(
                                     CircularProgressIndicator(
                                         modifier = Modifier.size(12.dp),
                                         strokeWidth = 1.5.dp,
-                                        color = OptionCardText
+                                        color = MaterialTheme.colorScheme.onSurface
                                     )
                                 } else if (source.type == com.iptv.player.domain.model.SourceType.URL) {
-                                    LatencyTag(latency = latency[source.id], onLight = true)
+                                    LatencyTag(latency = latency[source.id], onDark = true)
                                     Spacer(modifier = Modifier.width(5.dp))
                                 }
                                 Text(
                                     text = sourceTypeLabel(source.type),
                                     style = IptvText.badge.copy(fontWeight = FontWeight.SemiBold),
-                                    color = OptionCardText
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                             }
                             Spacer(modifier = Modifier.height(3.dp))
@@ -897,7 +895,7 @@ private fun SourceSection(
                                         TimeFormat.shortDateTime(source.updatedAt)
                                     ),
                                 style = IptvText.caption.copy(fontSize = 12.sp),
-                                color = OptionCardSecondary,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1
                             )
                         }
@@ -957,26 +955,20 @@ private fun Modifier.longPressReorder(
 
 /** 延迟实时显示：自动测速结果，只读不点击；测中显示进度，失败显示「超时」 */
 @Composable
-private fun LatencyTag(latency: LatencyState?, onDark: Boolean = false, onLight: Boolean = false) {
+private fun LatencyTag(latency: LatencyState?, onDark: Boolean = false) {
     when (latency) {
         null -> Unit
         LatencyState.Testing -> CircularProgressIndicator(
             modifier = Modifier.size(11.dp),
             strokeWidth = 1.5.dp,
-            color = when {
-                onLight -> OptionCardSecondary
-                onDark -> Color.White.copy(alpha = 0.75f)
-                else -> MaterialTheme.colorScheme.onSurfaceVariant
-            }
+            color = if (onDark) Color.White.copy(alpha = 0.75f)
+            else MaterialTheme.colorScheme.onSurfaceVariant
         )
         is LatencyState.Success -> Text(
             text = "${latency.millis}ms",
             style = IptvText.badge.copy(fontSize = 11.sp),
-            color = when {
-                onLight -> OptionCardSecondary
-                onDark -> Color.White.copy(alpha = 0.75f)
-                else -> MaterialTheme.colorScheme.onSurfaceVariant
-            },
+            color = if (onDark) Color.White.copy(alpha = 0.75f)
+            else MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1
         )
         LatencyState.Timeout -> Text(
@@ -1222,8 +1214,8 @@ private fun EpgSection(
                             ),
                         onClick = null,
                         shape = shape,
-                        container = OptionCardSurface,
-                        borderColor = OptionCardBorder
+                        container = TransparentCardFill,
+                        borderColor = TransparentCardBorder
                     ) {
                     Row(
                         modifier = Modifier
@@ -1240,7 +1232,7 @@ private fun EpgSection(
                                         fontSize = 15.sp,
                                         fontWeight = FontWeight.Bold
                                     ),
-                                        color = OptionCardText,
+                                        color = Color.White,
                                         maxLines = 1,
                                         modifier = Modifier.weight(1f)
                                     )
@@ -1249,16 +1241,16 @@ private fun EpgSection(
                                     CircularProgressIndicator(
                                         modifier = Modifier.size(12.dp),
                                         strokeWidth = 1.5.dp,
-                                        color = OptionCardText
+                                        color = Color.White
                                     )
                                 } else {
-                                    LatencyTag(latency = latency[source.id], onLight = true)
+                                    LatencyTag(latency = latency[source.id], onDark = true)
                                     Spacer(modifier = Modifier.width(5.dp))
                                 }
                                 Text(
                                     text = "节目单",
                                     style = IptvText.badge.copy(fontWeight = FontWeight.SemiBold),
-                                    color = OptionCardText
+                                    color = Color.White
                                 )
                             }
                             Spacer(modifier = Modifier.height(3.dp))
@@ -1269,7 +1261,7 @@ private fun EpgSection(
                                         TimeFormat.shortDateTime(source.updatedAt)
                                     ),
                                 style = IptvText.caption.copy(fontSize = 12.sp),
-                                color = OptionCardSecondary,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1
                             )
                         }
@@ -1278,7 +1270,7 @@ private fun EpgSection(
                             CompactIconAction(
                                 icon = Icons.Filled.Refresh,
                                 contentDescription = stringResource(R.string.config_epg_update),
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = Color(0xFF9BB3FF),
                                 onClick = { onRefresh(source) }
                             )
                         }

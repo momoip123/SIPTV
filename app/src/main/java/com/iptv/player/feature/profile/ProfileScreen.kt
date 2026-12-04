@@ -84,10 +84,8 @@ import com.iptv.player.core.designsystem.theme.IptvText
 import com.iptv.player.core.designsystem.theme.SurfaceBlueWhiteAlt
 import com.iptv.player.core.designsystem.theme.SurfaceMist
 import com.iptv.player.core.designsystem.theme.SurfaceWhite
-import com.iptv.player.core.designsystem.theme.OptionCardSurface
-import com.iptv.player.core.designsystem.theme.OptionCardBorder
-import com.iptv.player.core.designsystem.theme.OptionCardText
-import com.iptv.player.core.designsystem.theme.OptionCardSecondary
+import com.iptv.player.core.designsystem.theme.TransparentCardFill
+import com.iptv.player.core.designsystem.theme.TransparentCardBorder
 import com.iptv.player.core.designsystem.theme.TextPrimary
 import com.iptv.player.core.designsystem.theme.TextTertiary
 import com.iptv.player.core.designsystem.theme.TextSecondary
@@ -586,8 +584,8 @@ private fun MenuRow(
     IptvCard(
         modifier = modifier.height(52.dp),
         onClick = if (enabled) onClick else null,
-        container = OptionCardSurface,
-        borderColor = OptionCardBorder
+        container = TransparentCardFill,
+        borderColor = TransparentCardBorder
     ) {
         Row(
             modifier = Modifier
@@ -602,8 +600,8 @@ private fun MenuRow(
                         fontSize = 15.sp,
                         fontWeight = FontWeight.SemiBold
                     ),
-                    color = if (enabled) OptionCardText
-                    else OptionCardText.copy(alpha = 0.45f),
+                    color = if (enabled) Color.White
+                    else Color.White.copy(alpha = 0.48f),
                     maxLines = 1
                 )
                 if (value != null) {
@@ -611,7 +609,7 @@ private fun MenuRow(
                     AutoFitText(
                         text = value,
                         style = IptvText.caption.copy(fontSize = 12.sp),
-                        color = OptionCardSecondary,
+                        color = Color(0xFFB6C2D2),
                         maxLines = 1
                     )
                 }
@@ -622,13 +620,13 @@ private fun MenuRow(
                     modifier = Modifier
                         .size(30.dp)
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
+                        .background(Color.White.copy(alpha = 0.10f)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = Color.White,
                         modifier = Modifier.size(16.dp)
                     )
                 }
