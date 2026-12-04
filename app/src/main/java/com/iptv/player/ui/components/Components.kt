@@ -74,17 +74,16 @@ val BrandGradient: Brush
     )
 
 /**
- * 页面底色：浅蓝毛玻璃。底色用淡蓝纵向渐变，再叠三团
- * 大半径柔光（浅天蓝 / 雾白 / 淡蓝紫），模拟被大面积模糊后的玻璃背板。
- * 保持整体为浅蓝，同时让白色玻璃卡片浮起来。
+ * 页面底色：纯黑。底色保持黑色，仅叠极低亮度的深蓝/炭灰柔光，
+ * 避免大面积纯黑发死，同时不改变“黑底”的整体观感。
  */
 fun Modifier.iptvPageGradient(): Modifier = drawBehind {
     drawRect(
         brush = Brush.verticalGradient(
             colors = listOf(
-                Color(0xFFF0F7FF),
-                Color(0xFFE4F0FF),
-                Color(0xFFDCEBFF)
+                Color(0xFF000000),
+                Color(0xFF05070B),
+                Color(0xFF000000)
             ),
             startY = 0f,
             endY = size.height
@@ -93,28 +92,21 @@ fun Modifier.iptvPageGradient(): Modifier = drawBehind {
     val maxSide = maxOf(size.width, size.height)
     drawRect(
         brush = Brush.radialGradient(
-            colors = listOf(Color(0x3A8FBCEB), Color(0x148FBCEB), Color(0x008FBCEB)),
+            colors = listOf(Color(0x1F16304F), Color(0x080E1B2C), Color(0x0016304F)),
             center = Offset(size.width * 0.08f, size.height * 0.10f),
             radius = maxSide * 0.78f
         )
     )
     drawRect(
         brush = Brush.radialGradient(
-            colors = listOf(Color(0x24B7D4F5), Color(0x0CB7D4F5), Color(0x00B7D4F5)),
+            colors = listOf(Color(0x141E1830), Color(0x050F0B18), Color(0x001E1830)),
             center = Offset(size.width * 0.92f, size.height * 0.42f),
             radius = maxSide * 0.62f
         )
     )
-    drawRect(
-        brush = Brush.radialGradient(
-            colors = listOf(Color(0x1F8FAFE0), Color(0x0890A6D8), Color(0x0090A6D8)),
-            center = Offset(size.width * 0.30f, size.height * 0.94f),
-            radius = maxSide * 0.70f
-        )
-    )
 }
 
-/** 页面背景：统一浅蓝毛玻璃铺底，所有主页面共用。 */
+/** 页面背景：统一黑色铺底，所有主页面共用。 */
 @Composable
 fun IptvPageBackground(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Box(

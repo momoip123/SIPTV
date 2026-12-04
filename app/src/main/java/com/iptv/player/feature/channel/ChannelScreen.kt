@@ -417,7 +417,7 @@ private fun GroupChip(text: String, selected: Boolean, onClick: () -> Unit) {
         modifier = Modifier
             .height(34.dp)
             .clip(RoundedCornerShape(IptvRadius.chip))
-            .background(if (selected) Color(0xFF050607) else Color(0xFFEDEFF3))
+            .background(if (selected) Color(0xFF272D38) else Color.White.copy(alpha = 0.06f))
             .border(
                 width = 1.dp,
                 color = if (selected) Color.White.copy(alpha = 0.24f)
@@ -479,7 +479,7 @@ private fun ChannelRow(
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold
                     ),
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = Color.White,
                     maxLines = 1
                 )
                 if (now != null) {
@@ -488,7 +488,7 @@ private fun ChannelRow(
                         text = TimeFormat.time(context, now.startTime) + "–" +
                             TimeFormat.time(context, now.endTime) + "  " + now.title,
                         style = IptvText.caption.copy(fontSize = 12.sp),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = Color(0xFFB6C2D2),
                         maxLines = 1
                     )
                 }
@@ -508,8 +508,8 @@ private fun ChannelRow(
                         if (channel.isFavorite) R.string.channel_favorite_remove
                         else R.string.channel_favorite_add
                     ),
-                    tint = if (channel.isFavorite) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.primary.copy(alpha = 0.72f),
+                    tint = if (channel.isFavorite) Color(0xFF9BB3FF)
+                    else Color.White.copy(alpha = 0.55f),
                     modifier = Modifier.size(16.dp)
                 )
             }

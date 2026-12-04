@@ -1,7 +1,7 @@
 package com.iptv.player.core.designsystem.theme
 
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -35,32 +35,32 @@ object IptvSpacing {
     val titleGap: Dp = 14.dp
 }
 
-/** 浅蓝毛玻璃主题：页面浅蓝柔光，文字使用深色，卡片保持白蓝半透明玻璃。 */
-private val AppColors = lightColorScheme(
+/** 黑色主题：页面纯黑，文字反转为浅色，卡片使用半透明深色玻璃。 */
+private val AppColors = darkColorScheme(
     primary = BrandBlue,
     onPrimary = SurfaceWhite,
-    primaryContainer = BrandBlueSoft,
-    onPrimaryContainer = BrandBlueDeep,
+    primaryContainer = Color(0xFF1B2250),
+    onPrimaryContainer = Color(0xFFC8D0FF),
     secondary = BrandBlueStart,
     onSecondary = SurfaceWhite,
-    secondaryContainer = Color(0xFFDDEBFF),
-    onSecondaryContainer = TextPrimary,
+    secondaryContainer = Color(0xFF20242D),
+    onSecondaryContainer = DarkTextPrimary,
     tertiary = BrandBlueLight,
     background = AppBackground,
-    onBackground = TextPrimary,
-    surface = Color(0xFFFFFFFF),
-    onSurface = TextPrimary,
-    surfaceVariant = Color(0xFFE7F0FC),
-    onSurfaceVariant = TextSecondary,
-    surfaceContainer = Color(0xFFF1F7FF),
-    surfaceContainerHigh = Color(0xFFE3EEFC),
-    outline = Color(0xFFBFD2E8),
-    outlineVariant = Color(0xFFD8E6F7),
+    onBackground = DarkTextPrimary,
+    surface = Color(0xFF0E0F12),
+    onSurface = DarkTextPrimary,
+    surfaceVariant = Color(0xFF1C1F26),
+    onSurfaceVariant = DarkTextSecondary,
+    surfaceContainer = Color(0xFF111318),
+    surfaceContainerHigh = Color(0xFF1A1D24),
+    outline = Color(0xFF343943),
+    outlineVariant = Color(0xFF272B33),
     error = ErrorRed,
     onError = SurfaceWhite
 )
 
-/** 固定浅蓝毛玻璃主题，不再提供浅色/深色切换。 */
+/** 固定黑色主题，不再提供浅色/深色切换。 */
 @Composable
 fun IptvTheme(content: @Composable () -> Unit) {
     val view = LocalView.current

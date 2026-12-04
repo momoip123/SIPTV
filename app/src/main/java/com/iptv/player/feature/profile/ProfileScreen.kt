@@ -582,7 +582,7 @@ private fun MenuRow(
     IptvCard(
         modifier = modifier.height(52.dp),
         onClick = if (enabled) onClick else null,
-        darkMask = true
+        container = Color(0xFFE8EBF0)
     ) {
         Row(
             modifier = Modifier
@@ -597,8 +597,8 @@ private fun MenuRow(
                         fontSize = 15.sp,
                         fontWeight = FontWeight.SemiBold
                     ),
-                    color = if (enabled) Color.White
-                    else Color.White.copy(alpha = 0.48f),
+                    color = if (enabled) Color(0xFF1A1E26)
+                    else Color(0xFF1A1E26).copy(alpha = 0.45f),
                     maxLines = 1
                 )
                 if (value != null) {
@@ -606,7 +606,7 @@ private fun MenuRow(
                     AutoFitText(
                         text = value,
                         style = IptvText.caption.copy(fontSize = 12.sp),
-                        color = Color(0xFFB6C2D2),
+                        color = Color(0xFF5B6475),
                         maxLines = 1
                     )
                 }
@@ -617,13 +617,13 @@ private fun MenuRow(
                     modifier = Modifier
                         .size(30.dp)
                         .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.10f)),
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(16.dp)
                     )
                 }

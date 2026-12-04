@@ -560,7 +560,7 @@ private fun ConfigSectionItem(
         modifier = modifier
             .height(38.dp)
             .clip(RoundedCornerShape(12.dp))
-            .background(if (selected) Color(0xFF050607) else Color.Transparent)
+            .background(if (selected) Color(0xFF272D38) else Color.Transparent)
             .border(
                 width = 1.dp,
                 color = if (selected) Color.White.copy(alpha = 0.16f) else Color.Transparent,
