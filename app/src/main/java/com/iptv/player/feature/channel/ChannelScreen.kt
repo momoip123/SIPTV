@@ -321,6 +321,7 @@ private fun ChannelHero(info: HeaderInfoUiState) {
                     Text(
                         text = buildString {
                             append(weatherSymbol(weather.code))
+                            append(' ').append(weatherDescription(weather.code))
                             if (weather.temperature != null) {
                                 append(' ').append(weather.temperature).append('°')
                             }
