@@ -20,8 +20,8 @@ object IptvRadius {
     val chip = 100.dp
     /** 列表卡片：统一 16dp，配合 76dp 紧凑卡高 */
     val card = 16.dp
-    /** 源卡 / 输入框 */
-    val cardTight = 14.dp
+    /** 源卡 / 输入框：与统一卡片一致 16dp */
+    val cardTight = 16.dp
     /** 主按钮 */
     val button = 16.dp
     /** 个人中心头部 */

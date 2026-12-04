@@ -3,6 +3,8 @@ package com.iptv.player.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,6 +42,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -68,10 +71,14 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import android.os.Build
 import android.view.View
+import com.iptv.player.core.designsystem.theme.GlassCardBorder
+import com.iptv.player.core.designsystem.theme.GlassCardBorderPressed
+import com.iptv.player.core.designsystem.theme.GlassCardFill
+import com.iptv.player.core.designsystem.theme.GlassCardFillPressed
+import com.iptv.player.core.designsystem.theme.GlassCardPressOverlay
 import com.iptv.player.core.designsystem.theme.TransparentCardBorder
 import com.iptv.player.core.designsystem.theme.BrandBlueDeep
 import com.iptv.player.core.designsystem.theme.BrandBlueStart
-import com.iptv.player.core.designsystem.theme.CardShadowColor
 import com.iptv.player.core.designsystem.theme.IptvRadius
 import com.iptv.player.core.designsystem.theme.IptvSpacing
 import com.iptv.player.core.designsystem.theme.IptvText
@@ -177,9 +184,7 @@ fun glassSurfaceColor(): Color {
 fun glassCardBrush(): Brush {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     return if (dark) {
-        Brush.verticalGradient(
-            listOf(Color(0xE61A1D24), Color(0xD914171D))
-        )
+        SolidColor(GlassCardFill)
     } else {
         Brush.verticalGradient(
             listOf(Color(0xF2FFFFFF), Color(0xE6EEF7FF))
@@ -191,7 +196,7 @@ fun glassCardBrush(): Brush {
 @Composable
 fun glassBorderColor(): Color {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    return if (dark) Color.White.copy(alpha = 0.28f)
+    return if (dark) GlassCardBorder
     else Color(0xFFC9DAEE)
 }
 
@@ -251,10 +256,10 @@ fun Modifier.glassPlate(shape: Shape = RoundedCornerShape(IptvRadius.logo)): Mod
 @Composable
 fun Modifier.cardShadow(shape: Shape = RoundedCornerShape(IptvRadius.card)): Modifier =
     this.shadow(
-        elevation = 14.dp,
+        elevation = 8.dp,
         shape = shape,
-        ambientColor = CardShadowColor,
-        spotColor = CardShadowColor
+        ambientColor = Color.Black.copy(alpha = 0.30f),
+        spotColor = Color.Black.copy(alpha = 0.30f)
     )
 
 /** 兼容旧调用：改为实体 surface，无模糊。 */
@@ -461,34 +466,54 @@ fun IptvCard(
     content: @Composable () -> Unit
 ) {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val pressAlpha by animateFloatAsState(
+        targetValue = if (pressed && onClick != null) 0.10f else 0f,
+        label = "cardPress"
+    )
     val fillModifier = when {
         container != null -> Modifier.background(container)
         darkMask -> Modifier.diffuseDarkBackground()
-        else -> Modifier.background(glassCardBrush())
+        else -> Modifier.background(if (dark) SolidColor(GlassCardFill) else glassCardBrush())
+    }
+    val restingBorder = borderColor ?: when {
+        darkMask -> GlassCardBorder
+        dark -> GlassCardBorder
+        else -> glassBorderColor()
     }
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .then(
-                if (!dark && container == null) {
-                    Modifier.shadow(
-                        elevation = 8.dp,
-                        shape = shape,
-                        ambientColor = Color(0x14000000),
-                        spotColor = Color(0x14000000)
-                    )
-                } else Modifier
+            .shadow(
+                elevation = 8.dp,
+                shape = shape,
+                ambientColor = Color.Black.copy(alpha = 0.30f),
+                spotColor = Color.Black.copy(alpha = 0.30f)
             )
             .clip(shape)
             .then(fillModifier)
             .border(
                 1.dp,
-                borderColor ?: if (darkMask) Color.White.copy(alpha = 0.14f) else glassBorderColor(),
+                if (pressed && onClick != null) GlassCardBorderPressed else restingBorder,
                 shape
             )
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .then(
+                if (onClick != null) Modifier.clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    onClick = onClick
+                ) else Modifier
+            )
     ) {
         content()
+        if (pressAlpha > 0f) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .background(Color.Black.copy(alpha = pressAlpha))
+            )
+        }
     }
 }
 

@@ -62,9 +62,15 @@ val FavoriteRed = Color(0xFFE5484D)
 // ===== 阴影：轻、自然 =====
 val CardShadowColor = Color(0x1F1A1F28)
 
-/** 透明玻璃卡片模板：极低白膜 + 细白边，背景渐变透出 */
-val TransparentCardFill = Color(0x0CFFFFFF)
-val TransparentCardBorder = Color(0x1AFFFFFF)
+/** 统一玻璃卡：半透明深灰 + 15% 白细边，背景只微微透出 */
+val GlassCardFill = Color(0x993C3C41)
+val GlassCardFillPressed = Color(0xB82E2E33)
+val GlassCardBorder = Color(0x26FFFFFF)
+val GlassCardBorderPressed = Color(0x4DFFFFFF)
+val GlassCardPressOverlay = Color(0x1F000000)
+
+val TransparentCardFill = GlassCardFill
+val TransparentCardBorder = GlassCardBorder
 
 /** 直播状态：克制的绿色，只用于小圆点与状态文字。 */
 val LiveGreen = Color(0xFF21B573)

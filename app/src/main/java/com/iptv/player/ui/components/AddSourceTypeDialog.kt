@@ -63,8 +63,7 @@ private fun PillAction(
     IptvCard(
         modifier = Modifier.height(68.dp),
         onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
-        container = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.92f)
+        shape = RoundedCornerShape(16.dp)
     ) {
         Row(
             modifier = Modifier
@@ -76,7 +75,7 @@ private fun PillAction(
             AutoFitText(
                 text = label,
                 style = IptvText.body15.copy(fontWeight = FontWeight.SemiBold),
-                color = MaterialTheme.colorScheme.onSurface,
+                color = androidx.compose.ui.graphics.Color.White,
                 maxLines = 1,
                 modifier = Modifier.weight(1f)
             )

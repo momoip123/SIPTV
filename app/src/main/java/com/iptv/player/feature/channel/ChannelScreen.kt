@@ -96,6 +96,7 @@ import com.iptv.player.domain.model.ChannelLayout
 import com.iptv.player.domain.model.ChannelTab
 import com.iptv.player.domain.model.EpgProgram
 import com.iptv.player.ui.components.EmptyState
+import com.iptv.player.ui.components.IptvCard
 import com.iptv.player.ui.components.AutoFitText
 import com.iptv.player.ui.components.IptvPageBackground
 import com.iptv.player.ui.components.glassBorderColor
@@ -518,19 +519,12 @@ private fun ChannelRow(
     onToggleFavorite: () -> Unit
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    Box(
+    IptvCard(
         modifier = Modifier
             .fillMaxWidth()
-            .height(52.dp)
-            .clip(RoundedCornerShape(IptvRadius.card))
-            // 透明玻璃底板：只加极低透明度的白膜和细边，背景渐变仍然透出来
-            .background(Color.White.copy(alpha = 0.045f))
-            .border(
-                1.dp,
-                Color.White.copy(alpha = 0.10f),
-                RoundedCornerShape(IptvRadius.card)
-            )
-            .clickable(onClick = onClick)
+            .height(52.dp),
+        onClick = onClick,
+        shape = RoundedCornerShape(IptvRadius.card)
     ) {
         Row(
             modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp),
@@ -675,16 +669,14 @@ private fun ChannelPosterCard(
     onClick: () -> Unit,
     onToggleFavorite: () -> Unit
 ) {
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(16.dp)
     val logo = localLogoUrl ?: channel.logoUrl
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(Color.Black.copy(alpha = 0.55f))
-            .border(1.dp, Color.White.copy(alpha = 0.10f), shape)
-            .clickable(onClick = onClick)
+    IptvCard(
+        modifier = Modifier.fillMaxWidth(),
+        onClick = onClick,
+        shape = shape
     ) {
+        Column(modifier = Modifier.fillMaxSize()) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -779,6 +771,7 @@ private fun ChannelPosterCard(
                 modifier = Modifier.fillMaxWidth()
             )
         }
+        }
     }
 }
 
@@ -825,15 +818,14 @@ private fun ChannelLogoTile(
 ) {
     val shape = RoundedCornerShape(16.dp)
     val logo = localLogoUrl ?: channel.logoUrl
-    Column(
+    IptvCard(
         modifier = Modifier
             .fillMaxWidth()
-            .aspectRatio(0.80f)
-            .clip(shape)
-            .background(TransparentCardFill)
-            .border(1.dp, TransparentCardBorder, shape)
-            .clickable(onClick = onClick)
+            .aspectRatio(0.80f),
+        onClick = onClick,
+        shape = shape
     ) {
+        Column(modifier = Modifier.fillMaxSize()) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -887,6 +879,7 @@ private fun ChannelLogoTile(
                 .fillMaxWidth()
                 .padding(start = 10.dp, end = 8.dp, bottom = 10.dp)
         )
+        }
     }
 }
 
