@@ -2,7 +2,7 @@ package com.iptv.player.domain.model
 
 /** 播放器相关设置，由 DataStore 持久化 */
 data class PlayerSettings(
-    val decoderMode: DecoderMode = DecoderMode.HARDWARE,
+    val decoderMode: DecoderMode = DecoderMode.AUTO,
     val aspectRatioMode: AspectRatioMode = AspectRatioMode.FIT,
     val autoNextChannel: Boolean = false,
     val autoResumeLastChannel: Boolean = false,

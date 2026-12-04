@@ -228,11 +228,14 @@ fun ProfileScreen(
                 )
                 MenuRow(
                     title = stringResource(R.string.profile_decoder),
-                    value = if (decoderMode == DecoderMode.SOFTWARE) {
-                        stringResource(R.string.profile_decoder_software)
-                    } else {
-                        stringResource(R.string.profile_decoder_hardware)
-                    },
+                    value = stringResource(
+                        when (decoderMode) {
+                            DecoderMode.AUTO -> R.string.profile_decoder_auto
+                            DecoderMode.SOFTWARE -> R.string.profile_decoder_software
+                            DecoderMode.FFMPEG -> R.string.profile_decoder_ffmpeg
+                            else -> R.string.profile_decoder_hardware
+                        }
+                    ),
                     onClick = { showDecoderPicker = true }
                 )
             }
@@ -372,9 +375,19 @@ fun ProfileScreen(
             text = {
                 Column {
                     PillOptionButton(
+                        text = stringResource(R.string.profile_decoder_auto),
+                        detail = stringResource(R.string.profile_decoder_auto_desc),
+                        selected = decoderMode == DecoderMode.AUTO,
+                        onClick = {
+                            viewModel.setDecoderMode(DecoderMode.AUTO)
+                            showDecoderPicker = false
+                        }
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    PillOptionButton(
                         text = stringResource(R.string.profile_decoder_hardware),
                         detail = stringResource(R.string.profile_decoder_hardware_desc),
-                        selected = decoderMode != DecoderMode.SOFTWARE,
+                        selected = decoderMode == DecoderMode.HARDWARE,
                         onClick = {
                             viewModel.setDecoderMode(DecoderMode.HARDWARE)
                             showDecoderPicker = false
@@ -387,6 +400,16 @@ fun ProfileScreen(
                         selected = decoderMode == DecoderMode.SOFTWARE,
                         onClick = {
                             viewModel.setDecoderMode(DecoderMode.SOFTWARE)
+                            showDecoderPicker = false
+                        }
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    PillOptionButton(
+                        text = stringResource(R.string.profile_decoder_ffmpeg),
+                        detail = stringResource(R.string.profile_decoder_ffmpeg_desc),
+                        selected = decoderMode == DecoderMode.FFMPEG,
+                        onClick = {
+                            viewModel.setDecoderMode(DecoderMode.FFMPEG)
                             showDecoderPicker = false
                         }
                     )

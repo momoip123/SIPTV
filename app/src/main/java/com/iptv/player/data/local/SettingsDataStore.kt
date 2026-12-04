@@ -121,8 +121,8 @@ class SettingsDataStore(private val context: Context) {
     val playerSettings: Flow<PlayerSettings> = context.dataStore.data.map { prefs ->
         PlayerSettings(
             decoderMode = runCatching {
-                DecoderMode.valueOf(prefs[Keys.decoderMode] ?: DecoderMode.HARDWARE.name)
-            }.getOrDefault(DecoderMode.HARDWARE),
+                DecoderMode.valueOf(prefs[Keys.decoderMode] ?: DecoderMode.AUTO.name)
+            }.getOrDefault(DecoderMode.AUTO),
             aspectRatioMode = runCatching {
                 AspectRatioMode.valueOf(prefs[Keys.aspectRatio] ?: AspectRatioMode.FIT.name)
             }.getOrDefault(AspectRatioMode.FIT),

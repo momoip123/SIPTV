@@ -10,7 +10,14 @@ enum class ChannelTab { ALL, FAVORITE, RECENT }
 enum class ChannelSort { DEFAULT, NAME, GROUP, RECENT }
 
 /** 解码方式 */
-enum class DecoderMode { HARDWARE, SOFTWARE }
+enum class DecoderMode {
+    /** 自动：优先硬解，硬解不可用时回退到 FFmpeg 软解 */
+    AUTO,
+    HARDWARE,
+    SOFTWARE,
+    /** 内置 FFmpeg 软解，优先于系统解码器 */
+    FFMPEG
+}
 
 /** 画面比例 */
 enum class AspectRatioMode { FIT, RATIO_16_9, RATIO_4_3, FILL, ZOOM, CINEMA }

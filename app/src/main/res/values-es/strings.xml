@@ -186,12 +186,16 @@
     <string name="profile_view_poster_desc">Tarjetas 16:9 en dos columnas con la imagen y el nombre del canal</string>
     <string name="profile_view_logo">Cuadrícula de logos</string>
     <string name="profile_view_logo_desc">Mosaicos de logos en cuatro columnas para explorar rápidamente</string>
+    <string name="profile_decoder_auto">Automático (recomendado)</string>
+    <string name="profile_decoder_auto_desc">Prioriza hardware; si no lo admite, usa FFmpeg automáticamente</string>
+    <string name="profile_decoder_ffmpeg">Software FFmpeg</string>
+    <string name="profile_decoder_ffmpeg_desc">Decodificador FFmpeg integrado: máxima compatibilidad y mayor consumo</string>
     <string name="profile_decoder">Configuración de decodificación</string>
     <string name="profile_decoder_hardware">Decodificación por hardware</string>
     <string name="profile_decoder_hardware_desc">Prioriza el decodificador hardware del dispositivo: menos consumo y mejor rendimiento</string>
     <string name="profile_decoder_software">Decodificación por software</string>
     <string name="profile_decoder_software_desc">Prioriza la decodificación software del sistema: mejor compatibilidad y mayor consumo</string>
-    <string name="profile_decoder_hint">Se aplica al reabrir un canal. Aun así puede fallar si el dispositivo no tiene decodificador para ese códec.</string>
+    <string name="profile_decoder_hint">Se aplica al reabrir un canal. FFmpeg decodifica H.264/HEVC/VP9/AV1; tasas de bits extremas aún pueden entrecortarse.</string>
     <string name="profile_language">Idioma de la app</string>
     <string name="profile_appearance">Apariencia</string>
     <string name="profile_appearance_light">Claro</string>

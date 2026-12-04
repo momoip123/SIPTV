@@ -113,7 +113,7 @@ data class VideoInfo(
     val mimeType: String? = null,
     val container: String? = null,
     val hdr: HdrReport = HdrReport(HdrFormat.UNKNOWN),
-    val decoderMode: DecoderMode = DecoderMode.HARDWARE,
+    val decoderMode: DecoderMode = DecoderMode.AUTO,
     val audioLanguage: String? = null,
     val audioChannels: Int? = null,
     val audioCodecs: String? = null,
@@ -721,7 +721,7 @@ class PlayerViewModel(
             MediaCodecSelector.DEFAULT
         }
 
-        val renderersFactory = RecordingRenderersFactory(context, selector)
+        val renderersFactory = RecordingRenderersFactory(context, selector, settings.decoderMode)
 
         val httpFactory = OkHttpDataSource.Factory(
             okHttpClient.newBuilder()

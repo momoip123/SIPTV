@@ -186,12 +186,16 @@
     <string name="profile_view_poster_desc">雙欄 16:9 大圖卡片，突顯頻道畫面與名稱</string>
     <string name="profile_view_logo">台標檢視</string>
     <string name="profile_view_logo_desc">四欄台標宮格，方便快速瀏覽與辨識頻道</string>
+    <string name="profile_decoder_auto">自動（推薦）</string>
+    <string name="profile_decoder_auto_desc">優先使用硬體解碼，不支援時自動改用 FFmpeg</string>
+    <string name="profile_decoder_ffmpeg">FFmpeg 軟解</string>
+    <string name="profile_decoder_ffmpeg_desc">內建 FFmpeg 軟解，相容性最強，功耗較高</string>
     <string name="profile_decoder">解碼設定</string>
     <string name="profile_decoder_hardware">硬體解碼</string>
     <string name="profile_decoder_hardware_desc">優先使用裝置硬體解碼，功耗低、效能好</string>
     <string name="profile_decoder_software">軟體解碼</string>
     <string name="profile_decoder_software_desc">優先使用系統軟解，相容性更好但功耗較高</string>
-    <string name="profile_decoder_hint">修改後重新開啟頻道生效；若裝置沒有對應編碼的解碼器，仍可能無法播放。</string>
+    <string name="profile_decoder_hint">修改後重新開啟頻道生效；FFmpeg 可解常見 H.264/HEVC/VP9/AV1，極端高碼率仍可能卡頓。</string>
     <string name="profile_language">應用語言</string>
     <string name="profile_appearance">外觀設定</string>
     <string name="profile_appearance_light">淺色</string>

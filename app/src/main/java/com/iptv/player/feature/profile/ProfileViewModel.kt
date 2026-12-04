@@ -73,7 +73,7 @@ class ProfileViewModel(
 
     val decoderMode: StateFlow<DecoderMode> = settings.playerSettings
         .map { it.decoderMode }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), DecoderMode.HARDWARE)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), DecoderMode.AUTO)
 
     val favorites: StateFlow<List<FavoriteItem>> = channelRepository.observeFavorites()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())

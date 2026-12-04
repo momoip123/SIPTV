@@ -186,12 +186,16 @@
     <string name="profile_view_poster_desc">2列の16:9カードでチャンネル画像と名前を強調</string>
     <string name="profile_view_logo">ロゴグリッド</string>
     <string name="profile_view_logo_desc">4列のロゴタイルでチャンネルをすばやく閲覧</string>
+    <string name="profile_decoder_auto">自動（推奨）</string>
+    <string name="profile_decoder_auto_desc">ハードウェアを優先し、非対応時は FFmpeg に自動切替</string>
+    <string name="profile_decoder_ffmpeg">FFmpeg ソフトウェア</string>
+    <string name="profile_decoder_ffmpeg_desc">内蔵 FFmpeg デコーダー。互換性最高、消費電力は高め</string>
     <string name="profile_decoder">デコード設定</string>
     <string name="profile_decoder_hardware">ハードウェアデコード</string>
     <string name="profile_decoder_hardware_desc">端末のハードウェアデコーダーを優先します。低消費電力で高性能</string>
     <string name="profile_decoder_software">ソフトウェアデコード</string>
     <string name="profile_decoder_software_desc">システムのソフトウェアデコードを優先します。互換性は高いが消費電力も高い</string>
-    <string name="profile_decoder_hint">チャンネルを再度開いた後に反映されます。対応するデコーダーがない端末では再生できない場合があります。</string>
+    <string name="profile_decoder_hint">チャンネルを再度開いた後に反映されます。FFmpeg は H.264/HEVC/VP9/AV1 に対応しますが、極端に高いビットレートではカクつく場合があります。</string>
     <string name="profile_language">アプリの言語</string>
     <string name="profile_appearance">外観</string>
     <string name="profile_appearance_light">ライト</string>
