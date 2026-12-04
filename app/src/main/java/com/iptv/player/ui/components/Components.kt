@@ -74,39 +74,73 @@ val BrandGradient: Brush
     )
 
 /**
- * 页面底色：纯黑。底色保持黑色，仅叠极低亮度的深蓝/炭灰柔光，
- * 避免大面积纯黑发死，同时不改变“黑底”的整体观感。
+ * 页面底色：深色弥散渐变。取参考图的深灰紫、雾粉、铜棕、冷灰四组色，
+ * 用大面积 radial 柔光互相叠加，形成没有明显方向、边界模糊的弥散色雾。
  */
 fun Modifier.iptvPageGradient(): Modifier = drawBehind {
     drawRect(
         brush = Brush.verticalGradient(
             colors = listOf(
-                Color(0xFF000000),
-                Color(0xFF05070B),
-                Color(0xFF000000)
+                Color(0xFF2A2930),
+                Color(0xFF3B373E),
+                Color(0xFF2B282E)
             ),
             startY = 0f,
             endY = size.height
         )
     )
     val maxSide = maxOf(size.width, size.height)
+    // 左上：深灰蓝
     drawRect(
         brush = Brush.radialGradient(
-            colors = listOf(Color(0x1F16304F), Color(0x080E1B2C), Color(0x0016304F)),
-            center = Offset(size.width * 0.08f, size.height * 0.10f),
-            radius = maxSide * 0.78f
+            colors = listOf(Color(0xD93E4150), Color(0x66383A47), Color(0x00383A47)),
+            center = Offset(size.width * 0.06f, size.height * 0.06f),
+            radius = maxSide * 0.72f
         )
     )
+    // 上中偏右：雾粉紫
     drawRect(
         brush = Brush.radialGradient(
-            colors = listOf(Color(0x141E1830), Color(0x050F0B18), Color(0x001E1830)),
-            center = Offset(size.width * 0.92f, size.height * 0.42f),
-            radius = maxSide * 0.62f
+            colors = listOf(Color(0x8C8A7482), Color(0x3D7C6775), Color(0x007C6775)),
+            center = Offset(size.width * 0.62f, size.height * 0.10f),
+            radius = maxSide * 0.48f
+        )
+    )
+    // 右侧：铜棕
+    drawRect(
+        brush = Brush.radialGradient(
+            colors = listOf(Color(0xD98F5333), Color(0x667A452B), Color(0x007A452B)),
+            center = Offset(size.width * 1.02f, size.height * 0.40f),
+            radius = maxSide * 0.55f
+        )
+    )
+    // 左下：冷灰
+    drawRect(
+        brush = Brush.radialGradient(
+            colors = listOf(Color(0x998F8A8E), Color(0x407A7579), Color(0x007A7579)),
+            center = Offset(size.width * 0.06f, size.height * 0.94f),
+            radius = maxSide * 0.55f
+        )
+    )
+    // 下方中间：暗玫瑰灰
+    drawRect(
+        brush = Brush.radialGradient(
+            colors = listOf(Color(0x99805F5D), Color(0x3D6A5050), Color(0x006A5050)),
+            center = Offset(size.width * 0.52f, size.height * 0.98f),
+            radius = maxSide * 0.50f
+        )
+    )
+    // 右下：暖铜
+    drawRect(
+        brush = Brush.radialGradient(
+            colors = listOf(Color(0x997E5540), Color(0x3D684535), Color(0x00684535)),
+            center = Offset(size.width * 0.96f, size.height * 0.96f),
+            radius = maxSide * 0.46f
         )
     )
 }
 
-/** 页面背景：统一黑色铺底，所有主页面共用。 */
+/** 页面背景：统一深色弥散铺底，所有主页面共用。 */
 @Composable
 fun IptvPageBackground(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Box(
