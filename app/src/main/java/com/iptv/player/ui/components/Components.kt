@@ -312,6 +312,7 @@ fun IptvFixedTopBarPage(
     subtitle: String? = null,
     onBack: (() -> Unit)? = null,
     actions: @Composable () -> Unit = {},
+    pinnedContent: @Composable ColumnScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit
 ) {
     val scrollState = rememberScrollState()
@@ -323,6 +324,8 @@ fun IptvFixedTopBarPage(
             onBack = onBack,
             actions = actions
         )
+        // 标题下方需要常驻的板块（如配置分段、我的资料卡）
+        pinnedContent()
         Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
             Column(
                 modifier = Modifier

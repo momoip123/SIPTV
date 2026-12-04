@@ -99,7 +99,6 @@ import com.iptv.player.ui.components.IptvFixedTopBarPage
 import com.iptv.player.ui.components.glassBorderColor
 import com.iptv.player.ui.components.glassSurfaceColor
 import com.iptv.player.ui.components.InfoPill
-import com.iptv.player.ui.components.SecondaryButton
 import com.iptv.player.ui.components.iptvPageGradient
 import com.iptv.player.ui.components.PrimaryButton
 import com.iptv.player.ui.components.cardShadow
@@ -116,7 +115,6 @@ fun ProfileScreen(
     val scope = rememberCoroutineScope()
 
     var showLanguagePicker by remember { mutableStateOf(false) }
-    var showLoginInfo by remember { mutableStateOf(false) }
     var showUpdateInfo by remember { mutableStateOf(false) }
     var showLogoManager by remember { mutableStateOf(false) }
     var showWeatherApiManager by remember { mutableStateOf(false) }
@@ -199,15 +197,12 @@ fun ProfileScreen(
                 .fillMaxHeight()
                 .widthIn(max = 800.dp),
             title = stringResource(R.string.profile_title),
-            subtitle = "SIPTV · v${state.versionName}"
+            subtitle = "SIPTV · v${state.versionName}",
+            pinnedContent = {
+                ProfileHeader(versionName = state.versionName)
+                Spacer(modifier = Modifier.height(14.dp))
+            }
         ) {
-            ProfileHeader(
-                versionName = state.versionName,
-                onLogin = { showLoginInfo = true }
-            )
-
-            Spacer(modifier = Modifier.height(14.dp))
-
             StatsRow(
                 sources = state.sourceCount,
                 channels = state.channelCount,
@@ -302,20 +297,6 @@ fun ProfileScreen(
                 PillDialogButton(
                     text = stringResource(R.string.action_close),
                     onClick = { showLanguagePicker = false }
-                )
-            }
-        )
-    }
-
-    if (showLoginInfo) {
-        AlertDialog(
-            onDismissRequest = { showLoginInfo = false },
-            title = { Text(stringResource(R.string.profile_login)) },
-            text = { Text(stringResource(R.string.profile_login_desc)) },
-            confirmButton = {
-                PillDialogButton(
-                    text = stringResource(R.string.action_ok),
-                    onClick = { showLoginInfo = false }
                 )
             }
         )
@@ -427,7 +408,7 @@ fun ProfileScreen(
 }
 
 @Composable
-private fun ProfileHeader(versionName: String, onLogin: () -> Unit) {
+private fun ProfileHeader(versionName: String) {
     IptvCard(
         modifier = Modifier
             .padding(horizontal = IptvSpacing.screenHorizontal)
@@ -476,25 +457,17 @@ private fun ProfileHeader(versionName: String, onLogin: () -> Unit) {
                 InfoPill(text = "v$versionName")
             }
             Spacer(modifier = Modifier.height(16.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "本机播放器 · 无需账号",
-                        style = IptvText.caption,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = "所有数据仅保存在这台设备",
-                        style = IptvText.badge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
-                    )
-                }
-                Spacer(modifier = Modifier.width(12.dp))
-                SecondaryButton(
-                    text = stringResource(R.string.profile_login),
-                    onClick = onLogin,
-                    modifier = Modifier.width(112.dp)
+            Column {
+                Text(
+                    text = "本机播放器 · 无需账号",
+                    style = IptvText.caption,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = "所有数据仅保存在这台设备",
+                    style = IptvText.badge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
                 )
             }
         }

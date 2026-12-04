@@ -229,16 +229,16 @@ fun ConfigScreen(
                 .fillMaxHeight()
                 .widthIn(max = 800.dp),
             title = stringResource(R.string.config_title),
-            subtitle = stringResource(R.string.config_subtitle)
+            subtitle = stringResource(R.string.config_subtitle),
+            pinnedContent = {
+                ConfigSectionRow(
+                    selected = section,
+                    onSelect = { section = it },
+                    modifier = Modifier.padding(horizontal = IptvSpacing.screenHorizontal)
+                )
+                Spacer(modifier = Modifier.height(IptvSpacing.lg))
+            }
         ) {
-            ConfigSectionRow(
-                selected = section,
-                onSelect = { section = it },
-                modifier = Modifier.padding(horizontal = IptvSpacing.screenHorizontal)
-            )
-
-            Spacer(modifier = Modifier.height(IptvSpacing.lg))
-
             when (section) {
                 ConfigSection.SOURCES -> SourceSection(
                     sources = state.sources,
@@ -558,10 +558,10 @@ private fun ConfigSectionItem(
         modifier = modifier
             .height(38.dp)
             .clip(RoundedCornerShape(12.dp))
-            .background(if (selected) Color(0xFF272D38) else Color.Transparent)
+            .background(if (selected) Color.White.copy(alpha = 0.14f) else Color.Transparent)
             .border(
                 width = 1.dp,
-                color = if (selected) Color.White.copy(alpha = 0.16f) else Color.Transparent,
+                color = if (selected) Color.White.copy(alpha = 0.28f) else Color.Transparent,
                 shape = RoundedCornerShape(12.dp)
             )
             .clickable(onClick = onClick),
