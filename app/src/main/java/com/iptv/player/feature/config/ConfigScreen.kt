@@ -2,6 +2,7 @@ package com.iptv.player.feature.config
 
 import android.content.Context
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -747,7 +748,11 @@ private fun SourceSection(
                 }
                 // 其他卡片根据实时落点自动上移/下移，给被拖动卡片让位
                 val shiftTarget = reorderOffsetForIndex(index, fromIndex, targetIndex, itemHeightPx)
-                val shiftY = shiftTarget
+                val shiftY by animateFloatAsState(
+                    targetValue = shiftTarget,
+                    animationSpec = tween(durationMillis = 140),
+                    label = "reorderShift"
+                )
 
                 // 左滑露出右侧删除按钮；点击卡片进入编辑
                 Box(
@@ -1105,7 +1110,11 @@ private fun EpgSection(
                     }
                 }
                 val shiftTarget = reorderOffsetForIndex(index, fromIndex, targetIndex, itemHeightPx)
-                val shiftY = shiftTarget
+                val shiftY by animateFloatAsState(
+                    targetValue = shiftTarget,
+                    animationSpec = tween(durationMillis = 140),
+                    label = "reorderShift"
+                )
 
                 Box(
                     modifier = Modifier

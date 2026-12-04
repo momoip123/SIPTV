@@ -247,20 +247,16 @@ private fun ShuaChannelPage(
                 )
             }
 
-            if (!channel.groupName.isNullOrBlank()) {
-                Text(
-                    text = channel.groupName.orEmpty(),
+            // 右上角显示真实台标；没有台标时不占位、不显示文字
+            if (!logoUrl.isNullOrBlank()) {
+                Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .padding(12.dp)
-                        .clip(RoundedCornerShape(IptvRadius.pill))
-                        .background(Color.Black.copy(alpha = 0.55f))
-                        .padding(horizontal = 9.dp, vertical = 4.dp),
-                    color = Color.White.copy(alpha = 0.72f),
-                    fontSize = 10.sp,
-                    lineHeight = 12.sp,
-                    maxLines = 1
-                )
+                        .padding(10.dp)
+                        .size(38.dp)
+                ) {
+                    ChannelLogo(logoUrl = logoUrl, name = channel.name, size = 38.dp)
+                }
             }
 
             if (isCurrent && errorMessage != null) {
@@ -354,13 +350,6 @@ private fun ShuaPoster(channel: Channel, logoUrl: String?) {
     ) {
         if (!logoUrl.isNullOrBlank()) {
             ChannelLogo(logoUrl = logoUrl, name = channel.name, size = 92.dp)
-        } else {
-            Text(
-                text = channel.name.take(2),
-                color = Color.White.copy(alpha = 0.56f),
-                fontSize = 32.sp,
-                fontWeight = FontWeight.SemiBold
-            )
         }
     }
 }

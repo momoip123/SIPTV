@@ -1395,10 +1395,10 @@ private fun PortraitControlBar(
             .padding(horizontal = 12.dp)
             .cardShadow(RoundedCornerShape(IptvRadius.card))
             .clip(RoundedCornerShape(IptvRadius.card))
-            .background(Color(0xFF11151E))
+            .background(TransparentCardFill)
             .border(
                 1.dp,
-                Color.White.copy(alpha = 0.14f),
+                TransparentCardBorder,
                 RoundedCornerShape(IptvRadius.card)
             )
             .padding(horizontal = 8.dp, vertical = 8.dp),
