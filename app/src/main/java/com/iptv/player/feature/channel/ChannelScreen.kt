@@ -454,6 +454,13 @@ private fun ChannelRow(
             .fillMaxWidth()
             .height(52.dp)
             .clip(RoundedCornerShape(IptvRadius.card))
+            // 透明玻璃底板：只加极低透明度的白膜和细边，背景渐变仍然透出来
+            .background(Color.White.copy(alpha = 0.045f))
+            .border(
+                1.dp,
+                Color.White.copy(alpha = 0.10f),
+                RoundedCornerShape(IptvRadius.card)
+            )
             .clickable(onClick = onClick)
     ) {
         Row(
