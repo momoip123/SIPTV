@@ -320,7 +320,8 @@ fun SubtitleOptionsSheet(
     onOutline: (Boolean) -> Unit,
     onBackgroundAlpha: (Float) -> Unit,
     onPosition: (Float) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    fullscreen: Boolean = false
 ) {
     var showStyle by remember { mutableStateOf(false) }
     val hasTracks = state.subtitleTracks.isNotEmpty()
@@ -351,6 +352,7 @@ fun SubtitleOptionsSheet(
         title = stringResource(R.string.player_subtitle_track),
         options = options,
         onDismiss = onDismiss,
+        fullscreen = fullscreen,
         footer = {
             Row(
                 modifier = Modifier
@@ -407,7 +409,8 @@ fun SubtitleOptionsSheet(
 fun AspectRatioSheet(
     current: AspectRatioMode,
     onSelect: (AspectRatioMode) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    fullscreen: Boolean = false
 ) {
     val options = AspectRatioMode.entries.map { mode ->
         PickerOption(
@@ -419,7 +422,8 @@ fun AspectRatioSheet(
     PlayerOptionDialog(
         title = stringResource(R.string.player_aspect_ratio),
         options = options,
-        onDismiss = onDismiss
+        onDismiss = onDismiss,
+        fullscreen = fullscreen
     )
 }
 
@@ -441,7 +445,8 @@ fun VideoQualitySheet(
     state: PlayerUiState,
     onAuto: () -> Unit,
     onSelect: (VideoTrackOption) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    fullscreen: Boolean = false
 ) {
     val tracks = state.videoTracks
     val autoSelected = state.selectedVideoId == null
@@ -488,6 +493,7 @@ fun VideoQualitySheet(
         title = stringResource(R.string.player_quality),
         options = options,
         onDismiss = onDismiss,
+        fullscreen = fullscreen,
         extra = {
             val hint = when {
                 tracks.isEmpty() -> stringResource(R.string.player_quality_unavailable)
@@ -507,7 +513,8 @@ fun VideoQualitySheet(
 fun AudioTrackSheet(
     state: PlayerUiState,
     onSelect: (TrackOption) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    fullscreen: Boolean = false
 ) {
     val tracks = state.audioTracks
 
@@ -534,7 +541,8 @@ fun AudioTrackSheet(
     PlayerOptionDialog(
         title = stringResource(R.string.player_audio_track),
         options = options,
-        onDismiss = onDismiss
+        onDismiss = onDismiss,
+        fullscreen = fullscreen
     )
 }
 

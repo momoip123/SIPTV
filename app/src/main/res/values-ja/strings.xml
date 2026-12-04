@@ -415,4 +415,5 @@
     <string name="profile_ai_subtitle_language_de">ドイツ語</string>
     <string name="profile_ai_subtitle_language_es">スペイン語</string>
     <string name="proxy_network_test">ネットワークテスト</string>
+    <string name="player_decoder">デコード</string>
 </resources>

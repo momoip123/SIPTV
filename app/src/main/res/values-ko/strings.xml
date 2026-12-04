@@ -415,4 +415,5 @@
     <string name="profile_ai_subtitle_language_de">독일어</string>
     <string name="profile_ai_subtitle_language_es">스페인어</string>
     <string name="proxy_network_test">네트워크 테스트</string>
+    <string name="player_decoder">디코더</string>
 </resources>

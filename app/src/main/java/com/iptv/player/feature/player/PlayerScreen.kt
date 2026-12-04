@@ -140,6 +140,7 @@ import com.iptv.player.core.designsystem.theme.PlayerStageEnd
 import com.iptv.player.core.designsystem.theme.PlayerStageStart
 import com.iptv.player.domain.model.AiSubtitleConfig
 import com.iptv.player.domain.model.AspectRatioMode
+import com.iptv.player.domain.model.DecoderMode
 import com.iptv.player.domain.model.EpgProgram
 import com.iptv.player.domain.model.SubtitleStyle
 import com.iptv.player.feature.channel.ChannelLogo
@@ -272,6 +273,7 @@ fun PlayerScreen(
     var pendingSwitch by remember { mutableStateOf(false) }
     var showSubtitleSheet by remember { mutableStateOf(false) }
     var showLinesSheet by remember { mutableStateOf(false) }
+    var showDecoderSheet by remember { mutableStateOf(false) }
     var showQualitySheet by remember { mutableStateOf(false) }
     var showAspectRatioSheet by remember { mutableStateOf(false) }
     var showAudioSheet by remember { mutableStateOf(false) }
@@ -642,12 +644,15 @@ fun PlayerScreen(
                     )
                 }
 
-                if (!isLandscape && state.errorMessage == null) {
-                    // 竖屏：视频左下角悬浮播放/暂停键，样式与全屏控制条一致
+                if (state.errorMessage == null) {
+                    // 画面左下角悬浮播放/暂停键（竖屏与全屏通用）；控制栏弹出时上移让位
                     Box(
                         modifier = Modifier
                             .align(Alignment.BottomStart)
-                            .padding(start = 14.dp, bottom = 14.dp)
+                            .padding(
+                                start = 14.dp,
+                                bottom = if (isLandscape && showControls) 82.dp else 14.dp
+                            )
                             .size(44.dp)
                             .clip(CircleShape)
                             .background(Color.White)
@@ -674,10 +679,8 @@ fun PlayerScreen(
                         PlayerBottomOverlay(
                             state = state,
                             recording = recording,
-                            onPrev = viewModel::playPrevious,
-                            onPlayPause = viewModel::togglePlayPause,
-                            onNext = viewModel::playNext,
                             onLines = { showLinesSheet = true },
+                            onDecoder = { showDecoderSheet = true },
                             onAiSubtitle = { viewModel.toggleAiSubtitle() },
                             onAspectRatio = { showAspectRatioSheet = true },
                             onSubtitles = { showSubtitleSheet = true },
@@ -743,10 +746,8 @@ fun PlayerScreen(
                 PortraitControlBar(
                     state = state,
                     recording = recording,
-                    onPrev = viewModel::playPrevious,
-                    onPlayPause = viewModel::togglePlayPause,
-                    onNext = viewModel::playNext,
                     onLines = { showLinesSheet = true },
+                    onDecoder = { showDecoderSheet = true },
                     onAiSubtitle = { viewModel.toggleAiSubtitle() },
                     onAspectRatio = { showAspectRatioSheet = true },
                     onSubtitles = { showSubtitleSheet = true },
@@ -779,7 +780,8 @@ fun PlayerScreen(
             onOutline = viewModel::setSubtitleOutline,
             onBackgroundAlpha = viewModel::setSubtitleBackgroundAlpha,
             onPosition = viewModel::setSubtitlePosition,
-            onDismiss = { showSubtitleSheet = false }
+            onDismiss = { showSubtitleSheet = false },
+            fullscreen = isLandscape
         )
     }
 
@@ -788,7 +790,8 @@ fun PlayerScreen(
             state = state,
             onAuto = { viewModel.autoVideo() },
             onSelect = { viewModel.selectVideo(it) },
-            onDismiss = { showQualitySheet = false }
+            onDismiss = { showQualitySheet = false },
+            fullscreen = isLandscape
         )
     }
 
@@ -799,7 +802,8 @@ fun PlayerScreen(
                 viewModel.setAspectRatio(it)
                 showAspectRatioSheet = false
             },
-            onDismiss = { showAspectRatioSheet = false }
+            onDismiss = { showAspectRatioSheet = false },
+            fullscreen = isLandscape
         )
     }
 
@@ -807,7 +811,8 @@ fun PlayerScreen(
         AudioTrackSheet(
             state = state,
             onSelect = { viewModel.selectAudio(it) },
-            onDismiss = { showAudioSheet = false }
+            onDismiss = { showAudioSheet = false },
+            fullscreen = isLandscape
         )
     }
 
@@ -826,7 +831,55 @@ fun PlayerScreen(
                     }
                 )
             },
-            onDismiss = { showLinesSheet = false }
+            onDismiss = { showLinesSheet = false },
+            fullscreen = isLandscape
+        )
+    }
+
+    if (showDecoderSheet) {
+        val current = settings.decoderMode
+        PlayerOptionDialog(
+            title = stringResource(R.string.profile_decoder),
+            options = listOf(
+                PickerOption(
+                    label = stringResource(R.string.profile_decoder_auto),
+                    detail = stringResource(R.string.profile_decoder_auto_desc),
+                    selected = current == DecoderMode.AUTO,
+                    onClick = {
+                        showDecoderSheet = false
+                        viewModel.setDecoderMode(DecoderMode.AUTO)
+                    }
+                ),
+                PickerOption(
+                    label = stringResource(R.string.profile_decoder_hardware),
+                    detail = stringResource(R.string.profile_decoder_hardware_desc),
+                    selected = current == DecoderMode.HARDWARE,
+                    onClick = {
+                        showDecoderSheet = false
+                        viewModel.setDecoderMode(DecoderMode.HARDWARE)
+                    }
+                ),
+                PickerOption(
+                    label = stringResource(R.string.profile_decoder_software),
+                    detail = stringResource(R.string.profile_decoder_software_desc),
+                    selected = current == DecoderMode.SOFTWARE,
+                    onClick = {
+                        showDecoderSheet = false
+                        viewModel.setDecoderMode(DecoderMode.SOFTWARE)
+                    }
+                ),
+                PickerOption(
+                    label = stringResource(R.string.profile_decoder_ffmpeg),
+                    detail = stringResource(R.string.profile_decoder_ffmpeg_desc),
+                    selected = current == DecoderMode.FFMPEG,
+                    onClick = {
+                        showDecoderSheet = false
+                        viewModel.setDecoderMode(DecoderMode.FFMPEG)
+                    }
+                )
+            ),
+            onDismiss = { showDecoderSheet = false },
+            fullscreen = isLandscape
         )
     }
 
@@ -1500,15 +1553,13 @@ private fun PortraitStageBar(
     }
 }
 
-/** 竖屏播放控制条：播放键与功能键同排并列，减少纵向占用。 */
+/** 竖屏播放控制条：只保留功能键（播放/暂停由左下角悬浮键负责）。 */
 @Composable
 private fun PortraitControlBar(
     state: PlayerUiState,
     recording: Boolean,
-    onPrev: () -> Unit,
-    onPlayPause: () -> Unit,
-    onNext: () -> Unit,
     onLines: () -> Unit,
+    onDecoder: () -> Unit,
     onAiSubtitle: () -> Unit,
     onAspectRatio: () -> Unit,
     onSubtitles: () -> Unit,
@@ -1530,62 +1581,20 @@ private fun PortraitControlBar(
                 TransparentCardBorder,
                 RoundedCornerShape(0.dp)
             )
-            .padding(horizontal = 8.dp, vertical = 8.dp),
+            .padding(horizontal = 6.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(Color.White.copy(alpha = 0.10f))
-                .clickable(onClick = onPrev),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = Icons.Filled.SkipPrevious,
-                contentDescription = stringResource(R.string.player_prev_channel),
-                tint = Color.White,
-                modifier = Modifier.size(20.dp)
-            )
-        }
-        Spacer(modifier = Modifier.width(2.dp))
-        Box(
-            modifier = Modifier
-                .size(34.dp)
-                .clip(CircleShape)
-                .background(Color.White)
-                .clickable(onClick = onPlayPause),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                contentDescription = stringResource(R.string.player_play_pause),
-                tint = Color(0xFF07090E),
-                modifier = Modifier.size(18.dp)
-            )
-        }
-        Spacer(modifier = Modifier.width(2.dp))
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(Color.White.copy(alpha = 0.10f))
-                .clickable(onClick = onNext),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = Icons.Filled.SkipNext,
-                contentDescription = stringResource(R.string.player_next_channel),
-                tint = Color.White,
-                modifier = Modifier.size(20.dp)
-            )
-        }
-        Spacer(modifier = Modifier.width(2.dp))
         PortraitFunction(
             icon = ImageVector.vectorResource(R.drawable.ic_player_lines),
             label = stringResource(R.string.player_lines),
             onClick = onLines,
             enabled = state.channelLines.size > 1,
+            modifier = Modifier.weight(1f)
+        )
+        PortraitFunction(
+            icon = ImageVector.vectorResource(R.drawable.ic_player_decoder),
+            label = stringResource(R.string.player_decoder),
+            onClick = onDecoder,
             modifier = Modifier.weight(1f)
         )
         PortraitFunction(
@@ -1833,16 +1842,15 @@ private fun PlayerTopOverlay(
 }
 
 /**
- * 底部控制条：上一 / 播放暂停 / 下一 + 三个轨道入口（按 currentTracks 是否有对应轨道自动置灰）+ 锁定。
+ * 全屏底部控制条：只保留功能入口（线路 / 解码 / 轨道 / 画面比例 / 截屏 / 录制 / 全屏）。
+ * 播放与暂停交给画面左下角悬浮键，双击画面同样可切换。
  */
 @Composable
 private fun PlayerBottomOverlay(
     state: PlayerUiState,
     recording: Boolean,
-    onPrev: () -> Unit,
-    onPlayPause: () -> Unit,
-    onNext: () -> Unit,
     onLines: () -> Unit,
+    onDecoder: () -> Unit,
     onAiSubtitle: () -> Unit,
     onAspectRatio: () -> Unit,
     onSubtitles: () -> Unit,
@@ -1860,24 +1868,6 @@ private fun PlayerBottomOverlay(
             .padding(horizontal = IptvSpacing.sm, vertical = IptvSpacing.xs),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-            TransportButton(
-                icon = Icons.Filled.SkipPrevious,
-                description = stringResource(R.string.player_prev_channel),
-                onClick = onPrev
-            )
-            TransportButton(
-                icon = if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                description = stringResource(R.string.player_play_pause),
-                onClick = onPlayPause,
-                highlighted = true
-            )
-            TransportButton(
-                icon = Icons.Filled.SkipNext,
-                description = stringResource(R.string.player_next_channel),
-                onClick = onNext
-            )
-        }
         Spacer(modifier = Modifier.weight(1f))
         Row(horizontalArrangement = Arrangement.spacedBy(IptvSpacing.xxs)) {
             TrackButton(
@@ -1885,6 +1875,12 @@ private fun PlayerBottomOverlay(
                 label = stringResource(R.string.player_lines),
                 available = state.channelLines.size > 1,
                 onClick = onLines
+            )
+            TrackButton(
+                icon = ImageVector.vectorResource(R.drawable.ic_player_decoder),
+                label = stringResource(R.string.player_decoder),
+                available = true,
+                onClick = onDecoder
             )
             TrackButton(
                 icon = Icons.Filled.Translate,

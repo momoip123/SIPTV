@@ -298,6 +298,31 @@ class PlayerViewModel(
     }
 
     /** 在同一频道名下的不同地址之间切换，保持当前频道/EPG 不变，只重载播放。 */
+    /** 播放页切换解码模式：落库后释放并重建播放器，立即按新模式重连当前频道 */
+    fun setDecoderMode(mode: DecoderMode) {
+        if (playerSettingsValue.decoderMode == mode) return
+        viewModelScope.launch {
+            autoFfmpegFallback = false
+            settingsDataStore.setDecoderMode(mode)
+            playerSettingsValue = playerSettingsValue.copy(decoderMode = mode)
+            _uiState.value = _uiState.value.copy(isBuffering = true)
+            val channel = currentChannel ?: return@launch
+            _exoPlayer.value?.let { player ->
+                runCatching {
+                    player.stop()
+                    player.release()
+                }
+            }
+            _exoPlayer.value = null
+            stopAiSubtitle()
+            val inline = InlineProxyLinkParser.parse(channel.streamUrl)
+            val playbackChannel = inline?.let { channel.copy(streamUrl = it.targetUrl) } ?: channel
+            val proxy = inline?.proxy ?: container.proxies.proxyForSource(channel.sourceId)
+            startPlayback(playbackChannel, proxy)
+            if (_uiState.value.errorMessage == null) startAiSubtitle()
+        }
+    }
+
     fun switchLine(channelId: Long) {
         val channel = currentChannel ?: return
         if (channel.id == channelId) return

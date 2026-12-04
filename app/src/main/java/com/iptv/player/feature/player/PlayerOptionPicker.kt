@@ -3,6 +3,13 @@ package com.iptv.player.feature.player
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,6 +22,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -26,7 +34,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -61,8 +74,12 @@ fun PlayerOptionDialog(
     options: List<PickerOption>,
     onDismiss: () -> Unit,
     footer: (@Composable () -> Unit)? = null,
-    extra: (@Composable () -> Unit)? = null
+    extra: (@Composable () -> Unit)? = null,
+    fullscreen: Boolean = false
 ) {
+    val screenHeight = LocalConfiguration.current.screenHeightDp.dp
+    var shown by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { shown = true }
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(
@@ -74,20 +91,48 @@ fun PlayerOptionDialog(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0x8C03050A))
+                // 不再铺满整屏：非全屏是居中的小悬浮窗，全屏是从右侧滑入的窄抽屉
+                .background(if (fullscreen) Color(0x4D03050A) else Color(0x3303050A))
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
                     onClick = onDismiss
                 ),
-            contentAlignment = Alignment.Center
+            contentAlignment = if (fullscreen) Alignment.CenterEnd else Alignment.Center
         ) {
+            AnimatedVisibility(
+                visible = shown,
+                enter = if (fullscreen) {
+                    slideInHorizontally(animationSpec = tween(220)) { it } + fadeIn(tween(160))
+                } else {
+                    fadeIn(tween(140)) + scaleIn(tween(160), initialScale = 0.94f)
+                },
+                exit = if (fullscreen) {
+                    slideOutHorizontally(animationSpec = tween(160)) { it } + fadeOut(tween(120))
+                } else {
+                    fadeOut(tween(120))
+                }
+            ) {
             Surface(
                 color = MaterialTheme.colorScheme.surface,
-                shape = RoundedCornerShape(IptvRadius.lg),
+                shape = if (fullscreen) {
+                    RoundedCornerShape(topStart = IptvRadius.lg, bottomStart = IptvRadius.lg)
+                } else {
+                    RoundedCornerShape(IptvRadius.lg)
+                },
                 modifier = Modifier
-                    .fillMaxWidth(0.9f)
-                    .widthIn(max = 460.dp)
+                    .then(
+                        if (fullscreen) {
+                            Modifier
+                                .width(276.dp)
+                                .heightIn(max = screenHeight * 0.68f)
+                        } else {
+                            Modifier
+                                .fillMaxWidth(0.86f)
+                                .widthIn(max = 340.dp)
+                                .heightIn(max = screenHeight * 0.66f)
+                        }
+                    )
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -108,7 +153,7 @@ fun PlayerOptionDialog(
                         )
                     )
 
-                    LazyColumn(modifier = Modifier.heightIn(max = 380.dp)) {
+                    LazyColumn(modifier = Modifier.heightIn(max = if (fullscreen) 320.dp else 360.dp)) {
                         items(options) { option ->
                             OptionRow(option)
                         }
@@ -131,6 +176,7 @@ fun PlayerOptionDialog(
 
                     Spacer(modifier = Modifier.height(6.dp))
                 }
+            }
             }
         }
     }
