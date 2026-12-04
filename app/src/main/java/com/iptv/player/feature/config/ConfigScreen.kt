@@ -977,13 +977,13 @@ private fun ActiveCheckButton(
             .size(22.dp)
             .clip(CircleShape)
             .background(
-                if (active) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
+                if (active) Color.White.copy(alpha = 0.92f)
+                else Color.White.copy(alpha = 0.05f)
             )
             .border(
                 width = 1.dp,
-                color = if (active) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
+                color = if (active) Color.White.copy(alpha = 0.92f)
+                else Color.White.copy(alpha = 0.22f),
                 shape = CircleShape
             )
             .clickable(onClick = onClick)
@@ -993,7 +993,7 @@ private fun ActiveCheckButton(
         Icon(
             imageVector = Icons.Filled.Check,
             contentDescription = null,
-            tint = if (active) Color.White else MaterialTheme.colorScheme.primary,
+            tint = if (active) Color(0xFF07090E) else Color.White.copy(alpha = 0.50f),
             modifier = Modifier.size(11.dp)
         )
     }

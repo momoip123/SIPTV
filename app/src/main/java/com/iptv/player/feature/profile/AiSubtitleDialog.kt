@@ -50,6 +50,7 @@ import com.iptv.player.R
 import com.iptv.player.domain.model.AiSubtitleConfig
 import com.iptv.player.feature.player.LocalSubtitleModels
 import com.iptv.player.ui.components.PillDialogButton
+import com.iptv.player.ui.components.CircleCheckToggle
 import com.iptv.player.ui.components.GlassAlertDialog
 import com.iptv.player.ui.components.PillTone
 import com.iptv.player.ui.components.glassBorderColor
@@ -158,7 +159,11 @@ internal fun AiSubtitleSettingsDialog(
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.weight(1f)
                     )
-                    Switch(checked = enabled, onCheckedChange = { enabled = it })
+                    CircleCheckToggle(
+                        checked = enabled,
+                        contentDescription = stringResource(R.string.profile_ai_subtitle_enable),
+                        onCheckedChange = { enabled = it }
+                    )
                 }
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -381,39 +386,6 @@ internal fun AiSubtitleSettingsDialog(
             )
         }
     )
-}
-
-/** 圆圈对勾启用开关，替代 Material Switch。 */
-@Composable
-private fun CircleCheckToggle(
-    checked: Boolean,
-    contentDescription: String,
-    onCheckedChange: (Boolean) -> Unit
-) {
-    Box(
-        modifier = Modifier
-            .size(28.dp)
-            .clip(CircleShape)
-            .background(
-                if (checked) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
-            )
-            .border(
-                width = 1.dp,
-                color = if (checked) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
-                shape = CircleShape
-            )
-            .clickable { onCheckedChange(!checked) },
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            imageVector = Icons.Filled.Check,
-            contentDescription = contentDescription,
-            tint = if (checked) Color.White else MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(14.dp)
-        )
-    }
 }
 
 @Composable

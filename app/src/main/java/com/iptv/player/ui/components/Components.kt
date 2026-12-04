@@ -29,6 +29,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
@@ -678,6 +679,42 @@ fun EmptyState(
     }
 }
 
+/** 圆圈对勾开关：启用为白色实心圆 + 深色勾，未启用为透明圆 + 浅白勾。 */
+@Composable
+fun CircleCheckToggle(
+    checked: Boolean,
+    contentDescription: String,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    size: Dp = 26.dp
+) {
+    Box(
+        modifier = modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(
+                if (checked) Color.White.copy(alpha = 0.92f)
+                else Color.White.copy(alpha = 0.05f)
+            )
+            .border(
+                width = 1.dp,
+                color = if (checked) Color.White.copy(alpha = 0.92f)
+                else Color.White.copy(alpha = 0.22f),
+                shape = CircleShape
+            )
+            .clickable(enabled = enabled) { onCheckedChange(!checked) },
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = Icons.Filled.Check,
+            contentDescription = contentDescription,
+            tint = if (checked) Color(0xFF07090E) else Color.White.copy(alpha = 0.50f),
+            modifier = Modifier.size(size * 0.48f)
+        )
+    }
+}
+
 /** 设置项：开关。 */
 @Composable
 fun SettingSwitchRow(
@@ -709,14 +746,11 @@ fun SettingSwitchRow(
                 )
             }
         }
-        Switch(
+        CircleCheckToggle(
             checked = checked,
+            contentDescription = title,
             onCheckedChange = onCheckedChange,
-            enabled = enabled,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
-                checkedTrackColor = MaterialTheme.colorScheme.primary
-            )
+            enabled = enabled
         )
     }
 }

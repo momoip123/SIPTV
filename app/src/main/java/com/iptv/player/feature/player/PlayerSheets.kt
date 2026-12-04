@@ -69,6 +69,7 @@ import com.iptv.player.domain.model.DecoderMode
 import com.iptv.player.domain.model.EpgProgram
 import com.iptv.player.domain.model.AspectRatioMode
 import com.iptv.player.domain.model.SubtitleStyle
+import com.iptv.player.ui.components.CircleCheckToggle
 import com.iptv.player.ui.components.TimeFormat
 
 /**
@@ -697,8 +698,9 @@ private fun SubtitleStyleEditor(
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f)
             )
-            androidx.compose.material3.Switch(
+            CircleCheckToggle(
                 checked = style.outlineEnabled,
+                contentDescription = stringResource(R.string.player_subtitle_outline),
                 onCheckedChange = onOutline
             )
         }

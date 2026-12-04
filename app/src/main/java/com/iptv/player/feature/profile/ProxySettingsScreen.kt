@@ -46,7 +46,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.iptv.player.IptvApplication
 import com.iptv.player.R
-import com.iptv.player.core.designsystem.theme.BrandBlue
 import com.iptv.player.core.designsystem.theme.ErrorRed
 import com.iptv.player.core.designsystem.theme.IptvRadius
 import com.iptv.player.core.designsystem.theme.IptvSpacing
@@ -56,6 +55,7 @@ import com.iptv.player.data.proxy.ProxyTestResult
 import com.iptv.player.data.proxy.ProxyType
 import com.iptv.player.domain.model.PlayerSettings
 import com.iptv.player.ui.components.AutoFitText
+import com.iptv.player.ui.components.CircleCheckToggle
 import com.iptv.player.ui.components.GlassAlertDialog
 import com.iptv.player.ui.components.IptvCard
 import com.iptv.player.ui.components.IptvFixedTopBarPage
@@ -256,7 +256,11 @@ private fun ProxyCard(
                     highlighted = profile.enabled
                 )
                 Spacer(modifier = Modifier.size(8.dp))
-                Switch(checked = profile.enabled, onCheckedChange = onToggle)
+                CircleCheckToggle(
+                    checked = profile.enabled,
+                    contentDescription = profile.name,
+                    onCheckedChange = onToggle
+                )
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -272,7 +276,7 @@ private fun ProxyCard(
                             if (testing) R.string.proxy_testing else R.string.proxy_test
                         ),
                         style = IptvText.badge.copy(fontWeight = FontWeight.SemiBold),
-                        color = if (testing) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f) else BrandBlue,
+                        color = if (testing) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f) else MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
                             .clickable(enabled = !testing, onClick = onTest)
@@ -288,7 +292,7 @@ private fun ProxyCard(
                         result.message
                     ),
                     style = IptvText.badge,
-                    color = if (result.success) BrandBlue else ErrorRed,
+                    color = if (result.success) MaterialTheme.colorScheme.onSurface else ErrorRed,
                     maxLines = 2
                 )
             }
@@ -450,7 +454,7 @@ private fun ProxyEditorDialog(
                                 result.message
                             ),
                             style = IptvText.badge,
-                            color = if (result.success) BrandBlue else ErrorRed
+                            color = if (result.success) MaterialTheme.colorScheme.onSurface else ErrorRed
                         )
                     }
                 }
@@ -480,22 +484,14 @@ private fun ProxyEditorDialog(
                             .padding(vertical = 7.dp, horizontal = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(20.dp)
-                                .clip(CircleShape)
-                                .background(if (checked) BrandBlue else Color.Transparent),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            if (checked) {
-                                Icon(
-                                    imageVector = androidx.compose.material.icons.Icons.Filled.Check,
-                                    contentDescription = null,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(13.dp)
-                                )
-                            }
-                        }
+                        CircleCheckToggle(
+                            checked = checked,
+                            contentDescription = sourceName,
+                            onCheckedChange = { on ->
+                                selectedSources = if (on) selectedSources + id else selectedSources - id
+                            },
+                            size = 22.dp
+                        )
                         Spacer(modifier = Modifier.size(9.dp))
                         Text(
                             text = sourceName,
