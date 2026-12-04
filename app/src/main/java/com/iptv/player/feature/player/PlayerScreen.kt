@@ -537,10 +537,6 @@ fun PlayerScreen(
             }
             Box(
                 modifier = stageModifier
-                    .then(
-                        if (isLandscape) Modifier
-                        else Modifier.clip(RoundedCornerShape(22.dp))
-                    )
                     .background(
                         Brush.linearGradient(listOf(PlayerStageStart, PlayerStageEnd))
                     )
@@ -646,6 +642,28 @@ fun PlayerScreen(
                     )
                 }
 
+                if (!isLandscape && state.errorMessage == null) {
+                    // 竖屏：视频左下角悬浮播放/暂停键，样式与全屏控制条一致
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(start = 14.dp, bottom = 14.dp)
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(Color.White)
+                            .clickable(onClick = viewModel::togglePlayPause),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = if (state.isPlaying) Icons.Filled.Pause
+                            else Icons.Filled.PlayArrow,
+                            contentDescription = stringResource(R.string.player_play_pause),
+                            tint = Color(0xFF07090E),
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                }
+
                 if (showControls && state.errorMessage == null) {
                     if (isLandscape) {
                         PlayerTopOverlay(
@@ -671,7 +689,7 @@ fun PlayerScreen(
                             modifier = Modifier.align(Alignment.BottomCenter)
                         )
                     } else {
-                        // 竖屏：视频内只保留返回与全屏，播放控制单独放在下方卡片里，避免挤压、遮挡字幕
+                        // 竖屏：播放控制单独放在下方卡片里
                     }
                 }
             hudBrightness?.let { value ->
@@ -1504,13 +1522,13 @@ private fun PortraitControlBar(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp)
-            .cardShadow(RoundedCornerShape(IptvRadius.card))
-            .clip(RoundedCornerShape(IptvRadius.card))
+            .cardShadow(RoundedCornerShape(0.dp))
+            .clip(RoundedCornerShape(0.dp))
             .background(TransparentCardFill)
             .border(
                 1.dp,
                 TransparentCardBorder,
-                RoundedCornerShape(IptvRadius.card)
+                RoundedCornerShape(0.dp)
             )
             .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -2000,13 +2018,13 @@ private fun ChannelInfoRow(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp)
-            .cardShadow(RoundedCornerShape(IptvRadius.card))
-            .clip(RoundedCornerShape(IptvRadius.card))
+            .cardShadow(RoundedCornerShape(0.dp))
+            .clip(RoundedCornerShape(0.dp))
             .background(TransparentCardFill)
             .border(
                 1.dp,
                 TransparentCardBorder,
-                RoundedCornerShape(IptvRadius.card)
+                RoundedCornerShape(0.dp)
             )
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -2090,13 +2108,13 @@ private fun EpgListPanel(
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp)
                 .weight(1f)
-                .cardShadow(RoundedCornerShape(IptvRadius.card))
-                .clip(RoundedCornerShape(IptvRadius.card))
+                .cardShadow(RoundedCornerShape(0.dp))
+                .clip(RoundedCornerShape(0.dp))
                 .background(TransparentCardFill)
                 .border(
                     1.dp,
                     TransparentCardBorder,
-                    RoundedCornerShape(IptvRadius.card)
+                    RoundedCornerShape(0.dp)
                 )
                 .padding(horizontal = 14.dp, vertical = 12.dp)
         ) {
