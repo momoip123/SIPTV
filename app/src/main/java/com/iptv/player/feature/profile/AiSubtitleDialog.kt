@@ -8,15 +8,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Check
@@ -51,7 +50,9 @@ import com.iptv.player.domain.model.AiSubtitleConfig
 import com.iptv.player.feature.player.LocalSubtitleModels
 import com.iptv.player.ui.components.PillDialogButton
 import com.iptv.player.ui.components.CircleCheckToggle
-import com.iptv.player.ui.components.GlassAlertDialog
+import com.iptv.player.core.designsystem.theme.IptvSpacing
+import com.iptv.player.ui.components.IptvFixedTopBarPage
+import com.iptv.player.ui.components.iptvPageGradient
 import com.iptv.player.ui.components.PillTone
 import com.iptv.player.ui.components.glassBorderColor
 import com.iptv.player.ui.components.glassSurfaceColor
@@ -84,9 +85,9 @@ internal val targetOptions = listOf(
 
 /** 我的页的 AI 字幕配置：仅本地离线识别 + 本地翻译。 */
 @Composable
-internal fun AiSubtitleSettingsDialog(
+internal fun AiSubtitleSettingsContent(
     initial: AiSubtitleConfig,
-    onDismiss: () -> Unit,
+    onBack: () -> Unit,
     onSave: (AiSubtitleConfig) -> Unit
 ) {
     val context = LocalContext.current
@@ -148,15 +149,16 @@ internal fun AiSubtitleSettingsDialog(
         testResult = null
     }
 
-    GlassAlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.profile_ai_subtitle)) },
-        text = {
+    Box(modifier = Modifier.fillMaxSize().iptvPageGradient()) {
+        IptvFixedTopBarPage(
+            modifier = Modifier.fillMaxSize(),
+            title = stringResource(R.string.profile_ai_subtitle),
+            onBack = onBack
+        ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(max = 540.dp)
-                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = IptvSpacing.screenHorizontal)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -368,32 +370,34 @@ internal fun AiSubtitleSettingsDialog(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-            }
-        },
-        confirmButton = {
-            PillDialogButton(
-                text = stringResource(R.string.action_save),
-                tone = PillTone.BRAND,
-                enabled = canSave,
-                onClick = {
-                    onSave(
-                        AiSubtitleConfig(
-                            enabled = enabled,
-                            sourceLanguage = sourceLanguage,
-                            targetLanguage = targetLanguage,
-                            bilingual = bilingual
-                        )
+                Spacer(modifier = Modifier.height(20.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    PillDialogButton(
+                        text = stringResource(R.string.action_cancel),
+                        modifier = Modifier.weight(1f),
+                        onClick = onBack
+                    )
+                    PillDialogButton(
+                        text = stringResource(R.string.action_save),
+                        tone = PillTone.BRAND,
+                        enabled = canSave,
+                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            onSave(
+                                AiSubtitleConfig(
+                                    enabled = enabled,
+                                    sourceLanguage = sourceLanguage,
+                                    targetLanguage = targetLanguage,
+                                    bilingual = bilingual
+                                )
+                            )
+                        }
                     )
                 }
-            )
-        },
-        dismissButton = {
-            PillDialogButton(
-                text = stringResource(R.string.action_cancel),
-                onClick = onDismiss
-            )
+                Spacer(modifier = Modifier.height(IptvSpacing.contentBottomInset))
+            }
         }
-    )
+    }
 }
 
 @Composable

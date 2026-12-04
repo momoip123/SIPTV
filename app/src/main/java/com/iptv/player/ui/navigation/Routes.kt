@@ -12,6 +12,12 @@ object Routes {
     const val HISTORY = "history"
     const val ABOUT = "about"
     const val PROXY = "proxy"
+    const val PROFILE_VIEW = "profile/view"
+    const val PROFILE_LANGUAGE = "profile/language"
+    const val PROFILE_DECODER = "profile/decoder"
+    const val PROFILE_LOGO = "profile/logo"
+    const val PROFILE_WEATHER = "profile/weather"
+    const val PROFILE_AI_SUBTITLE = "profile/ai-subtitle"
 
     val topLevel: Set<String> = setOf(CHANNEL, ADD, CONFIG, PROFILE, FAVORITES, SHUA)
 }

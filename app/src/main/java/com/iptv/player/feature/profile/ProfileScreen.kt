@@ -109,6 +109,12 @@ import com.iptv.player.ui.components.cardShadow
 @Composable
 fun ProfileScreen(
     onOpenProxy: () -> Unit,
+    onOpenView: () -> Unit,
+    onOpenLanguage: () -> Unit,
+    onOpenDecoder: () -> Unit,
+    onOpenLogo: () -> Unit,
+    onOpenWeather: () -> Unit,
+    onOpenAiSubtitle: () -> Unit,
     onPlayChannel: (channelId: Long, sourceId: Long?) -> Unit,
     viewModel: ProfileViewModel = viewModel(factory = AppViewModels.profile)
 ) {
@@ -118,15 +124,7 @@ fun ProfileScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
-    var showLanguagePicker by remember { mutableStateOf(false) }
-    var showDecoderPicker by remember { mutableStateOf(false) }
-    var showViewPicker by remember { mutableStateOf(false) }
     var showUpdateInfo by remember { mutableStateOf(false) }
-    var showLogoManager by remember { mutableStateOf(false) }
-    var showWeatherApiManager by remember { mutableStateOf(false) }
-    var showWeatherApiEditor by remember { mutableStateOf(false) }
-    var weatherApiEditorIndex by remember { mutableStateOf<Int?>(null) }
-    var showAiSubtitleSettings by remember { mutableStateOf(false) }
 
     val channelLayout = state.preferences.channelLayout
     val channelLayoutLabel = when (channelLayout) {
@@ -173,18 +171,7 @@ fun ProfileScreen(
 
     val app = context.applicationContext as com.iptv.player.IptvApplication
     val logoStore = remember { app.container.localLogos }
-    val localLogos by logoStore.logos.collectAsStateWithLifecycle()
     val logoFolderName by logoStore.folderName.collectAsStateWithLifecycle()
-    val folderPicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocumentTree()
-    ) { uri ->
-        if (uri != null) {
-            scope.launch {
-                logoStore.setFolder(uri)
-                snackbarHostState.showSnackbar(context.getString(R.string.profile_logo_selected))
-            }
-        }
-    }
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
@@ -219,12 +206,12 @@ fun ProfileScreen(
                 MenuRow(
                     title = stringResource(R.string.profile_view),
                     value = channelLayoutLabel,
-                    onClick = { showViewPicker = true }
+                    onClick = onOpenView
                 )
                 MenuRow(
                     title = stringResource(R.string.profile_language),
                     value = AppLanguage.displayName(state.preferences.appLanguage),
-                    onClick = { showLanguagePicker = true }
+                    onClick = onOpenLanguage
                 )
                 MenuRow(
                     title = stringResource(R.string.profile_decoder),
@@ -236,7 +223,7 @@ fun ProfileScreen(
                             else -> R.string.profile_decoder_hardware
                         }
                     ),
-                    onClick = { showDecoderPicker = true }
+                    onClick = onOpenDecoder
                 )
             }
 
@@ -250,17 +237,17 @@ fun ProfileScreen(
                 MenuRow(
                     title = stringResource(R.string.profile_logo_manager),
                     value = logoFolderName ?: stringResource(R.string.profile_logo_none),
-                    onClick = { showLogoManager = true }
+                    onClick = onOpenLogo
                 )
                 MenuRow(
                     title = stringResource(R.string.profile_weather_api),
                     value = weatherApiValue,
-                    onClick = { showWeatherApiManager = true }
+                    onClick = onOpenWeather
                 )
                 MenuRow(
                     title = stringResource(R.string.profile_ai_subtitle),
                     value = aiSubtitleValue,
-                    onClick = { showAiSubtitleSettings = true }
+                    onClick = onOpenAiSubtitle
                 )
             }
 
@@ -281,242 +268,6 @@ fun ProfileScreen(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(IptvSpacing.lg)
-        )
-    }
-
-    if (showViewPicker) {
-        val options = listOf(
-            Triple(
-                ChannelLayout.LIST,
-                R.string.profile_view_list,
-                R.string.profile_view_list_desc
-            ),
-            Triple(
-                ChannelLayout.POSTER,
-                R.string.profile_view_poster,
-                R.string.profile_view_poster_desc
-            ),
-            Triple(
-                ChannelLayout.LOGO_GRID,
-                R.string.profile_view_logo,
-                R.string.profile_view_logo_desc
-            )
-        )
-        GlassAlertDialog(
-            onDismissRequest = { showViewPicker = false },
-            title = { Text(stringResource(R.string.profile_view)) },
-            text = {
-                Column {
-                    options.forEach { (layout, labelRes, descRes) ->
-                        PillOptionButton(
-                            text = stringResource(labelRes),
-                            detail = stringResource(descRes),
-                            selected = channelLayout == layout,
-                            onClick = {
-                                viewModel.setChannelLayout(layout)
-                                showViewPicker = false
-                            }
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                    }
-                }
-            },
-            confirmButton = {
-                PillDialogButton(
-                    text = stringResource(R.string.action_close),
-                    onClick = { showViewPicker = false }
-                )
-            }
-        )
-    }
-
-    if (showLanguagePicker) {
-        GlassAlertDialog(
-            onDismissRequest = { showLanguagePicker = false },
-            title = { Text(stringResource(R.string.profile_language)) },
-            text = {
-                Column {
-                    AppLanguage.supported.forEach { (tag, label) ->
-                        PillOptionButton(
-                            text = label,
-                            selected = state.preferences.appLanguage == tag,
-                            onClick = {
-                                // 写入本地语言并重建界面，让整站文案立刻切换
-                                LocaleStore.write(context, tag)
-                                viewModel.setLanguage(tag)
-                                context.findActivity()?.recreate()
-                                showLanguagePicker = false
-                            }
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                    }
-                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-                        Text(
-                            text = stringResource(R.string.profile_language_limit),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            },
-            confirmButton = {
-                PillDialogButton(
-                    text = stringResource(R.string.action_close),
-                    onClick = { showLanguagePicker = false }
-                )
-            }
-        )
-    }
-
-    if (showDecoderPicker) {
-        GlassAlertDialog(
-            onDismissRequest = { showDecoderPicker = false },
-            title = { Text(stringResource(R.string.profile_decoder)) },
-            text = {
-                Column {
-                    PillOptionButton(
-                        text = stringResource(R.string.profile_decoder_auto),
-                        detail = stringResource(R.string.profile_decoder_auto_desc),
-                        selected = decoderMode == DecoderMode.AUTO,
-                        onClick = {
-                            viewModel.setDecoderMode(DecoderMode.AUTO)
-                            showDecoderPicker = false
-                        }
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    PillOptionButton(
-                        text = stringResource(R.string.profile_decoder_hardware),
-                        detail = stringResource(R.string.profile_decoder_hardware_desc),
-                        selected = decoderMode == DecoderMode.HARDWARE,
-                        onClick = {
-                            viewModel.setDecoderMode(DecoderMode.HARDWARE)
-                            showDecoderPicker = false
-                        }
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    PillOptionButton(
-                        text = stringResource(R.string.profile_decoder_software),
-                        detail = stringResource(R.string.profile_decoder_software_desc),
-                        selected = decoderMode == DecoderMode.SOFTWARE,
-                        onClick = {
-                            viewModel.setDecoderMode(DecoderMode.SOFTWARE)
-                            showDecoderPicker = false
-                        }
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    PillOptionButton(
-                        text = stringResource(R.string.profile_decoder_ffmpeg),
-                        detail = stringResource(R.string.profile_decoder_ffmpeg_desc),
-                        selected = decoderMode == DecoderMode.FFMPEG,
-                        onClick = {
-                            viewModel.setDecoderMode(DecoderMode.FFMPEG)
-                            showDecoderPicker = false
-                        }
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Text(
-                        text = stringResource(R.string.profile_decoder_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            },
-            confirmButton = {
-                PillDialogButton(
-                    text = stringResource(R.string.action_close),
-                    onClick = { showDecoderPicker = false }
-                )
-            }
-        )
-    }
-
-    if (showLogoManager) {
-        GlassAlertDialog(
-            onDismissRequest = { showLogoManager = false },
-            title = { Text(stringResource(R.string.profile_logo_manager)) },
-            text = {
-                Column {
-                    Text(
-                        text = stringResource(R.string.profile_logo_desc),
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Text(
-                        text = stringResource(
-                            R.string.profile_logo_status,
-                            logoFolderName ?: stringResource(R.string.profile_logo_none),
-                            localLogos.size
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            },
-            confirmButton = {
-                PillDialogButton(
-                    text = stringResource(R.string.profile_logo_select),
-                    onClick = { folderPicker.launch(null) }
-                )
-            },
-            dismissButton = {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (logoFolderName != null) {
-                        PillDialogButton(
-                            text = stringResource(R.string.profile_logo_rescan),
-                            onClick = { scope.launch { logoStore.refresh() } }
-                        )
-                    }
-                    PillDialogButton(
-                        text = stringResource(R.string.action_close),
-                        onClick = { showLogoManager = false }
-                    )
-                }
-            }
-        )
-    }
-
-    if (showWeatherApiManager) {
-        WeatherApiManagerDialog(
-            urls = weatherApiUrls,
-            onAdd = {
-                weatherApiEditorIndex = null
-                showWeatherApiEditor = true
-            },
-            onEdit = {
-                weatherApiEditorIndex = it
-                showWeatherApiEditor = true
-            },
-            onDelete = viewModel::deleteWeatherApi,
-            onClose = {
-                showWeatherApiManager = false
-                showWeatherApiEditor = false
-            }
-        )
-    }
-
-    if (showWeatherApiEditor) {
-        val editingIndex = weatherApiEditorIndex
-        val editingUrl = editingIndex?.let { weatherApiUrls.getOrNull(it) }.orEmpty()
-        val isEditing = editingIndex != null && editingUrl.isNotEmpty()
-        WeatherApiEditorDialog(
-            initialUrl = editingUrl,
-            isEdit = isEditing,
-            onDismiss = { showWeatherApiEditor = false },
-            onSave = { url ->
-                viewModel.saveWeatherApi(if (isEditing) editingIndex else null, url)
-                showWeatherApiEditor = false
-            }
-        )
-    }
-
-    if (showAiSubtitleSettings) {
-        AiSubtitleSettingsDialog(
-            initial = aiSubtitle,
-            onDismiss = { showAiSubtitleSettings = false },
-            onSave = { config ->
-                viewModel.saveAiSubtitleConfig(config)
-                showAiSubtitleSettings = false
-            }
         )
     }
 

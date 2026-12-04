@@ -43,6 +43,12 @@ import com.iptv.player.feature.channel.ChannelScreen
 import com.iptv.player.feature.config.ConfigScreen
 import com.iptv.player.feature.player.PlayerActivity
 import com.iptv.player.feature.profile.AboutScreen
+import com.iptv.player.feature.profile.AiSubtitleSettingsScreen
+import com.iptv.player.feature.profile.DecoderSettingsScreen
+import com.iptv.player.feature.profile.LanguageSettingsScreen
+import com.iptv.player.feature.profile.LogoManagerScreen
+import com.iptv.player.feature.profile.ViewModeScreen
+import com.iptv.player.feature.profile.WeatherApiScreen
 import com.iptv.player.feature.profile.FavoritesScreen
 import com.iptv.player.feature.profile.HistoryScreen
 import com.iptv.player.feature.profile.ProfileScreen
@@ -124,6 +130,12 @@ fun MainScreen(
                 composable(Routes.PROFILE) {
                     ProfileScreen(
                         onOpenProxy = { navController.navigate(Routes.PROXY) },
+                        onOpenView = { navController.navigate(Routes.PROFILE_VIEW) },
+                        onOpenLanguage = { navController.navigate(Routes.PROFILE_LANGUAGE) },
+                        onOpenDecoder = { navController.navigate(Routes.PROFILE_DECODER) },
+                        onOpenLogo = { navController.navigate(Routes.PROFILE_LOGO) },
+                        onOpenWeather = { navController.navigate(Routes.PROFILE_WEATHER) },
+                        onOpenAiSubtitle = { navController.navigate(Routes.PROFILE_AI_SUBTITLE) },
                         onPlayChannel = { channelId, sourceId ->
                             context.startPlayer(channelId, sourceId)
                         }
@@ -164,6 +176,30 @@ fun MainScreen(
 
                 composable(Routes.PROXY) {
                     ProxySettingsScreen(onBack = { navController.popBackStack() })
+                }
+
+                composable(Routes.PROFILE_VIEW) {
+                    ViewModeScreen(onBack = { navController.popBackStack() })
+                }
+
+                composable(Routes.PROFILE_LANGUAGE) {
+                    LanguageSettingsScreen(onBack = { navController.popBackStack() })
+                }
+
+                composable(Routes.PROFILE_DECODER) {
+                    DecoderSettingsScreen(onBack = { navController.popBackStack() })
+                }
+
+                composable(Routes.PROFILE_LOGO) {
+                    LogoManagerScreen(onBack = { navController.popBackStack() })
+                }
+
+                composable(Routes.PROFILE_WEATHER) {
+                    WeatherApiScreen(onBack = { navController.popBackStack() })
+                }
+
+                composable(Routes.PROFILE_AI_SUBTITLE) {
+                    AiSubtitleSettingsScreen(onBack = { navController.popBackStack() })
                 }
             }
         }

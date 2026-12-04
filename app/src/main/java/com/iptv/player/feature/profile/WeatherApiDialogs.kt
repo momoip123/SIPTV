@@ -115,7 +115,7 @@ internal fun WeatherApiManagerDialog(
 }
 
 @Composable
-private fun WeatherApiRow(
+internal fun WeatherApiRow(
     url: String,
     primary: Boolean,
     onEdit: () -> Unit,
