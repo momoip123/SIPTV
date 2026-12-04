@@ -49,7 +49,7 @@ import com.iptv.player.R
 import com.iptv.player.domain.model.AiSubtitleConfig
 import com.iptv.player.feature.player.LocalSubtitleModels
 import com.iptv.player.ui.components.PillDialogButton
-import com.iptv.player.ui.components.CircleCheckToggle
+import com.iptv.player.ui.components.GreenCheckToggle
 import com.iptv.player.core.designsystem.theme.IptvSpacing
 import com.iptv.player.ui.components.IptvFixedTopBarPage
 import com.iptv.player.ui.components.iptvPageGradient
@@ -167,12 +167,14 @@ internal fun AiSubtitleSettingsContent(
                     Text(
                         text = stringResource(R.string.profile_ai_subtitle_enable),
                         style = MaterialTheme.typography.bodyMedium,
+                        color = Color.White,
                         modifier = Modifier.weight(1f)
                     )
-                    CircleCheckToggle(
-                        checked = enabled,
+                    GreenCheckToggle(
+                        active = enabled,
+                        size = 26.dp,
                         contentDescription = stringResource(R.string.profile_ai_subtitle_enable),
-                        onCheckedChange = { enabled = it }
+                        onClick = { enabled = !enabled }
                     )
                 }
 
@@ -180,13 +182,14 @@ internal fun AiSubtitleSettingsContent(
                 Text(
                     text = stringResource(R.string.profile_ai_subtitle_local_hint),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = Color.White.copy(alpha = 0.78f)
                 )
 
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
                     text = stringResource(R.string.profile_ai_subtitle_language_settings),
                     style = MaterialTheme.typography.titleSmall,
+                    color = Color.White,
                     fontWeight = FontWeight.SemiBold
                 )
 
@@ -206,7 +209,7 @@ internal fun AiSubtitleSettingsContent(
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = Color.White.copy(alpha = 0.72f),
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 14.dp)
                     )
                     LanguageDropdown(
@@ -227,21 +230,23 @@ internal fun AiSubtitleSettingsContent(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = stringResource(R.string.profile_ai_subtitle_bilingual),
-                            style = MaterialTheme.typography.bodyMedium
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Color.White
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = stringResource(R.string.profile_ai_subtitle_bilingual_hint),
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = Color.White.copy(alpha = 0.78f)
                         )
                     }
-                    CircleCheckToggle(
-                        checked = bilingual,
+                    GreenCheckToggle(
+                        active = bilingual,
+                        size = 26.dp,
                         contentDescription = stringResource(
                             R.string.profile_ai_subtitle_bilingual
                         ),
-                        onCheckedChange = { bilingual = it }
+                        onClick = { bilingual = !bilingual }
                     )
                 }
 
@@ -359,7 +364,7 @@ internal fun AiSubtitleSettingsContent(
                             )
                         },
                         style = MaterialTheme.typography.bodySmall,
-                        color = if (result.ok) MaterialTheme.colorScheme.onSurface
+                        color = if (result.ok) Color.White
                         else MaterialTheme.colorScheme.error
                     )
                 }
@@ -368,7 +373,7 @@ internal fun AiSubtitleSettingsContent(
                 Text(
                     text = stringResource(R.string.profile_ai_subtitle_local_play_hint),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = Color.White.copy(alpha = 0.78f)
                 )
                 Spacer(modifier = Modifier.height(20.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -413,7 +418,7 @@ internal fun LanguageDropdown(
         Text(
             text = label,
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = Color.White.copy(alpha = 0.78f)
         )
         Spacer(modifier = Modifier.height(6.dp))
         Box {
@@ -433,12 +438,12 @@ internal fun LanguageDropdown(
                     text = stringResource(selected.labelRes),
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = Color.White
                 )
                 Icon(
                     imageVector = Icons.Filled.ExpandMore,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    tint = Color.White.copy(alpha = 0.72f)
                 )
             }
             DropdownMenu(
@@ -473,14 +478,15 @@ private fun LocalModelRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.bodySmall
+                style = MaterialTheme.typography.bodySmall,
+                color = Color.White
             )
             if (task.active && task.label.isNotBlank()) {
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = task.label,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = Color.White.copy(alpha = 0.78f)
                 )
             }
         }
@@ -494,7 +500,7 @@ private fun LocalModelRow(
             ready -> Icon(
                 imageVector = Icons.Filled.CheckCircle,
                 contentDescription = stringResource(R.string.profile_ai_subtitle_local_ready),
-                tint = MaterialTheme.colorScheme.primary,
+                tint = Color(0xFF34C759),
                 modifier = Modifier.size(26.dp)
             )
             else -> Icon(

@@ -196,6 +196,7 @@ internal fun WeatherApiEditorDialog(
 
     GlassAlertDialog(
         onDismissRequest = onDismiss,
+        darkPanel = true,
         title = {
             Text(
                 stringResource(

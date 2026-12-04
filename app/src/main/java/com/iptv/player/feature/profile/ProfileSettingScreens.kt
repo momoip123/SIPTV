@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -45,7 +46,7 @@ import com.iptv.player.ui.components.IptvCard
 import com.iptv.player.ui.components.IptvFixedTopBarPage
 import com.iptv.player.ui.components.IptvIconButton
 import com.iptv.player.ui.components.PillDialogButton
-import com.iptv.player.ui.components.PillOptionButton
+import com.iptv.player.ui.components.IptvSelectCard
 import com.iptv.player.ui.components.iptvPageGradient
 import kotlinx.coroutines.launch
 
@@ -73,8 +74,8 @@ fun ViewModeScreen(onBack: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 options.forEach { (layout, labelRes, descRes) ->
-                    PillOptionButton(
-                        text = stringResource(labelRes),
+                    IptvSelectCard(
+                        title = stringResource(labelRes),
                         detail = stringResource(descRes),
                         selected = current == layout,
                         onClick = { viewModel.setChannelLayout(layout) }
@@ -104,8 +105,8 @@ fun LanguageSettingsScreen(onBack: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 AppLanguage.supported.forEach { (tag, label) ->
-                    PillOptionButton(
-                        text = label,
+                    IptvSelectCard(
+                        title = label,
                         selected = current == tag,
                         onClick = {
                             // 写入本地语言并重建界面，让整站文案立刻切换
@@ -164,8 +165,8 @@ fun DecoderSettingsScreen(onBack: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 options.forEach { (value, labelRes, descRes) ->
-                    PillOptionButton(
-                        text = stringResource(labelRes),
+                    IptvSelectCard(
+                        title = stringResource(labelRes),
                         detail = stringResource(descRes),
                         selected = mode == value,
                         onClick = { viewModel.setDecoderMode(value) }
@@ -217,7 +218,7 @@ fun LogoManagerScreen(onBack: () -> Unit) {
                         Text(
                             text = stringResource(R.string.profile_logo_desc),
                             style = IptvText.body15,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = Color.White
                         )
                         Spacer(modifier = Modifier.height(10.dp))
                         Text(
@@ -227,7 +228,7 @@ fun LogoManagerScreen(onBack: () -> Unit) {
                                 localLogos.size
                             ),
                             style = IptvText.caption,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = Color.White.copy(alpha = 0.72f)
                         )
                     }
                 }
@@ -283,7 +284,7 @@ fun WeatherApiScreen(onBack: () -> Unit) {
                     Text(
                         text = stringResource(R.string.profile_weather_api_empty),
                         style = IptvText.body15,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = Color.White.copy(alpha = 0.72f)
                     )
                 } else {
                     urls.forEachIndexed { index, url ->
@@ -302,7 +303,7 @@ fun WeatherApiScreen(onBack: () -> Unit) {
                 Text(
                     text = stringResource(R.string.profile_weather_api_manager_hint),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = Color.White.copy(alpha = 0.72f)
                 )
             }
         }

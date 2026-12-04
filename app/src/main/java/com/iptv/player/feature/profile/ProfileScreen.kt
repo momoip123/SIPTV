@@ -98,6 +98,7 @@ import com.iptv.player.domain.model.DecoderMode
 import com.iptv.player.di.AppViewModels
 import com.iptv.player.ui.components.AutoFitText
 import com.iptv.player.ui.components.IptvCard
+import com.iptv.player.ui.components.IptvSelectCard
 import com.iptv.player.ui.components.IptvFixedTopBarPage
 import com.iptv.player.ui.components.glassBorderColor
 import com.iptv.player.ui.components.glassSurfaceColor
@@ -429,57 +430,13 @@ private fun MenuRow(
     enabled: Boolean = true,
     onClick: () -> Unit
 ) {
-    IptvCard(
-        modifier = modifier.height(52.dp),
-        onClick = if (enabled) onClick else null,
-        container = TransparentCardFill,
-        borderColor = TransparentCardBorder
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxHeight()
-                .padding(horizontal = 14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                AutoFitText(
-                    text = title,
-                    style = IptvText.body16.copy(
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold
-                    ),
-                    color = if (enabled) Color.White
-                    else Color.White.copy(alpha = 0.48f),
-                    maxLines = 1
-                )
-                if (value != null) {
-                    Spacer(modifier = Modifier.height(2.dp))
-                    AutoFitText(
-                        text = value,
-                        style = IptvText.caption.copy(fontSize = 12.sp),
-                        color = Color(0xFFB6C2D2),
-                        maxLines = 1
-                    )
-                }
-            }
-            if (enabled) {
-                Spacer(modifier = Modifier.width(8.dp))
-                Box(
-                    modifier = Modifier
-                        .size(30.dp)
-                        .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.10f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
-            }
-        }
-    }
+    // 与频道卡片同规格：52dp 高、白膜 0.045、细白边、白字
+    IptvSelectCard(
+        title = title,
+        detail = value,
+        arrow = enabled,
+        modifier = modifier,
+        onClick = { if (enabled) onClick() }
+    )
 }
 

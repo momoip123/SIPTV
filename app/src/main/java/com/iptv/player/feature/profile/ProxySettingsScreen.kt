@@ -391,6 +391,7 @@ private fun ProxyEditorDialog(
 
     GlassAlertDialog(
         onDismissRequest = onDismiss,
+        darkPanel = true,
         title = {
             Text(
                 stringResource(

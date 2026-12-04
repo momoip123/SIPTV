@@ -1,5 +1,6 @@
 package com.iptv.player.ui.components
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -59,11 +60,16 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import android.os.Build
@@ -352,15 +358,17 @@ fun GlassAlertDialog(
     icon: (@Composable () -> Unit)? = null,
     title: (@Composable () -> Unit)? = null,
     text: (@Composable () -> Unit)? = null,
+    darkPanel: Boolean = false,
     properties: DialogProperties = DialogProperties()
 ) {
     val shape = RoundedCornerShape(24.dp)
     // 有系统级背景模糊时用纯玻璃；低版本没有模糊，补一层薄暗底保证文字可读
     val canBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-    val glassColors = if (canBlur) {
-        listOf(Color(0x1FFFFFFF), Color(0x12FFFFFF), Color(0x0CFFFFFF))
-    } else {
-        listOf(Color(0x4D1A1D24), Color(0x451A1D24), Color(0x3D1A1D24))
+    // 表单类弹窗（输入框多）用近实底深色面板，避免文字和背景糊在一起
+    val glassColors = when {
+        darkPanel -> listOf(Color(0xF71B1B22), Color(0xF4191920), Color(0xF216161C))
+        canBlur -> listOf(Color(0x1FFFFFFF), Color(0x12FFFFFF), Color(0x0CFFFFFF))
+        else -> listOf(Color(0x4D1A1D24), Color(0x451A1D24), Color(0x3D1A1D24))
     }
     AlertDialog(
         onDismissRequest = onDismissRequest,
@@ -384,7 +392,7 @@ fun GlassAlertDialog(
             )
             .border(
                 width = 1.dp,
-                color = Color(0x33FFFFFF),
+                color = if (darkPanel) Color(0x40FFFFFF) else Color(0x33FFFFFF),
                 shape = shape
             ),
         dismissButton = dismissButton,
@@ -773,6 +781,125 @@ fun CircleCheckToggle(
             tint = if (checked) Color(0xFF07090E) else Color.White.copy(alpha = 0.50f),
             modifier = Modifier.size(size * 0.48f)
         )
+    }
+}
+
+/** 频道源 / 节目单里的绿色确认圆：启用为绿色实心 + 白勾，未启用为灰圈斜杠。 */
+val IptvActiveGreen = Color(0xFF34C759)
+
+@Composable
+fun GreenCheckToggle(
+    active: Boolean,
+    modifier: Modifier = Modifier,
+    size: Dp = 22.dp,
+    contentDescription: String? = null,
+    onClick: (() -> Unit)? = null
+) {
+    Box(
+        modifier = modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(if (active) IptvActiveGreen else Color.White.copy(alpha = 0.04f))
+            .border(
+                width = 1.dp,
+                color = if (active) IptvActiveGreen else Color.White.copy(alpha = 0.30f),
+                shape = CircleShape
+            )
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .then(
+                if (contentDescription != null) {
+                    Modifier.semantics { this.contentDescription = contentDescription }
+                } else Modifier
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        if (active) {
+            Icon(
+                imageVector = Icons.Filled.Check,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(size * 0.55f)
+            )
+        } else {
+            Canvas(modifier = Modifier.size(size)) {
+                drawLine(
+                    color = Color.White.copy(alpha = 0.42f),
+                    start = Offset(this.size.width * 0.30f, this.size.height * 0.70f),
+                    end = Offset(this.size.width * 0.70f, this.size.height * 0.30f),
+                    strokeWidth = 1.6.dp.toPx(),
+                    cap = StrokeCap.Round
+                )
+            }
+        }
+    }
+}
+
+/**
+ * 与频道卡片完全同规格的设置项卡：52dp 高、白膜 0.045、白边 0.10、14dp 内边距。
+ * 我的页菜单与各设置子页面统一用它，视觉尺度才和频道列表一致。
+ */
+@Composable
+fun IptvSelectCard(
+    title: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    detail: String? = null,
+    selected: Boolean = false,
+    arrow: Boolean = false
+) {
+    val shape = RoundedCornerShape(IptvRadius.card)
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(52.dp)
+            .clip(shape)
+            .background(Color.White.copy(alpha = if (selected) 0.10f else 0.045f))
+            .border(1.dp, Color.White.copy(alpha = if (selected) 0.22f else 0.10f), shape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            AutoFitText(
+                text = title,
+                style = IptvText.cardTitle.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
+                color = Color.White,
+                maxLines = 1
+            )
+            if (detail != null) {
+                Spacer(modifier = Modifier.height(2.dp))
+                AutoFitText(
+                    text = detail,
+                    style = IptvText.caption.copy(fontSize = 12.sp),
+                    color = Color(0xFFB6C2D2),
+                    maxLines = 1,
+                    minFontSize = 10.sp
+                )
+            }
+        }
+        when {
+            selected -> {
+                Spacer(modifier = Modifier.width(8.dp))
+                GreenCheckToggle(active = true)
+            }
+            arrow -> {
+                Spacer(modifier = Modifier.width(8.dp))
+                Box(
+                    modifier = Modifier
+                        .size(30.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.10f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+        }
     }
 }
 
