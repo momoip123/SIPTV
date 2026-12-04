@@ -1,5 +1,7 @@
 package com.iptv.player.data.parser
 
+import com.iptv.player.data.proxy.InlineProxyLinkParser
+
 import java.util.Locale
 
 /**
@@ -114,8 +116,8 @@ class M3uParser {
         // 简易格式：名称,地址
         val commaIndex = line.lastIndexOf(',')
         val looksLikePair = commaIndex > 0 &&
-            URL_SCHEME_REGEX.containsMatchIn(line.substring(commaIndex + 1).trim())
-        val looksLikeUrl = URL_SCHEME_REGEX.containsMatchIn(line)
+            isChannelAddress(line.substring(commaIndex + 1).trim())
+        val looksLikeUrl = isChannelAddress(line.trim())
 
         if (!looksLikeUrl && !looksLikePair) return null
 
@@ -131,7 +133,7 @@ class M3uParser {
                 )
             }
 
-            line.startsWith("http", true) || URL_SCHEME_REGEX.containsMatchIn(line) -> {
+            isChannelAddress(line.trim()) -> {
                 val url = line.trim()
                 ParsedChannel(
                     name = pendingName?.ifBlank { null } ?: defaultName(url),
@@ -175,8 +177,14 @@ class M3uParser {
 
     /** 没有名称时用地址末尾作为频道名 */
     private fun defaultName(url: String): String {
-        val path = url.substringBefore('?').trimEnd('/')
+        val realUrl = InlineProxyLinkParser.parse(url)?.targetUrl ?: url
+        val path = realUrl.substringBefore('?').trimEnd('/')
         val last = path.substringAfterLast('/')
         return if (last.isBlank() || last.contains("://")) "未命名频道" else last
     }
+
+    /** 普通 URL，或 `socks5=host:port&u=rtsp://...` 这种内联代理地址 */
+    private fun isChannelAddress(value: String): Boolean =
+        URL_SCHEME_REGEX.containsMatchIn(value) ||
+            (value.startsWith("socks5=", ignoreCase = true) && value.contains("&u=", ignoreCase = true))
 }
