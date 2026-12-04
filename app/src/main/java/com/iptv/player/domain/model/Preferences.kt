@@ -57,7 +57,9 @@ enum class ChannelLayout {
     /** 双列 16:9 大图卡片 */
     POSTER,
     /** 四列台标宫格 */
-    LOGO_GRID
+    LOGO_GRID,
+    /** 双列瀑布卡片，实时画面每 30 秒刷新 */
+    LIVE_WALL
 }
 
 /** 应用级偏好 */

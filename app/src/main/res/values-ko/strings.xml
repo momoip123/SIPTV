@@ -186,6 +186,8 @@
     <string name="profile_view_poster_desc">2열 16:9 카드로 채널 이미지와 이름을 강조</string>
     <string name="profile_view_logo">로고 그리드</string>
     <string name="profile_view_logo_desc">4열 로고 타일로 채널을 빠르게 탐색</string>
+    <string name="profile_view_live">실시간 월</string>
+    <string name="profile_view_live_desc">2열 실시간 카드, 스트림 화면을 30초마다 갱신</string>
     <string name="profile_language">앱 언어</string>
     <string name="profile_appearance">화면 설정</string>
     <string name="profile_appearance_light">라이트</string>

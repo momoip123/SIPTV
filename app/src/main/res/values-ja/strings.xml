@@ -186,6 +186,8 @@
     <string name="profile_view_poster_desc">2列の16:9カードでチャンネル画像と名前を強調</string>
     <string name="profile_view_logo">ロゴグリッド</string>
     <string name="profile_view_logo_desc">4列のロゴタイルでチャンネルをすばやく閲覧</string>
+    <string name="profile_view_live">ライブウォール</string>
+    <string name="profile_view_live_desc">2列のライブカード。配信から画面を取得し30秒ごとに更新</string>
     <string name="profile_language">アプリの言語</string>
     <string name="profile_appearance">外観</string>
     <string name="profile_appearance_light">ライト</string>

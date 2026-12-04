@@ -186,6 +186,8 @@
     <string name="profile_view_poster_desc">Cartes 16:9 sur deux colonnes mettant en avant l’image et le nom</string>
     <string name="profile_view_logo">Grille de logos</string>
     <string name="profile_view_logo_desc">Tuiles de logos sur quatre colonnes pour parcourir rapidement</string>
+    <string name="profile_view_live">Mur en direct</string>
+    <string name="profile_view_live_desc">Cartes live sur deux colonnes, actualisées toutes les 30 secondes</string>
     <string name="profile_language">Langue de l\'application</string>
     <string name="profile_appearance">Apparence</string>
     <string name="profile_appearance_light">Clair</string>

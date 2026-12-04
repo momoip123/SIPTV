@@ -186,6 +186,8 @@
     <string name="profile_view_poster_desc">Tarjetas 16:9 en dos columnas con la imagen y el nombre del canal</string>
     <string name="profile_view_logo">Cuadrícula de logos</string>
     <string name="profile_view_logo_desc">Mosaicos de logos en cuatro columnas para explorar rápidamente</string>
+    <string name="profile_view_live">Muro en vivo</string>
+    <string name="profile_view_live_desc">Tarjetas en vivo en dos columnas, actualizadas cada 30 segundos</string>
     <string name="profile_language">Idioma de la app</string>
     <string name="profile_appearance">Apariencia</string>
     <string name="profile_appearance_light">Claro</string>

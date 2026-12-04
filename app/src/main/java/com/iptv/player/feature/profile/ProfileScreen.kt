@@ -130,6 +130,7 @@ fun ProfileScreen(
         ChannelLayout.LIST -> stringResource(R.string.profile_view_list)
         ChannelLayout.POSTER -> stringResource(R.string.profile_view_poster)
         ChannelLayout.LOGO_GRID -> stringResource(R.string.profile_view_logo)
+        ChannelLayout.LIVE_WALL -> stringResource(R.string.profile_view_live)
     }
     val weatherApiUrls = state.preferences.weatherApiUrls
     val weatherApiValue = when {
@@ -285,6 +286,11 @@ fun ProfileScreen(
                 ChannelLayout.LOGO_GRID,
                 R.string.profile_view_logo,
                 R.string.profile_view_logo_desc
+            ),
+            Triple(
+                ChannelLayout.LIVE_WALL,
+                R.string.profile_view_live,
+                R.string.profile_view_live_desc
             )
         )
         GlassAlertDialog(
