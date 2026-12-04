@@ -108,9 +108,11 @@ class ProxyStore(private val settings: SettingsDataStore) {
         buildClient(base, profile, connectMs, readMs)
 
     /**
-     * HTTP 代理连通性测试：直接访问代理自身地址的 `/status` 页面（udpxy 等网关都提供该页），
-     * 能正常拿到 2xx 即视为成功。不通过代理本身转发，避免测试结果被目标网站左右。
-     * SOCKS5 暂不提供测试。
+     * 代理连通性测试：
+     * - HTTP：直接访问代理自身地址的 `/status` 页面（udpxy 等网关都提供该页），
+     *   能正常拿到 2xx 即视为成功；不通过代理本身转发，避免测试结果被目标网站左右。
+     * - SOCKS5：通过 SOCKS5 隧道请求一个公网 HTTP 地址，能拿到 2xx/3xx 即说明
+     *   代理握手、远程 DNS 和实际出网都正常。
      */
     suspend fun testConnection(profile: ProxyProfile, connectMs: Int = 8000): ProxyTestResult =
         withContext(Dispatchers.IO) {
@@ -119,11 +121,11 @@ class ProxyStore(private val settings: SettingsDataStore) {
 
     /** OkHttp 的 execute() 是阻塞调用，必须在 IO 线程执行，否则 Android 会抛 NetworkOnMainThreadException */
     private fun testConnectionBlocking(profile: ProxyProfile, connectMs: Int): ProxyTestResult {
-        if (profile.type != ProxyType.HTTP) {
-            return ProxyTestResult(false, "SOCKS5 暂不支持连接测试", ProxyFailureReason.UNKNOWN)
-        }
         if (profile.host.isBlank() || profile.port !in 1..65535) {
             return ProxyTestResult(false, "代理地址或端口不合法", ProxyFailureReason.UNKNOWN)
+        }
+        if (profile.type == ProxyType.SOCKS5) {
+            return testSocks5Network(profile, connectMs)
         }
         val testUrl = statusTestUrl(profile)
             ?: return ProxyTestResult(false, "代理地址或端口不合法", ProxyFailureReason.UNKNOWN)
@@ -152,6 +154,42 @@ class ProxyStore(private val settings: SettingsDataStore) {
             val elapsed = System.currentTimeMillis() - started
             val mapped = ProxyDialer.mapFailure(e)
             Log.w(LOG_TAG, "http proxy status test failed reason=${mapped.reason} url=$testUrl", e)
+            ProxyTestResult(false, failureText(mapped.reason, mapped.message), mapped.reason, elapsed)
+        }
+    }
+
+    /** SOCKS5 没有 /status 页面，用一次真实公网 HTTP 请求验证代理隧道和出网 */
+    private fun testSocks5Network(profile: ProxyProfile, connectMs: Int): ProxyTestResult {
+        val started = System.currentTimeMillis()
+        Log.d(LOG_TAG, "test socks5 network url=$TEST_URL auth=${!profile.username.isNullOrBlank()}")
+        return try {
+            val client = buildClient(testBaseClient, profile, connectMs, connectMs, LOG_TAG)
+                .newBuilder()
+                .retryOnConnectionFailure(false)
+                .build()
+            client.newCall(
+                Request.Builder()
+                    .url(TEST_URL)
+                    .header("User-Agent", "SIPTV-Test/1.0")
+                    .get()
+                    .build()
+            ).execute().use { response ->
+                val elapsed = System.currentTimeMillis() - started
+                if (response.code in 200..399) {
+                    ProxyTestResult(true, "网络可用 · HTTP ${response.code} · ${elapsed}ms", null, elapsed)
+                } else {
+                    ProxyTestResult(
+                        false,
+                        "代理已连接，但网络返回 HTTP ${response.code}",
+                        ProxyFailureReason.PROXY_PROTOCOL_ERROR,
+                        elapsed
+                    )
+                }
+            }
+        } catch (e: Exception) {
+            val elapsed = System.currentTimeMillis() - started
+            val mapped = ProxyDialer.mapFailure(e)
+            Log.w(LOG_TAG, "socks5 network test failed reason=${mapped.reason}", e)
             ProxyTestResult(false, failureText(mapped.reason, mapped.message), mapped.reason, elapsed)
         }
     }

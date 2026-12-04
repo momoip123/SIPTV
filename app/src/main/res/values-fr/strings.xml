@@ -401,4 +401,5 @@
     <string name="profile_ai_subtitle_language_fr">français</string>
     <string name="profile_ai_subtitle_language_de">allemand</string>
     <string name="profile_ai_subtitle_language_es">espagnol</string>
+    <string name="proxy_network_test">Test réseau</string>
 </resources>

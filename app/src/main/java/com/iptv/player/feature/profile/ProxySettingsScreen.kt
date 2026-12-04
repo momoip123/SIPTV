@@ -270,21 +270,25 @@ private fun ProxyCard(
                     maxLines = 1,
                     modifier = Modifier.weight(1f)
                 )
-                if (profile.type == ProxyType.HTTP) {
-                    Text(
-                        text = stringResource(
-                            if (testing) R.string.proxy_testing else R.string.proxy_test
-                        ),
-                        style = IptvText.badge.copy(fontWeight = FontWeight.SemiBold),
-                        color = if (testing) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f) else MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .clickable(enabled = !testing, onClick = onTest)
-                            .padding(horizontal = 6.dp, vertical = 2.dp)
-                    )
-                }
+                Text(
+                    text = stringResource(
+                        if (testing) {
+                            R.string.proxy_testing
+                        } else if (profile.type == ProxyType.SOCKS5) {
+                            R.string.proxy_network_test
+                        } else {
+                            R.string.proxy_test
+                        }
+                    ),
+                    style = IptvText.badge.copy(fontWeight = FontWeight.SemiBold),
+                    color = if (testing) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f) else MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable(enabled = !testing, onClick = onTest)
+                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                )
             }
-            testResult?.takeIf { profile.type == ProxyType.HTTP }?.let { result ->
+            testResult?.let { result ->
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = stringResource(
@@ -421,12 +425,17 @@ private fun ProxyEditorDialog(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth()
                 )
-                if (type == ProxyType.HTTP) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
                         PillOptionButton(
                             text = stringResource(
-                                if (testing) R.string.proxy_testing else R.string.proxy_test
+                                if (testing) {
+                                    R.string.proxy_testing
+                                } else if (type == ProxyType.SOCKS5) {
+                                    R.string.proxy_network_test
+                                } else {
+                                    R.string.proxy_test
+                                }
                             ),
                             selected = false,
                             onClick = {
@@ -456,7 +465,6 @@ private fun ProxyEditorDialog(
                             style = IptvText.badge,
                             color = if (result.success) MaterialTheme.colorScheme.onSurface else ErrorRed
                         )
-                    }
                 }
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
