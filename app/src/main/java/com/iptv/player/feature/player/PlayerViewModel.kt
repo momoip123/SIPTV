@@ -159,7 +159,9 @@ data class PlayerUiState(
     /** 本地引擎加载、模型下载或翻译中的状态；null 表示正常 */
     val aiSubtitleStatus: String? = null,
     /** AI 字幕功能是否开启 */
-    val aiSubtitleEnabled: Boolean = false
+    val aiSubtitleEnabled: Boolean = false,
+    /** 当前 AI 字幕配置，播放页的字幕设置直接基于它修改 */
+    val aiSubtitleConfig: AiSubtitleConfig = AiSubtitleConfig()
 ) {
     val nextProgram: EpgProgram? get() = epgUpcoming.firstOrNull()
 }
@@ -235,7 +237,10 @@ class PlayerViewModel(
                 val next = prefs.aiSubtitle
                 if (next != aiSubtitleConfig) {
                     aiSubtitleConfig = next
-                    _uiState.value = _uiState.value.copy(aiSubtitleEnabled = next.enabled)
+                    _uiState.value = _uiState.value.copy(
+                        aiSubtitleEnabled = next.enabled,
+                        aiSubtitleConfig = next
+                    )
                     if (currentChannel != null) startAiSubtitle()
                 }
             }
@@ -1207,6 +1212,9 @@ class PlayerViewModel(
     fun setSubtitlePosition(position: Float) =
         viewModelScope.launch { settingsDataStore.setSubtitlePosition(position) }
 
+    fun setAiSubtitleConfig(config: AiSubtitleConfig) =
+        viewModelScope.launch { settingsDataStore.setAiSubtitleConfig(config) }
+
     fun setAiSubtitleAlpha(alpha: Float) =
         viewModelScope.launch { settingsDataStore.setAiSubtitleAlpha(alpha) }
 
@@ -1231,6 +1239,7 @@ class PlayerViewModel(
         aiSubtitleConfig = aiSubtitleConfig.copy(enabled = target)
         _uiState.value = _uiState.value.copy(
             aiSubtitleEnabled = target,
+            aiSubtitleConfig = aiSubtitleConfig,
             aiSubtitle = if (target) _uiState.value.aiSubtitle else null,
             aiSubtitleStatus = if (target) _uiState.value.aiSubtitleStatus else null
         )
@@ -1364,7 +1373,10 @@ class PlayerViewModel(
         externalSubtitleUri = null
         externalSubtitleMime = null
         externalSubtitleLabel = null
-        _uiState.value = PlayerUiState(aiSubtitleEnabled = aiSubtitleConfig.enabled)
+        _uiState.value = PlayerUiState(
+            aiSubtitleEnabled = aiSubtitleConfig.enabled,
+            aiSubtitleConfig = aiSubtitleConfig
+        )
     }
 
     private fun saveWatchDuration() {

@@ -29,6 +29,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -68,6 +70,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import com.iptv.player.feature.profile.LanguageDropdown
+import com.iptv.player.feature.profile.sourceOptions
+import com.iptv.player.feature.profile.targetOptions
 import com.iptv.player.ui.components.PillTone
 import com.iptv.player.ui.components.PillOptionButton
 import com.iptv.player.ui.components.PillDialogButton
@@ -133,12 +138,14 @@ import com.iptv.player.core.designsystem.theme.IptvText
 import com.iptv.player.core.designsystem.theme.PlayerAccent
 import com.iptv.player.core.designsystem.theme.PlayerStageEnd
 import com.iptv.player.core.designsystem.theme.PlayerStageStart
+import com.iptv.player.domain.model.AiSubtitleConfig
 import com.iptv.player.domain.model.AspectRatioMode
 import com.iptv.player.domain.model.EpgProgram
 import com.iptv.player.domain.model.SubtitleStyle
 import com.iptv.player.feature.channel.ChannelLogo
 import com.iptv.player.ui.components.TimeFormat
 import com.iptv.player.ui.components.AutoFitText
+import com.iptv.player.ui.components.CircleCheckToggle
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 import kotlin.math.abs
@@ -798,11 +805,85 @@ fun PlayerScreen(
     if (showAiSubtitleSettings) {
         var alphaValue by remember { mutableFloatStateOf(subtitleStyle.aiSubtitleAlpha) }
         var scaleValue by remember { mutableFloatStateOf(subtitleStyle.aiSubtitleFontScale) }
+        var sourceLanguage by remember(state.aiSubtitleConfig) {
+            mutableStateOf(state.aiSubtitleConfig.sourceLanguage.ifEmpty { "auto" })
+        }
+        var targetLanguage by remember(state.aiSubtitleConfig) {
+            mutableStateOf(state.aiSubtitleConfig.targetLanguage.ifEmpty { "en" })
+        }
+        var bilingual by remember(state.aiSubtitleConfig) {
+            mutableStateOf(state.aiSubtitleConfig.bilingual)
+        }
         AlertDialog(
             onDismissRequest = { showAiSubtitleSettings = false },
             title = { Text(stringResource(R.string.profile_ai_subtitle_settings)) },
             text = {
-                Column {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 540.dp)
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    Text(
+                        text = stringResource(R.string.profile_ai_subtitle_language_settings),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.Bottom
+                    ) {
+                        LanguageDropdown(
+                            label = stringResource(R.string.profile_ai_subtitle_source_language),
+                            selected = sourceOptions.firstOrNull { it.code == sourceLanguage }
+                                ?: sourceOptions.first(),
+                            options = sourceOptions,
+                            modifier = Modifier.weight(1f),
+                            onSelect = { sourceLanguage = it.code }
+                        )
+                        Text(
+                            text = "→",
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 14.dp),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        LanguageDropdown(
+                            label = stringResource(R.string.profile_ai_subtitle_target_language),
+                            selected = targetOptions.firstOrNull { it.code == targetLanguage }
+                                ?: targetOptions.first(),
+                            options = targetOptions,
+                            modifier = Modifier.weight(1f),
+                            onSelect = { targetLanguage = it.code }
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(14.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.profile_ai_subtitle_bilingual),
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium
+                            )
+                            Text(
+                                text = stringResource(R.string.profile_ai_subtitle_bilingual_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        CircleCheckToggle(
+                            checked = bilingual,
+                            contentDescription = stringResource(
+                                R.string.profile_ai_subtitle_bilingual
+                            ),
+                            onCheckedChange = { bilingual = it }
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
                     Text(
                         text = stringResource(R.string.profile_ai_subtitle_alpha),
                         style = MaterialTheme.typography.bodyMedium,
@@ -849,6 +930,13 @@ fun PlayerScreen(
                     text = stringResource(R.string.action_save),
                     tone = PillTone.BRAND,
                     onClick = {
+                        viewModel.setAiSubtitleConfig(
+                            state.aiSubtitleConfig.copy(
+                                sourceLanguage = sourceLanguage,
+                                targetLanguage = targetLanguage,
+                                bilingual = bilingual
+                            )
+                        )
                         viewModel.setAiSubtitleAlpha(alphaValue)
                         viewModel.setAiSubtitleFontScale(scaleValue)
                         showAiSubtitleSettings = false

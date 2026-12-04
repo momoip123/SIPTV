@@ -396,4 +396,9 @@
     <string name="proxy_error">올바른 호스트와 포트를 입력하세요</string>
     <string name="player_record_audio_failed">녹화는 저장되었지만 오디오 병합에 실패했습니다</string>
     <string name="channel_refresh_frames">화면 새로고침</string>
+    <string name="profile_ai_subtitle_language_yue">광둥어</string>
+    <string name="profile_ai_subtitle_language_ko">한국어</string>
+    <string name="profile_ai_subtitle_language_fr">프랑스어</string>
+    <string name="profile_ai_subtitle_language_de">독일어</string>
+    <string name="profile_ai_subtitle_language_es">스페인어</string>
 </resources>

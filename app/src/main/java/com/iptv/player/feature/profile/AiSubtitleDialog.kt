@@ -59,19 +59,27 @@ import kotlinx.coroutines.launch
 
 private data class LocalSubtitleTestResult(val ok: Boolean, val message: String)
 
-private data class LanguageOption(val code: String, val labelRes: Int)
+internal data class LanguageOption(val code: String, val labelRes: Int)
 
-private val sourceOptions = listOf(
+/** SenseVoiceSmall 实际支持的识别语言；auto 交给模型自己判断。 */
+internal val sourceOptions = listOf(
     LanguageOption("auto", R.string.profile_ai_subtitle_language_auto),
     LanguageOption("zh", R.string.profile_ai_subtitle_language_zh),
+    LanguageOption("yue", R.string.profile_ai_subtitle_language_yue),
     LanguageOption("en", R.string.profile_ai_subtitle_language_en),
-    LanguageOption("ja", R.string.profile_ai_subtitle_language_ja)
+    LanguageOption("ja", R.string.profile_ai_subtitle_language_ja),
+    LanguageOption("ko", R.string.profile_ai_subtitle_language_ko)
 )
 
-private val targetOptions = listOf(
+/** ML Kit 本地翻译当前支持的目标语言。 */
+internal val targetOptions = listOf(
     LanguageOption("zh", R.string.profile_ai_subtitle_language_zh),
     LanguageOption("en", R.string.profile_ai_subtitle_language_en),
-    LanguageOption("ja", R.string.profile_ai_subtitle_language_ja)
+    LanguageOption("ja", R.string.profile_ai_subtitle_language_ja),
+    LanguageOption("ko", R.string.profile_ai_subtitle_language_ko),
+    LanguageOption("fr", R.string.profile_ai_subtitle_language_fr),
+    LanguageOption("de", R.string.profile_ai_subtitle_language_de),
+    LanguageOption("es", R.string.profile_ai_subtitle_language_es)
 )
 
 /** 我的页的 AI 字幕配置：仅本地离线识别 + 本地翻译。 */
@@ -389,7 +397,7 @@ internal fun AiSubtitleSettingsDialog(
 }
 
 @Composable
-private fun LanguageDropdown(
+internal fun LanguageDropdown(
     label: String,
     selected: LanguageOption,
     options: List<LanguageOption>,

@@ -396,4 +396,9 @@
     <string name="proxy_error">正しいホストとポートを入力してください</string>
     <string name="player_record_audio_failed">録画は保存されましたが、音声の結合に失敗しました</string>
     <string name="channel_refresh_frames">画面を更新</string>
+    <string name="profile_ai_subtitle_language_yue">広東語</string>
+    <string name="profile_ai_subtitle_language_ko">韓国語</string>
+    <string name="profile_ai_subtitle_language_fr">フランス語</string>
+    <string name="profile_ai_subtitle_language_de">ドイツ語</string>
+    <string name="profile_ai_subtitle_language_es">スペイン語</string>
 </resources>

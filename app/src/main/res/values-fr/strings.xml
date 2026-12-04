@@ -396,4 +396,9 @@
     <string name="proxy_error">Saisissez un hôte et un port valides</string>
     <string name="player_record_audio_failed">Enregistrement sauvegardé, mais la fusion audio a échoué</string>
     <string name="channel_refresh_frames">Actualiser les images</string>
+    <string name="profile_ai_subtitle_language_yue">cantonais</string>
+    <string name="profile_ai_subtitle_language_ko">coréen</string>
+    <string name="profile_ai_subtitle_language_fr">français</string>
+    <string name="profile_ai_subtitle_language_de">allemand</string>
+    <string name="profile_ai_subtitle_language_es">espagnol</string>
 </resources>

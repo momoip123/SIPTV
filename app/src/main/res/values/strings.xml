@@ -500,4 +500,9 @@
     <string name="proxy_error">请输入正确的地址和端口</string>
     <string name="player_record_audio_failed">录制已保存，但音频合成失败</string>
     <string name="channel_refresh_frames">刷新画面</string>
+    <string name="profile_ai_subtitle_language_yue">粤语</string>
+    <string name="profile_ai_subtitle_language_ko">韩文</string>
+    <string name="profile_ai_subtitle_language_fr">法文</string>
+    <string name="profile_ai_subtitle_language_de">德文</string>
+    <string name="profile_ai_subtitle_language_es">西班牙文</string>
 </resources>

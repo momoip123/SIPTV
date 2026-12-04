@@ -40,9 +40,9 @@ data class SubtitleStyle(
 /** AI 字幕配置：本地 SenseVoice 识别 + ML Kit 本地翻译，完全离线。 */
 data class AiSubtitleConfig(
     val enabled: Boolean = false,
-    /** auto / zh / en / ja；auto 表示由模型自动判断 */
+    /** auto / zh / yue / en / ja / ko；auto 表示由模型自动判断 */
     val sourceLanguage: String = "auto",
-    /** zh / en / ja；双语开启时显示在原文下方 */
+    /** zh / en / ja / ko / fr / de / es；双语开启时显示在原文下方 */
     val targetLanguage: String = "en",
     /** true：原文 + 译文；false：只显示识别出的原文 */
     val bilingual: Boolean = true

@@ -396,4 +396,9 @@
     <string name="proxy_error">Introduce un host y puerto válidos</string>
     <string name="player_record_audio_failed">Grabación guardada, pero falló la combinación de audio</string>
     <string name="channel_refresh_frames">Actualizar imágenes</string>
+    <string name="profile_ai_subtitle_language_yue">Cantonés</string>
+    <string name="profile_ai_subtitle_language_ko">Coreano</string>
+    <string name="profile_ai_subtitle_language_fr">Francés</string>
+    <string name="profile_ai_subtitle_language_de">Alemán</string>
+    <string name="profile_ai_subtitle_language_es">Español</string>
 </resources>

@@ -396,4 +396,9 @@
     <string name="proxy_error">Gültigen Host und Port eingeben</string>
     <string name="player_record_audio_failed">Aufnahme gespeichert, Audiospur konnte aber nicht zusammengeführt werden</string>
     <string name="channel_refresh_frames">Bilder aktualisieren</string>
+    <string name="profile_ai_subtitle_language_yue">Kantonesisch</string>
+    <string name="profile_ai_subtitle_language_ko">Koreanisch</string>
+    <string name="profile_ai_subtitle_language_fr">Französisch</string>
+    <string name="profile_ai_subtitle_language_de">Deutsch</string>
+    <string name="profile_ai_subtitle_language_es">Spanisch</string>
 </resources>
