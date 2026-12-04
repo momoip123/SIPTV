@@ -97,6 +97,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import com.iptv.player.R
 import com.iptv.player.ui.components.PillDialogButton
+import com.iptv.player.ui.components.GlassAlertDialog
 import com.iptv.player.ui.components.PillDialogButtonRow
 import com.iptv.player.ui.components.PillOptionButton
 import com.iptv.player.ui.components.PillTone
@@ -374,7 +375,7 @@ fun ConfigScreen(
     }
 
     deleteSourceTarget?.let { source ->
-        AlertDialog(
+        GlassAlertDialog(
             onDismissRequest = { deleteSourceTarget = null },
             title = { Text(stringResource(R.string.config_delete_source_title)) },
             text = { Text(stringResource(R.string.config_delete_source_desc, source.name)) },
@@ -436,7 +437,7 @@ fun ConfigScreen(
     }
 
     deleteEpgTarget?.let { source ->
-        AlertDialog(
+        GlassAlertDialog(
             onDismissRequest = { deleteEpgTarget = null },
             title = { Text(stringResource(R.string.action_delete)) },
             text = { Text(stringResource(R.string.config_epg_delete_desc, source.name)) },
@@ -562,10 +563,10 @@ private fun ConfigSectionItem(
         modifier = modifier
             .height(38.dp)
             .clip(RoundedCornerShape(12.dp))
-            .background(if (selected) Color.White.copy(alpha = 0.14f) else Color.Transparent)
+            .background(if (selected) Color(0x26FFFFFF) else Color.Transparent)
             .border(
                 width = 1.dp,
-                color = if (selected) Color.White.copy(alpha = 0.28f) else Color.Transparent,
+                color = if (selected) Color(0x40FFFFFF) else Color.Transparent,
                 shape = RoundedCornerShape(12.dp)
             )
             .clickable(onClick = onClick),

@@ -168,7 +168,8 @@ fun IptvPageBackground(modifier: Modifier = Modifier, content: @Composable () ->
 @Composable
 fun glassSurfaceColor(): Color {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    return if (dark) Color(0xCC1A1D24)
+    // 与频道卡片同款白膜玻璃，不再用近黑实色
+    return if (dark) Color(0x1FFFFFFF)
     else Color(0xFFF7FAFF).copy(alpha = 0.82f)
 }
 
@@ -178,7 +179,7 @@ fun glassCardBrush(): Brush {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     return if (dark) {
         Brush.verticalGradient(
-            listOf(Color(0xE61A1D24), Color(0xD914171D))
+            listOf(Color(0x1FFFFFFF), Color(0x0FFFFFFF))
         )
     } else {
         Brush.verticalGradient(
@@ -191,7 +192,7 @@ fun glassCardBrush(): Brush {
 @Composable
 fun glassBorderColor(): Color {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    return if (dark) Color.White.copy(alpha = 0.28f)
+    return if (dark) Color(0x33FFFFFF)
     else Color(0xFFC9DAEE)
 }
 
