@@ -644,8 +644,8 @@ fun PlayerScreen(
                     )
                 }
 
-                if (state.errorMessage == null) {
-                    // 画面左下角悬浮播放/暂停键（竖屏与全屏通用）；控制栏弹出时上移让位
+                if (state.errorMessage == null && isLandscape) {
+                    // 全屏画面左下角悬浮播放/暂停键；竖屏不再显示，双击画面即可暂停
                     Box(
                         modifier = Modifier
                             .align(Alignment.BottomStart)

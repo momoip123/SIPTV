@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.iptv.player.core.designsystem.theme.AppBackground
 import com.iptv.player.core.designsystem.theme.BrandBlue
 import com.iptv.player.core.designsystem.theme.BrandBlueSoft
 import com.iptv.player.core.designsystem.theme.IptvRadius
@@ -114,7 +115,8 @@ fun PlayerOptionDialog(
                 }
             ) {
             Surface(
-                color = MaterialTheme.colorScheme.surface,
+                // 与 App 背景同色，切页时不会出现一块更黑的实心面板
+                color = AppBackground,
                 shape = if (fullscreen) {
                     RoundedCornerShape(topStart = IptvRadius.lg, bottomStart = IptvRadius.lg)
                 } else {
@@ -191,7 +193,8 @@ private fun OptionRow(option: PickerOption) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 3.dp)
+            .padding(horizontal = 12.dp, vertical = 2.dp)
+            .height(44.dp)
             .clip(shape)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
@@ -199,7 +202,7 @@ private fun OptionRow(option: PickerOption) {
                 enabled = option.enabled,
                 onClick = option.onClick
             )
-            .padding(horizontal = 18.dp, vertical = 11.dp),
+            .padding(horizontal = 18.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
