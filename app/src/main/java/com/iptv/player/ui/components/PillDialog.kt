@@ -128,10 +128,13 @@ fun PillOptionButton(
             .heightIn(min = 44.dp)
             .clip(shape)
             .background(
-                if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
-                else glassSurfaceColor()
+                if (selected) Color(0x33FFC38A) else Color(0x14FFFFFF)
             )
-            .border(1.dp, glassBorderColor(), shape)
+            .border(
+                1.dp,
+                if (selected) Color(0x80FFC38A) else Color(0x24FFFFFF),
+                shape
+            )
             .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 18.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -161,7 +164,7 @@ fun PillOptionButton(
             Icon(
                 imageVector = Icons.Filled.Check,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
+                tint = Color(0xFFFFD9B0),
                 modifier = Modifier.height(16.dp)
             )
         }

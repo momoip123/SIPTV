@@ -48,6 +48,8 @@ import com.iptv.player.IptvApplication
 import com.iptv.player.R
 import com.iptv.player.core.designsystem.theme.ErrorRed
 import com.iptv.player.core.designsystem.theme.IptvRadius
+import com.iptv.player.core.designsystem.theme.TransparentCardFill
+import com.iptv.player.core.designsystem.theme.TransparentCardBorder
 import com.iptv.player.core.designsystem.theme.IptvSpacing
 import com.iptv.player.core.designsystem.theme.IptvText
 import com.iptv.player.data.proxy.ProxyProfile
@@ -106,7 +108,11 @@ fun ProxySettingsScreen(onBack: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
                     modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
                 )
-                IptvCard(shape = RoundedCornerShape(IptvRadius.cardTight)) {
+                IptvCard(
+                    shape = RoundedCornerShape(IptvRadius.cardTight),
+                    container = TransparentCardFill,
+                    borderColor = TransparentCardBorder
+                ) {
                     Column(modifier = Modifier.padding(vertical = 6.dp)) {
                         Text(
                             text = stringResource(R.string.proxy_protocol_title),
@@ -145,7 +151,9 @@ fun ProxySettingsScreen(onBack: () -> Unit) {
                 if (profiles.isEmpty()) {
                     IptvCard(
                         modifier = Modifier.height(48.dp),
-                        shape = RoundedCornerShape(IptvRadius.cardTight)
+                        shape = RoundedCornerShape(IptvRadius.cardTight),
+                        container = TransparentCardFill,
+                        borderColor = TransparentCardBorder
                     ) {
                         AutoFitText(
                             text = stringResource(R.string.proxy_empty),
@@ -240,7 +248,9 @@ private fun ProxyCard(
 ) {
     IptvCard(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onEdit),
-        shape = RoundedCornerShape(IptvRadius.cardTight)
+        shape = RoundedCornerShape(IptvRadius.cardTight),
+        container = TransparentCardFill,
+        borderColor = TransparentCardBorder
     ) {
         Column(modifier = Modifier.padding(start = 13.dp, end = 13.dp, top = 10.dp, bottom = 10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

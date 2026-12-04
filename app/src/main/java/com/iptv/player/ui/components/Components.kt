@@ -369,12 +369,13 @@ fun GlassAlertDialog(
                 ambientColor = Color.Black.copy(alpha = 0.55f),
                 spotColor = Color.Black.copy(alpha = 0.55f)
             )
+            // 与频道页同一套暖铜色弥散底：弹窗不透出页面文字，但保留暖调玻璃质感
             .background(
                 brush = Brush.linearGradient(
                     colors = listOf(
-                        Color(0xCC252A33),
-                        Color(0xB8181C24),
-                        Color(0xA812151B)
+                        Color(0xF2543B2E),
+                        Color(0xF03C2B23),
+                        Color(0xF02B1F19)
                     )
                 ),
                 shape = shape
@@ -383,7 +384,7 @@ fun GlassAlertDialog(
                 width = 1.dp,
                 brush = Brush.verticalGradient(
                     listOf(
-                        Color.White.copy(alpha = 0.30f),
+                        Color(0x66FFE8D6),
                         Color.White.copy(alpha = 0.10f)
                     )
                 ),

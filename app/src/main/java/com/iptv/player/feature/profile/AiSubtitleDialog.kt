@@ -418,7 +418,7 @@ internal fun LanguageDropdown(
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
                     .clip(RoundedCornerShape(14.dp))
-                    .background(glassSurfaceColor())
+                    .background(Color(0x1FFFFFFF))
                     .border(1.dp, glassBorderColor(), RoundedCornerShape(14.dp))
                     .clickable { expanded = true }
                     .padding(horizontal = 16.dp, vertical = 10.dp),

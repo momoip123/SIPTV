@@ -33,6 +33,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -125,7 +126,7 @@ private fun WeatherApiRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(glassSurfaceColor())
+            .background(Color(0x1FFFFFFF))
             .border(1.dp, glassBorderColor(), shape)
             .padding(start = 12.dp, end = 4.dp, top = 9.dp, bottom = 9.dp),
         verticalAlignment = Alignment.CenterVertically
