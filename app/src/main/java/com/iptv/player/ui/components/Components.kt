@@ -316,7 +316,7 @@ fun IptvGlassTopBar(
 
 /** Android 12+ 给弹窗窗口加背景模糊；低版本由半透明深色底兜底。 */
 @Composable
-internal fun DialogWindowBlur(radiusDp: Int = 28) {
+internal fun DialogWindowBlur(radiusDp: Int = 36) {
     val view = LocalView.current
     LaunchedEffect(view) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return@LaunchedEffect
@@ -325,7 +325,11 @@ internal fun DialogWindowBlur(radiusDp: Int = 28) {
             if (current is DialogWindowProvider) {
                 runCatching {
                     val radiusPx = (radiusDp * view.resources.displayMetrics.density).toInt()
-                    current.window?.setBackgroundBlurRadius(radiusPx)
+                    current.window?.let { window ->
+                        window.setBackgroundBlurRadius(radiusPx)
+                        // 玻璃面板需要透出底层，压暗比默认 0.5 稍轻
+                        window.setDimAmount(0.35f)
+                    }
                 }
                 break
             }
@@ -334,7 +338,10 @@ internal fun DialogWindowBlur(radiusDp: Int = 28) {
     }
 }
 
-/** 弹窗面板：高不透明深色底 + Android 12+ 背景模糊，避免页面文字透出。 */
+/**
+ * 弹窗面板：半透明深色玻璃 + Android 12+ 背景模糊。
+ * 面板用渐变和液面高光制造厚度，低版本没有系统模糊时也不会变成纯实心色块。
+ */
 @Composable
 fun GlassAlertDialog(
     onDismissRequest: () -> Unit,
@@ -350,16 +357,44 @@ fun GlassAlertDialog(
     AlertDialog(
         onDismissRequest = onDismissRequest,
         confirmButton = {
-            DialogWindowBlur()
+            // 必须在 Dialog 内容槽里执行，才能拿到弹窗自己的 Window
+            DialogWindowBlur(radiusDp = 40)
             confirmButton()
         },
-        modifier = modifier.border(1.dp, TransparentCardBorder, shape),
+        modifier = modifier
+            .shadow(
+                elevation = 28.dp,
+                shape = shape,
+                clip = false,
+                ambientColor = Color.Black.copy(alpha = 0.55f),
+                spotColor = Color.Black.copy(alpha = 0.55f)
+            )
+            .background(
+                brush = Brush.linearGradient(
+                    colors = listOf(
+                        Color(0xCC252A33),
+                        Color(0xB8181C24),
+                        Color(0xA812151B)
+                    )
+                ),
+                shape = shape
+            )
+            .border(
+                width = 1.dp,
+                brush = Brush.verticalGradient(
+                    listOf(
+                        Color.White.copy(alpha = 0.30f),
+                        Color.White.copy(alpha = 0.10f)
+                    )
+                ),
+                shape = shape
+            ),
         dismissButton = dismissButton,
         icon = icon,
         title = title,
         text = text,
         shape = shape,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.92f),
+        containerColor = Color.Transparent,
         tonalElevation = 0.dp,
         properties = properties
     )
