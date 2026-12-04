@@ -384,7 +384,7 @@
     <string name="config_test_latency">Testen</string>
     <string name="config_latency_timeout">Zeitüberschreitung</string>
     <string name="profile_logo_manager">Sender-Logos</string>
-    <string name="profile_logo_desc">Ordner mit Logo-Bildern wählen; Dateiname = Sendername (Groß-/Kleinschreibung egal).</string>
+    <string name="profile_logo_desc">Logos werden immer aus dem von der App erstellten Ordner %1$s gelesen (kein eigener Ordner). Dateiname = Sendername, Groß-/Kleinschreibung egal.</string>
     <string name="profile_logo_status">Ordner: %1$s · %2$d Logos</string>
     <string name="profile_logo_none">Nicht ausgewählt</string>
     <string name="profile_logo_selected">Logo-Ordner aktualisiert</string>

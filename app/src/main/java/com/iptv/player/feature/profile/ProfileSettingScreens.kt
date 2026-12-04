@@ -1,14 +1,31 @@
 package com.iptv.player.feature.profile
 
 import android.os.Build
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
+import com.iptv.player.ui.components.GlassAlertDialog
+import com.iptv.player.ui.components.PillTone
+import kotlin.math.roundToInt
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -22,7 +39,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -183,21 +202,15 @@ fun DecoderSettingsScreen(onBack: () -> Unit) {
     }
 }
 
-/** 我的 → 台标管理 */
+/** 我的 → 台标管理：固定读取 App 自动创建的 SIPTV/logo 目录 */
 @Composable
 fun LogoManagerScreen(onBack: () -> Unit) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     val container = remember { (context.applicationContext as IptvApplication).container }
     val logoStore = remember { container.localLogos }
     val localLogos by logoStore.logos.collectAsStateWithLifecycle()
     val folderName by logoStore.folderName.collectAsStateWithLifecycle()
-
-    val folderPicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocumentTree()
-    ) { uri ->
-        if (uri != null) scope.launch { logoStore.setFolder(uri) }
-    }
+    val folderPath = remember(context) { logoStore.folderPath }
 
     Box(modifier = Modifier.fillMaxSize().iptvPageGradient()) {
         IptvFixedTopBarPage(
@@ -216,15 +229,21 @@ fun LogoManagerScreen(onBack: () -> Unit) {
                 ) {
                     Column(modifier = Modifier.padding(14.dp)) {
                         Text(
-                            text = stringResource(R.string.profile_logo_desc),
+                            text = stringResource(R.string.profile_logo_desc, folderName),
                             style = IptvText.body15,
                             color = Color.White
                         )
                         Spacer(modifier = Modifier.height(10.dp))
                         Text(
+                            text = folderPath,
+                            style = IptvText.caption,
+                            color = Color.White.copy(alpha = 0.86f)
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
                             text = stringResource(
                                 R.string.profile_logo_status,
-                                folderName ?: stringResource(R.string.profile_logo_none),
+                                folderName,
                                 localLogos.size
                             ),
                             style = IptvText.caption,
@@ -234,17 +253,10 @@ fun LogoManagerScreen(onBack: () -> Unit) {
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     PillDialogButton(
-                        text = stringResource(R.string.profile_logo_select),
-                        modifier = Modifier.weight(1f),
-                        onClick = { folderPicker.launch(null) }
+                        text = stringResource(R.string.profile_logo_rescan),
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = { logoStore.refresh() }
                     )
-                    if (folderName != null) {
-                        PillDialogButton(
-                            text = stringResource(R.string.profile_logo_rescan),
-                            modifier = Modifier.weight(1f),
-                            onClick = { scope.launch { logoStore.refresh() } }
-                        )
-                    }
                 }
             }
         }
@@ -259,6 +271,8 @@ fun WeatherApiScreen(onBack: () -> Unit) {
     val urls = state.preferences.weatherApiUrls
     var editorIndex by remember { mutableStateOf<Int?>(null) }
     var showEditor by remember { mutableStateOf(false) }
+    var openIndex by remember { mutableStateOf<Int?>(null) }
+    var deleteIndex by remember { mutableStateOf<Int?>(null) }
 
     Box(modifier = Modifier.fillMaxSize().iptvPageGradient()) {
         IptvFixedTopBarPage(
@@ -288,14 +302,16 @@ fun WeatherApiScreen(onBack: () -> Unit) {
                     )
                 } else {
                     urls.forEachIndexed { index, url ->
-                        WeatherApiRow(
+                        WeatherApiSwipeRow(
                             url = url,
                             primary = index == 0,
-                            onEdit = {
+                            open = openIndex == index,
+                            onOpenChange = { isOpen -> openIndex = if (isOpen) index else null },
+                            onClick = {
                                 editorIndex = index
                                 showEditor = true
                             },
-                            onDelete = { viewModel.deleteWeatherApi(index) }
+                            onDelete = { deleteIndex = index }
                         )
                     }
                 }
@@ -307,6 +323,38 @@ fun WeatherApiScreen(onBack: () -> Unit) {
                 )
             }
         }
+    }
+
+    deleteIndex?.let { index ->
+        GlassAlertDialog(
+            onDismissRequest = { deleteIndex = null },
+            title = { Text(stringResource(R.string.profile_weather_api_delete_title)) },
+            text = {
+                Text(
+                    stringResource(
+                        R.string.profile_weather_api_delete_desc,
+                        urls.getOrNull(index).orEmpty()
+                    )
+                )
+            },
+            confirmButton = {
+                PillDialogButton(
+                    text = stringResource(R.string.action_delete),
+                    tone = PillTone.DANGER,
+                    onClick = {
+                        viewModel.deleteWeatherApi(index)
+                        deleteIndex = null
+                        openIndex = null
+                    }
+                )
+            },
+            dismissButton = {
+                PillDialogButton(
+                    text = stringResource(R.string.action_cancel),
+                    onClick = { deleteIndex = null }
+                )
+            }
+        )
     }
 
     if (showEditor) {
@@ -345,3 +393,78 @@ fun AiSubtitleSettingsScreen(onBack: () -> Unit) {
     )
 }
 
+
+/** 天气接口行：点击编辑，左滑露出红色删除键（删除前二次确认由页面处理）。 */
+@Composable
+private fun WeatherApiSwipeRow(
+    url: String,
+    primary: Boolean,
+    open: Boolean,
+    onOpenChange: (Boolean) -> Unit,
+    onClick: () -> Unit,
+    onDelete: () -> Unit
+) {
+    val deleteWidthPx = with(LocalDensity.current) { 76.dp.toPx() }
+    val offsetX = remember(url) { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+
+    LaunchedEffect(open) {
+        if (!open && offsetX.value < 0f) offsetX.animateTo(0f, tween(durationMillis = 160))
+    }
+
+    Box(modifier = Modifier.fillMaxWidth()) {
+        if (offsetX.value < -1f) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .padding(end = 6.dp)
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xE0FF5B6A))
+                    .border(1.dp, Color(0x59FFFFFF), CircleShape)
+                    .clickable(onClick = onDelete),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Delete,
+                    contentDescription = stringResource(R.string.action_delete),
+                    tint = Color.White,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
+        Box(
+            modifier = Modifier
+                .offset { IntOffset(offsetX.value.roundToInt(), 0) }
+                .pointerInput(url) {
+                    detectHorizontalDragGestures(
+                        onDragEnd = {
+                            val target = if (offsetX.value < -deleteWidthPx / 2f) {
+                                -deleteWidthPx
+                            } else {
+                                0f
+                            }
+                            onOpenChange(target != 0f)
+                            scope.launch { offsetX.animateTo(target, tween(durationMillis = 160)) }
+                        },
+                        onDragCancel = {
+                            onOpenChange(false)
+                            scope.launch { offsetX.animateTo(0f, tween(durationMillis = 160)) }
+                        },
+                        onHorizontalDrag = { change, drag ->
+                            change.consume()
+                            scope.launch {
+                                offsetX.snapTo((offsetX.value + drag).coerceIn(-deleteWidthPx, 0f))
+                            }
+                        }
+                    )
+                }
+        ) {
+            WeatherApiRow(
+                url = url,
+                primary = primary,
+                onClick = { if (open) onOpenChange(false) else onClick() }
+            )
+        }
+    }
+}

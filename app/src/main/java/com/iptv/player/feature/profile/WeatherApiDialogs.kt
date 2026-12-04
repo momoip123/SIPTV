@@ -2,6 +2,7 @@ package com.iptv.player.feature.profile
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,13 +18,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -52,83 +53,23 @@ import com.iptv.player.ui.components.glassBorderColor
 import com.iptv.player.ui.components.glassSurfaceColor
 import kotlinx.coroutines.launch
 
-/** 天气接口列表：支持新增、编辑、删除；列表顺序即头部天气的尝试顺序。 */
-@Composable
-internal fun WeatherApiManagerDialog(
-    urls: List<String>,
-    onAdd: () -> Unit,
-    onEdit: (Int) -> Unit,
-    onDelete: (Int) -> Unit,
-    onClose: () -> Unit
-) {
-    GlassAlertDialog(
-        onDismissRequest = onClose,
-        title = { Text(stringResource(R.string.profile_weather_api)) },
-        text = {
-            Column {
-                if (urls.isEmpty()) {
-                    Text(
-                        text = stringResource(R.string.profile_weather_api_empty),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                } else {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = 300.dp)
-                            .verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        urls.forEachIndexed { index, url ->
-                            WeatherApiRow(
-                                url = url,
-                                primary = index == 0,
-                                onEdit = { onEdit(index) },
-                                onDelete = { onDelete(index) }
-                            )
-                        }
-                    }
-                }
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(
-                    text = stringResource(R.string.profile_weather_api_manager_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        },
-        confirmButton = {
-            PillDialogButton(
-                text = stringResource(R.string.profile_weather_api_add),
-                tone = PillTone.BRAND,
-                onClick = onAdd
-            )
-        },
-        dismissButton = {
-            PillDialogButton(
-                text = stringResource(R.string.action_close),
-                onClick = onClose
-            )
-        }
-    )
-}
-
 @Composable
 internal fun WeatherApiRow(
     url: String,
     primary: Boolean,
-    onEdit: () -> Unit,
-    onDelete: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val shape = RoundedCornerShape(14.dp)
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
+            .height(58.dp)
             .clip(shape)
             .background(Color(0x1FFFFFFF))
             .border(1.dp, glassBorderColor(), shape)
-            .padding(start = 12.dp, end = 4.dp, top = 9.dp, bottom = 9.dp),
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
@@ -139,7 +80,7 @@ internal fun WeatherApiRow(
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f, fill = false)
                 )
                 if (primary) {
                     Spacer(modifier = Modifier.width(6.dp))
@@ -159,22 +100,13 @@ internal fun WeatherApiRow(
                 overflow = TextOverflow.Ellipsis
             )
         }
-        IconButton(onClick = onEdit, modifier = Modifier.size(36.dp)) {
-            Icon(
-                imageVector = Icons.Filled.Edit,
-                contentDescription = stringResource(R.string.action_edit),
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(16.dp)
-            )
-        }
-        IconButton(onClick = onDelete, modifier = Modifier.size(36.dp)) {
-            Icon(
-                imageVector = Icons.Filled.Delete,
-                contentDescription = stringResource(R.string.action_delete),
-                tint = MaterialTheme.colorScheme.error,
-                modifier = Modifier.size(16.dp)
-            )
-        }
+        Spacer(modifier = Modifier.width(6.dp))
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = stringResource(R.string.action_edit),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(18.dp)
+        )
     }
 }
 
@@ -196,7 +128,6 @@ internal fun WeatherApiEditorDialog(
 
     GlassAlertDialog(
         onDismissRequest = onDismiss,
-        darkPanel = true,
         title = {
             Text(
                 stringResource(
@@ -219,7 +150,12 @@ internal fun WeatherApiEditorDialog(
                     maxLines = 4,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                     isError = invalidUrl,
-                    shape = RoundedCornerShape(14.dp)
+                    shape = RoundedCornerShape(14.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        // 玻璃面板上给输入框一层薄暗底，文字才压得住后面的画面
+                        focusedContainerColor = Color(0x33000000),
+                        unfocusedContainerColor = Color(0x26000000)
+                    )
                 )
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(

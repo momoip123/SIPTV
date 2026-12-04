@@ -384,7 +384,7 @@
     <string name="config_test_latency">Tester</string>
     <string name="config_latency_timeout">Délai dépassé</string>
     <string name="profile_logo_manager">Logos des chaînes</string>
-    <string name="profile_logo_desc">Choisissez un dossier de logos ; le nom du fichier est celui de la chaîne (insensible à la casse).</string>
+    <string name="profile_logo_desc">Les logos sont toujours lus dans le dossier %1$s créé par l’app (dossier personnalisé non pris en charge). Nom du fichier = nom de la chaîne.</string>
     <string name="profile_logo_status">Dossier : %1$s · %2$d logos</string>
     <string name="profile_logo_none">Non sélectionné</string>
     <string name="profile_logo_selected">Dossier de logos mis à jour</string>

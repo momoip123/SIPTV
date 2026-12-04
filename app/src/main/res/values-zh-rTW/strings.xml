@@ -384,7 +384,7 @@
     <string name="config_test_latency">測速</string>
     <string name="config_latency_timeout">逾時</string>
     <string name="profile_logo_manager">台標管理</string>
-    <string name="profile_logo_desc">選擇一個資料夾存放台標圖片，檔案名稱就是頻道名稱（英文不分大小寫）。</string>
+    <string name="profile_logo_desc">台標固定放在 App 自動建立的 %1$s 資料夾（不支援自選目錄）。把圖片放進這個資料夾，檔名就是頻道名稱，英文不分大小寫。</string>
     <string name="profile_logo_status">目前資料夾：%1$s · 已讀取 %2$d 個台標</string>
     <string name="profile_logo_none">未選擇</string>
     <string name="profile_logo_selected">已更新台標資料夾</string>

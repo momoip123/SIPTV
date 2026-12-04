@@ -384,7 +384,7 @@
     <string name="config_test_latency">速度テスト</string>
     <string name="config_latency_timeout">タイムアウト</string>
     <string name="profile_logo_manager">チャンネルロゴ</string>
-    <string name="profile_logo_desc">ロゴ画像のフォルダを選択。ファイル名がチャンネル名（英字は大文字小文字を区別しません）。</string>
+    <string name="profile_logo_desc">ロゴはアプリが自動作成する %1$s フォルダから読み込みます（フォルダ選択はできません）。ファイル名がチャンネル名です。</string>
     <string name="profile_logo_status">フォルダ：%1$s · %2$d 件のロゴ</string>
     <string name="profile_logo_none">未選択</string>
     <string name="profile_logo_selected">ロゴフォルダを更新しました</string>

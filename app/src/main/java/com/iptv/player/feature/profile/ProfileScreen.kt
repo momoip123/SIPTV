@@ -237,7 +237,7 @@ fun ProfileScreen(
                 )
                 MenuRow(
                     title = stringResource(R.string.profile_logo_manager),
-                    value = logoFolderName ?: stringResource(R.string.profile_logo_none),
+                    value = logoFolderName,
                     onClick = onOpenLogo
                 )
                 MenuRow(

@@ -204,7 +204,9 @@
     <string name="profile_weather_api_empty">No endpoints yet</string>
     <string name="profile_weather_api_primary">Primary</string>
     <string name="profile_weather_api_count">%1$d endpoints</string>
-    <string name="profile_weather_api_manager_hint">Endpoints are tried in order; the first one returning weather is used for display.</string>
+    <string name="profile_weather_api_manager_hint">Endpoints are tried in list order; the first successful one is used. Tap to edit, swipe left to delete.</string>
+    <string name="profile_weather_api_delete_title">Delete endpoint</string>
+    <string name="profile_weather_api_delete_desc">「%1$s」will no longer be used for weather. This cannot be undone.</string>
     <string name="weather_api_test">Test endpoint</string>
     <string name="weather_api_testing">Testing…</string>
     <string name="weather_api_test_ok">Endpoint works: %1$s</string>
@@ -420,7 +422,7 @@
     <string name="config_test_latency">Test</string>
     <string name="config_latency_timeout">Timeout</string>
     <string name="profile_logo_manager">Channel logos</string>
-    <string name="profile_logo_desc">Pick a folder with logo images; file name = channel name (case-insensitive).</string>
+    <string name="profile_logo_desc">Logos are always read from the app-created %1$s folder (custom folders are not supported). Copy images there; file name = channel name, case-insensitive.</string>
     <string name="profile_logo_status">Folder: %1$s · %2$d logos loaded</string>
     <string name="profile_logo_none">Not selected</string>
     <string name="profile_logo_selected">Logo folder updated</string>

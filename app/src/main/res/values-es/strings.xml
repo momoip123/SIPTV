@@ -384,7 +384,7 @@
     <string name="config_test_latency">Probar</string>
     <string name="config_latency_timeout">Tiempo agotado</string>
     <string name="profile_logo_manager">Logos de canales</string>
-    <string name="profile_logo_desc">Elige una carpeta de logos; el nombre del archivo es el de la cadena (sin distinguir mayúsculas).</string>
+    <string name="profile_logo_desc">Los logos se leen siempre de la carpeta %1$s creada por la app (no se puede elegir otra). El nombre del archivo es el de la cadena.</string>
     <string name="profile_logo_status">Carpeta: %1$s · %2$d logos</string>
     <string name="profile_logo_none">Sin seleccionar</string>
     <string name="profile_logo_selected">Carpeta de logos actualizada</string>
