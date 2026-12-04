@@ -66,6 +66,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Color
@@ -486,10 +487,13 @@ private fun GroupChip(text: String, selected: Boolean, onClick: () -> Unit) {
         modifier = Modifier
             .height(34.dp)
             .clip(RoundedCornerShape(IptvRadius.chip))
-            .background(if (selected) Color.White.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.06f))
+            .background(
+                if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                else Color.White
+            )
             .border(
                 width = 1.dp,
-                color = if (selected) Color.White.copy(alpha = 0.24f)
+                color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
                 else glassBorderColor(),
                 shape = RoundedCornerShape(IptvRadius.chip)
             )
@@ -500,7 +504,7 @@ private fun GroupChip(text: String, selected: Boolean, onClick: () -> Unit) {
         Text(
             text = text,
             style = IptvText.chip,
-            color = if (selected) Color.White
+            color = if (selected) MaterialTheme.colorScheme.primary
             else MaterialTheme.colorScheme.onSurfaceVariant,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
             maxLines = 1
@@ -508,7 +512,7 @@ private fun GroupChip(text: String, selected: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** 频道卡片：白卡 + 大圆角 + 淡紫投影，左侧圆角台标、右侧浅紫圆形收藏键。 */
+/** 频道卡片：白卡 + 大圆角 + 淡蓝投影，左侧圆角台标、右侧圆形收藏键。 */
 @Composable
 private fun ChannelRow(
     channel: Channel,
@@ -522,12 +526,13 @@ private fun ChannelRow(
         modifier = Modifier
             .fillMaxWidth()
             .height(52.dp)
+            // 白卡底板 + 淡蓝细边，和蓝白页面背景分层
+            .shadow(3.dp, RoundedCornerShape(IptvRadius.card), ambientColor = Color(0x142C5A96), spotColor = Color(0x142C5A96))
             .clip(RoundedCornerShape(IptvRadius.card))
-            // 透明玻璃底板：只加极低透明度的白膜和细边，背景渐变仍然透出来
-            .background(Color.White.copy(alpha = 0.045f))
+            .background(Color.White)
             .border(
                 1.dp,
-                Color.White.copy(alpha = 0.10f),
+                Color(0xFFE4EEFB),
                 RoundedCornerShape(IptvRadius.card)
             )
             .clickable(onClick = onClick)
@@ -555,7 +560,7 @@ private fun ChannelRow(
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold
                     ),
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1
                 )
                 if (now != null) {
@@ -564,7 +569,7 @@ private fun ChannelRow(
                         text = TimeFormat.time(context, now.startTime) + "–" +
                             TimeFormat.time(context, now.endTime) + "  " + now.title,
                         style = IptvText.caption.copy(fontSize = 12.sp),
-                        color = Color(0xFFB6C2D2),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1
                     )
                 }
@@ -584,8 +589,8 @@ private fun ChannelRow(
                         if (channel.isFavorite) R.string.channel_favorite_remove
                         else R.string.channel_favorite_add
                     ),
-                    tint = if (channel.isFavorite) Color(0xFF9BB3FF)
-                    else Color.White.copy(alpha = 0.55f),
+                    tint = if (channel.isFavorite) Color(0xFFF0546A)
+                    else Color(0xFFB4C4D8),
                     modifier = Modifier.size(16.dp)
                 )
             }
@@ -681,8 +686,8 @@ private fun ChannelPosterCard(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(Color.Black.copy(alpha = 0.55f))
-            .border(1.dp, Color.White.copy(alpha = 0.10f), shape)
+            .background(Color.White)
+            .border(1.dp, Color(0xFFE4EEFB), shape)
             .clickable(onClick = onClick)
     ) {
         Box(
@@ -691,7 +696,7 @@ private fun ChannelPosterCard(
                 .aspectRatio(16f / 9f)
                 .background(
                     Brush.verticalGradient(
-                        listOf(Color(0xFF242831), Color(0xFF111318))
+                        listOf(Color(0xFFEAF2FE), Color(0xFFDCE9FA))
                     )
                 ),
             contentAlignment = Alignment.Center
@@ -710,7 +715,7 @@ private fun ChannelPosterCard(
             } else {
                 Text(
                     text = channel.name.trim().take(1).ifEmpty { "?" },
-                    color = Color.White.copy(alpha = 0.28f),
+                    color = Color(0xFF7EA6E0).copy(alpha = 0.55f),
                     fontSize = 34.sp,
                     fontWeight = FontWeight.Black
                 )
@@ -774,7 +779,7 @@ private fun ChannelPosterCard(
             AutoFitText(
                 text = channel.name,
                 style = IptvText.cardTitle.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold),
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -848,7 +853,7 @@ private fun ChannelLogoTile(
             } else {
                 Text(
                     text = channel.name.trim().take(1).ifEmpty { "?" },
-                    color = Color.White.copy(alpha = 0.35f),
+                    color = Color(0xFF7EA6E0).copy(alpha = 0.55f),
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Black
                 )
@@ -869,15 +874,15 @@ private fun ChannelLogoTile(
                         if (channel.isFavorite) R.string.channel_favorite_remove
                         else R.string.channel_favorite_add
                     ),
-                    tint = if (channel.isFavorite) Color(0xFFFF8B98)
-                    else Color.White.copy(alpha = 0.58f),
+                    tint = if (channel.isFavorite) Color(0xFFF0546A)
+                    else Color(0xFFB4C4D8),
                     modifier = Modifier.size(14.dp)
                 )
             }
         }
         Text(
             text = channel.name,
-            color = Color.White,
+            color = MaterialTheme.colorScheme.onSurface,
             fontSize = 11.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,

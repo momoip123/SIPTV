@@ -558,10 +558,14 @@ private fun ConfigSectionItem(
         modifier = modifier
             .height(38.dp)
             .clip(RoundedCornerShape(12.dp))
-            .background(if (selected) Color.White.copy(alpha = 0.14f) else Color.Transparent)
+            .background(
+                if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                else Color.Transparent
+            )
             .border(
                 width = 1.dp,
-                color = if (selected) Color.White.copy(alpha = 0.28f) else Color.Transparent,
+                color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.42f)
+                else Color.Transparent,
                 shape = RoundedCornerShape(12.dp)
             )
             .clickable(onClick = onClick),
@@ -570,7 +574,7 @@ private fun ConfigSectionItem(
         Text(
             text = label,
             style = IptvText.body15.copy(fontWeight = FontWeight.SemiBold),
-            color = if (selected) Color.White
+            color = if (selected) MaterialTheme.colorScheme.primary
             else MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1
         )
@@ -865,7 +869,7 @@ private fun SourceSection(
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
                                 } else if (source.type == com.iptv.player.domain.model.SourceType.URL) {
-                                    LatencyTag(latency = latency[source.id], onDark = true)
+                                    LatencyTag(latency = latency[source.id])
                                     Spacer(modifier = Modifier.width(5.dp))
                                 }
                                 Text(
@@ -946,26 +950,24 @@ private fun LatencyTag(latency: LatencyState?, onDark: Boolean = false) {
         LatencyState.Testing -> CircularProgressIndicator(
             modifier = Modifier.size(11.dp),
             strokeWidth = 1.5.dp,
-            color = if (onDark) Color.White.copy(alpha = 0.75f)
-            else MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         is LatencyState.Success -> Text(
             text = "${latency.millis}ms",
             style = IptvText.badge.copy(fontSize = 11.sp),
-            color = if (onDark) Color.White.copy(alpha = 0.75f)
-            else MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1
         )
         LatencyState.Timeout -> Text(
             text = stringResource(R.string.config_latency_timeout),
             style = IptvText.badge.copy(fontSize = 11.sp),
-            color = if (onDark) Color(0xFFFF9A9A) else ErrorRed,
+            color = ErrorRed,
             maxLines = 1
         )
     }
 }
 
-/** 带圈对勾：选中（启用）为蓝底白勾，未选中为灰圈灰勾 */
+/** 带圈对勾：选中（启用）为蓝底白勾，未选中为浅蓝空心圈 + 淡蓝勾 */
 @Composable
 private fun ActiveCheckButton(
     active: Boolean,
@@ -977,13 +979,13 @@ private fun ActiveCheckButton(
             .size(22.dp)
             .clip(CircleShape)
             .background(
-                if (active) Color.White.copy(alpha = 0.92f)
-                else Color.White.copy(alpha = 0.05f)
+                if (active) MaterialTheme.colorScheme.primary
+                else Color.White
             )
             .border(
                 width = 1.dp,
-                color = if (active) Color.White.copy(alpha = 0.92f)
-                else Color.White.copy(alpha = 0.22f),
+                color = if (active) MaterialTheme.colorScheme.primary
+                else Color(0xFFC6D8EE),
                 shape = CircleShape
             )
             .clickable(onClick = onClick)
@@ -993,7 +995,7 @@ private fun ActiveCheckButton(
         Icon(
             imageVector = Icons.Filled.Check,
             contentDescription = null,
-            tint = if (active) Color(0xFF07090E) else Color.White.copy(alpha = 0.50f),
+            tint = if (active) Color.White else Color(0xFFB4C4D8),
             modifier = Modifier.size(11.dp)
         )
     }
@@ -1210,7 +1212,7 @@ private fun EpgSection(
                                         fontSize = 15.sp,
                                         fontWeight = FontWeight.Bold
                                     ),
-                                        color = Color.White,
+                                        color = MaterialTheme.colorScheme.onSurface,
                                         maxLines = 1,
                                         modifier = Modifier.weight(1f)
                                     )
@@ -1219,16 +1221,16 @@ private fun EpgSection(
                                     CircularProgressIndicator(
                                         modifier = Modifier.size(12.dp),
                                         strokeWidth = 1.5.dp,
-                                        color = Color.White
+                                        color = MaterialTheme.colorScheme.primary
                                     )
                                 } else {
-                                    LatencyTag(latency = latency[source.id], onDark = true)
+                                    LatencyTag(latency = latency[source.id])
                                     Spacer(modifier = Modifier.width(5.dp))
                                 }
                                 Text(
                                     text = "节目单",
                                     style = IptvText.badge.copy(fontWeight = FontWeight.SemiBold),
-                                    color = Color.White
+                                    color = MaterialTheme.colorScheme.primary
                                 )
                             }
                             Spacer(modifier = Modifier.height(3.dp))
@@ -1248,7 +1250,7 @@ private fun EpgSection(
                             CompactIconAction(
                                 icon = Icons.Filled.Refresh,
                                 contentDescription = stringResource(R.string.config_epg_update),
-                                tint = Color(0xFF9BB3FF),
+                                tint = MaterialTheme.colorScheme.primary,
                                 onClick = { onRefresh(source) }
                             )
                         }

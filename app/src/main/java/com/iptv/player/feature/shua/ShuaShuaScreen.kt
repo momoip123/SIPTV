@@ -275,8 +275,7 @@ private fun ShuaChannelPage(
                 .fillMaxWidth()
                 .height(50.dp)
                 .clip(RoundedCornerShape(IptvRadius.button))
-                .background(Color.White)
-                .border(1.dp, glassBorderColor(), RoundedCornerShape(IptvRadius.button))
+                .background(MaterialTheme.colorScheme.primary)
                 .clickable(onClick = onPlayFullscreen)
                 .padding(horizontal = 18.dp),
             horizontalArrangement = Arrangement.Center,
@@ -285,13 +284,13 @@ private fun ShuaChannelPage(
             Icon(
                 imageVector = Icons.Filled.Fullscreen,
                 contentDescription = null,
-                tint = Color(0xFF07090E),
+                tint = Color.White,
                 modifier = Modifier.size(20.dp)
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = stringResource(R.string.shua_fullscreen),
-                color = Color(0xFF07090E),
+                color = Color.White,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold
             )

@@ -86,73 +86,49 @@ val BrandGradient: Brush
     )
 
 /**
- * 页面底色：深色弥散渐变。取参考图的深灰紫、雾粉、铜棕、冷灰四组色，
- * 用大面积 radial 柔光互相叠加，形成没有明显方向、边界模糊的弥散色雾。
+ * 页面底色：蓝白渐变。顶部偏天的浅蓝，向下过渡到近白，
+ * 再叠两团极淡的蓝色柔光，干净、亮、没有脏灰。
  */
 fun Modifier.iptvPageGradient(): Modifier = drawBehind {
     drawRect(
         brush = Brush.verticalGradient(
             colors = listOf(
-                Color(0xFF2A2930),
-                Color(0xFF3B373E),
-                Color(0xFF2B282E)
+                Color(0xFFE7F0FE),
+                Color(0xFFF7FAFF),
+                Color(0xFFEDF4FF)
             ),
             startY = 0f,
             endY = size.height
         )
     )
     val maxSide = maxOf(size.width, size.height)
-    // 左上：深灰蓝
+    // 左上：淡天蓝
     drawRect(
         brush = Brush.radialGradient(
-            colors = listOf(Color(0xD93E4150), Color(0x66383A47), Color(0x00383A47)),
-            center = Offset(size.width * 0.06f, size.height * 0.06f),
-            radius = maxSide * 0.72f
+            colors = listOf(Color(0x6687B8FF), Color(0x2E9CC6FF), Color(0x009CC6FF)),
+            center = Offset(size.width * 0.08f, size.height * 0.02f),
+            radius = maxSide * 0.62f
         )
     )
-    // 上中偏右：雾粉紫
+    // 右上：浅蓝紫
     drawRect(
         brush = Brush.radialGradient(
-            colors = listOf(Color(0x8C8A7482), Color(0x3D7C6775), Color(0x007C6775)),
-            center = Offset(size.width * 0.62f, size.height * 0.10f),
-            radius = maxSide * 0.48f
-        )
-    )
-    // 右侧：铜棕
-    drawRect(
-        brush = Brush.radialGradient(
-            colors = listOf(Color(0xD98F5333), Color(0x667A452B), Color(0x007A452B)),
-            center = Offset(size.width * 1.02f, size.height * 0.40f),
+            colors = listOf(Color(0x4D9AB8FF), Color(0x1FA9C4FF), Color(0x00A9C4FF)),
+            center = Offset(size.width * 0.94f, size.height * 0.12f),
             radius = maxSide * 0.55f
         )
     )
-    // 左下：冷灰
+    // 底部：干净的冷白
     drawRect(
         brush = Brush.radialGradient(
-            colors = listOf(Color(0x998F8A8E), Color(0x407A7579), Color(0x007A7579)),
-            center = Offset(size.width * 0.06f, size.height * 0.94f),
-            radius = maxSide * 0.55f
-        )
-    )
-    // 下方中间：暗玫瑰灰
-    drawRect(
-        brush = Brush.radialGradient(
-            colors = listOf(Color(0x99805F5D), Color(0x3D6A5050), Color(0x006A5050)),
-            center = Offset(size.width * 0.52f, size.height * 0.98f),
-            radius = maxSide * 0.50f
-        )
-    )
-    // 右下：暖铜
-    drawRect(
-        brush = Brush.radialGradient(
-            colors = listOf(Color(0x997E5540), Color(0x3D684535), Color(0x00684535)),
-            center = Offset(size.width * 0.96f, size.height * 0.96f),
-            radius = maxSide * 0.46f
+            colors = listOf(Color(0x59FFFFFF), Color(0x1AFFFFFF), Color(0x00FFFFFF)),
+            center = Offset(size.width * 0.5f, size.height * 0.95f),
+            radius = maxSide * 0.70f
         )
     )
 }
 
-/** 页面背景：统一深色弥散铺底，所有主页面共用。 */
+/** 页面背景：统一蓝白渐变铺底，所有主页面共用。 */
 @Composable
 fun IptvPageBackground(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Box(
@@ -164,15 +140,14 @@ fun IptvPageBackground(modifier: Modifier = Modifier, content: @Composable () ->
     }
 }
 
-/** 卡片 / 输入框的毛玻璃底色：深色模式用不透明度更高的冷灰，避免页面文字透出。 */
+/** 卡片 / 输入框底色：蓝白主题下为纯白，确保背后内容不透出。 */
 @Composable
 fun glassSurfaceColor(): Color {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    return if (dark) Color(0xCC1A1D24)
-    else Color(0xFFF7FAFF).copy(alpha = 0.82f)
+    return if (dark) Color(0xCC1A1D24) else Color(0xFFFFFFFF)
 }
 
-/** 毛玻璃卡片底：浅色底为乳白上下渐变，深色底为低亮白玻璃。 */
+/** 卡片底：白色微渐变，配合淡蓝描边形成层次。 */
 @Composable
 fun glassCardBrush(): Brush {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
@@ -182,12 +157,12 @@ fun glassCardBrush(): Brush {
         )
     } else {
         Brush.verticalGradient(
-            listOf(Color(0xF2FFFFFF), Color(0xE6EEF7FF))
+            listOf(Color(0xFFFFFFFF), Color(0xFFFAFCFF))
         )
     }
 }
 
-/** 玻璃高光边：浅色模式接近白边，深色模式只用极细白线勾边。 */
+/** 卡片描边：浅色模式为淡蓝线，深色模式为极细白线。 */
 @Composable
 fun glassBorderColor(): Color {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
@@ -196,13 +171,13 @@ fun glassBorderColor(): Color {
 }
 
 /**
- * 深色弥散渐变：用于频道卡、节目单卡、功能选项卡。
- * 先铺近黑底，再叠多团大半径低透明深蓝/靛蓝/炭紫柔光，形成没有明显方向的弥散色雾。
+ * 浅蓝弥散底：用于需要一点层次的强调卡片（如正在播放、置顶区块）。
+ * 白底上叠极淡的蓝，比纯白更有空气感，但不会发灰。
  */
 fun Modifier.diffuseDarkBackground(): Modifier = drawBehind {
     drawRect(
         brush = Brush.verticalGradient(
-            colors = listOf(Color(0xFF141B26), Color(0xFF0B1017), Color(0xFF070A0F)),
+            colors = listOf(Color(0xFFFFFFFF), Color(0xFFF4F8FF), Color(0xFFE9F1FD)),
             startY = 0f,
             endY = size.height
         )
@@ -210,23 +185,9 @@ fun Modifier.diffuseDarkBackground(): Modifier = drawBehind {
     val maxSide = maxOf(size.width, size.height)
     drawRect(
         brush = Brush.radialGradient(
-            colors = listOf(Color(0xB33E5678), Color(0x55394C6A), Color(0x00303545)),
-            center = Offset(size.width * 0.10f, size.height * 0.02f),
-            radius = maxSide * 0.85f
-        )
-    )
-    drawRect(
-        brush = Brush.radialGradient(
-            colors = listOf(Color(0x992E3A64), Color(0x442B3358), Color(0x00202540)),
-            center = Offset(size.width * 0.88f, size.height * 0.18f),
-            radius = maxSide * 0.75f
-        )
-    )
-    drawRect(
-        brush = Brush.radialGradient(
-            colors = listOf(Color(0x77362F47), Color(0x332D273B), Color(0x001F1B28)),
-            center = Offset(size.width * 0.45f, size.height * 1.02f),
-            radius = maxSide * 0.80f
+            colors = listOf(Color(0x3D9CC2FF), Color(0x1A7FB0FF), Color(0x007FB0FF)),
+            center = Offset(size.width * 0.88f, size.height * 0.06f),
+            radius = maxSide * 0.70f
         )
     )
 }
@@ -238,14 +199,14 @@ fun Modifier.glassPill(shape: Shape = RoundedCornerShape(IptvRadius.tile)): Modi
     .background(glassSurfaceColor())
     .border(1.dp, glassBorderColor(), shape)
 
-/** 台标底板：深色中性底 + 细亮边，保证白色/浅色台标在浅灰玻璃卡上依然清楚。 */
+/** 台标底板：淡蓝渐变 + 浅蓝细边，和白色卡片区分出层次。 */
 @Composable
 fun Modifier.glassPlate(shape: Shape = RoundedCornerShape(IptvRadius.logo)): Modifier = this
     .clip(shape)
     .background(
-        Brush.verticalGradient(listOf(Color(0xFF262E3B), Color(0xFF3C4658)))
+        Brush.verticalGradient(listOf(Color(0xFFF4F8FF), Color(0xFFE4EEFC)))
     )
-    .border(1.dp, Color.White.copy(alpha = 0.16f), shape)
+    .border(1.dp, Color(0xFFD6E4F7), shape)
 
 /** 极轻阴影：不靠大投影营造层次，边框 + 留白为主。 */
 @Composable
@@ -401,7 +362,7 @@ fun IptvFixedTopBarPage(
                         .height(18.dp)
                         .background(
                             Brush.verticalGradient(
-                                listOf(Color.White.copy(alpha = 0.10f), Color.Transparent)
+                                listOf(Color(0x14000000), Color.Transparent)
                             )
                         )
                 )
@@ -707,7 +668,7 @@ fun EmptyState(
     }
 }
 
-/** 圆圈对勾开关：启用为白色实心圆 + 深色勾，未启用为透明圆 + 浅白勾。 */
+/** 圆圈对勾开关：启用为蓝底白勾，未启用为浅蓝空心圆 + 淡蓝勾。 */
 @Composable
 fun CircleCheckToggle(
     checked: Boolean,
@@ -722,13 +683,13 @@ fun CircleCheckToggle(
             .size(size)
             .clip(CircleShape)
             .background(
-                if (checked) Color.White.copy(alpha = 0.92f)
-                else Color.White.copy(alpha = 0.05f)
+                if (checked) MaterialTheme.colorScheme.primary
+                else Color(0xFFFFFFFF)
             )
             .border(
                 width = 1.dp,
-                color = if (checked) Color.White.copy(alpha = 0.92f)
-                else Color.White.copy(alpha = 0.22f),
+                color = if (checked) MaterialTheme.colorScheme.primary
+                else Color(0xFFC6D8EE),
                 shape = CircleShape
             )
             .clickable(enabled = enabled) { onCheckedChange(!checked) },
@@ -737,7 +698,7 @@ fun CircleCheckToggle(
         Icon(
             imageVector = Icons.Filled.Check,
             contentDescription = contentDescription,
-            tint = if (checked) Color(0xFF07090E) else Color.White.copy(alpha = 0.50f),
+            tint = if (checked) Color.White else Color(0xFFB4C4D8),
             modifier = Modifier.size(size * 0.48f)
         )
     }
