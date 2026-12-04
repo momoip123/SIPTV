@@ -199,8 +199,6 @@
     <string name="profile_view_poster_desc">双列 16:9 大图卡片，突出频道画面与名称</string>
     <string name="profile_view_logo">台标视图</string>
     <string name="profile_view_logo_desc">四列台标宫格，适合快速浏览和辨认频道</string>
-    <string name="profile_view_live">实时瀑布</string>
-    <string name="profile_view_live_desc">双列瀑布卡片，从直播流抓取画面，每 30 秒自动更新</string>
     <string name="profile_language">应用语言</string>
     <string name="profile_appearance">外观设置</string>
     <string name="profile_appearance_light">浅色</string>

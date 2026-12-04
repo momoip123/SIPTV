@@ -186,8 +186,6 @@
     <string name="profile_view_poster_desc">Two-column 16:9 cards highlighting channel artwork and name</string>
     <string name="profile_view_logo">Logo grid</string>
     <string name="profile_view_logo_desc">Four-column logo tiles for quick browsing</string>
-    <string name="profile_view_live">Live wall</string>
-    <string name="profile_view_live_desc">Two-column live cards refreshed from the stream every 30 seconds</string>
     <string name="profile_language">App language</string>
     <string name="profile_appearance">Appearance</string>
     <string name="profile_appearance_light">Light</string>

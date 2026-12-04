@@ -186,8 +186,6 @@
     <string name="profile_view_poster_desc">Zweispaltige 16:9-Karten mit Sendergrafik und Namen</string>
     <string name="profile_view_logo">Logo-Raster</string>
     <string name="profile_view_logo_desc">Vierspalten-Raster für schnelles Durchblättern</string>
-    <string name="profile_view_live">Live-Wand</string>
-    <string name="profile_view_live_desc">Zweispaltige Live-Karten, alle 30 Sekunden aus dem Stream aktualisiert</string>
     <string name="profile_language">App-Sprache</string>
     <string name="profile_appearance">Darstellung</string>
     <string name="profile_appearance_light">Hell</string>

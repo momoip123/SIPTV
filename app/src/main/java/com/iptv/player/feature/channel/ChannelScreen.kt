@@ -40,11 +40,6 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
-import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
-import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
-import androidx.compose.foundation.lazy.staggeredgrid.items as staggeredItems
-import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -92,6 +87,8 @@ import com.iptv.player.core.designsystem.theme.BrandBlueStart
 import com.iptv.player.core.designsystem.theme.IptvRadius
 import com.iptv.player.core.designsystem.theme.IptvSpacing
 import com.iptv.player.core.designsystem.theme.IptvText
+import com.iptv.player.core.designsystem.theme.TransparentCardBorder
+import com.iptv.player.core.designsystem.theme.TransparentCardFill
 import com.iptv.player.di.AppViewModels
 import com.iptv.player.domain.model.Channel
 import com.iptv.player.domain.model.ChannelLayout
@@ -152,7 +149,6 @@ fun ChannelScreen(
     val listState = rememberLazyListState()
     val posterState = rememberLazyGridState()
     val logoState = rememberLazyGridState()
-    val liveState = rememberLazyStaggeredGridState()
 
     LaunchedEffect(scrollToTopSignal, state.layout) {
         if (scrollToTopSignal > 0) {
@@ -160,7 +156,6 @@ fun ChannelScreen(
                 ChannelLayout.LIST -> listState.animateScrollToItem(0)
                 ChannelLayout.POSTER -> posterState.animateScrollToItem(0)
                 ChannelLayout.LOGO_GRID -> logoState.animateScrollToItem(0)
-                ChannelLayout.LIVE_WALL -> liveState.animateScrollToItem(0)
             }
         }
     }
@@ -267,18 +262,6 @@ fun ChannelScreen(
                         channels = state.visibleChannels,
                         localLogos = state.localLogos,
                         gridState = logoState,
-                        onPlay = { onPlayChannel(it.id, it.sourceId) },
-                        onToggleFavorite = { viewModel.toggleFavorite(it.id) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f)
-                    )
-
-                    ChannelLayout.LIVE_WALL -> ChannelLiveWall(
-                        channels = state.visibleChannels,
-                        epgNow = state.epgNow,
-                        localLogos = state.localLogos,
-                        gridState = liveState,
                         onPlay = { onPlayChannel(it.id, it.sourceId) },
                         onToggleFavorite = { viewModel.toggleFavorite(it.id) },
                         modifier = Modifier
@@ -600,261 +583,6 @@ private fun ChannelPosterGrid(
     onToggleFavorite: (Channel) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(2),
-        state = gridState,
-        modifier = modifier,
-        contentPadding = PaddingValues(
-            start = IptvSpacing.screenHorizontal,
-            end = IptvSpacing.screenHorizontal,
-            top = 8.dp,
-            bottom = IptvSpacing.contentBottomInset
-        ),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        gridItems(channels, key = { it.id }) { channel ->
-            ChannelPosterCard(
-                channel = channel,
-                localLogoUrl = localLogos[channel.name.trim().lowercase()],
-                onClick = { onPlay(channel) },
-                onToggleFavorite = { onToggleFavorite(channel) }
-            )
-        }
-    }
-}
-
-@Composable
-private fun ChannelPosterCard(
-    channel: Channel,
-    localLogoUrl: String?,
-    onClick: () -> Unit,
-    onToggleFavorite: () -> Unit
-) {
-    val shape = RoundedCornerShape(14.dp)
-    val logo = localLogoUrl ?: channel.logoUrl
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(Color.Black.copy(alpha = 0.55f))
-            .border(1.dp, Color.White.copy(alpha = 0.10f), shape)
-            .clickable(onClick = onClick)
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(16f / 9f)
-                .background(
-                    Brush.verticalGradient(
-                        listOf(Color(0xFF242831), Color(0xFF111318))
-                    )
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            if (!logo.isNullOrBlank()) {
-                Box(modifier = Modifier.size(58.dp)) {
-                    ChannelLogo(logoUrl = logo, name = channel.name, size = 58.dp)
-                }
-            } else {
-                Text(
-                    text = channel.name.trim().take(1).ifEmpty { "?" },
-                    color = Color.White.copy(alpha = 0.28f),
-                    fontSize = 34.sp,
-                    fontWeight = FontWeight.Black
-                )
-            }
-
-            Row(
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(8.dp)
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(Color.Black.copy(alpha = 0.48f))
-                    .padding(horizontal = 6.dp, vertical = 3.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(5.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xFFFF5B6A))
-                )
-                Spacer(modifier = Modifier.width(4.dp))
-                Text(
-                    text = stringResource(R.string.channel_live_status),
-                    color = Color.White,
-                    fontSize = 9.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(6.dp)
-                    .size(28.dp)
-                    .clip(CircleShape)
-                    .background(Color.Black.copy(alpha = 0.40f))
-                    .clickable(onClick = onToggleFavorite),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = if (channel.isFavorite) Icons.Filled.Favorite
-                    else Icons.Filled.FavoriteBorder,
-                    contentDescription = stringResource(
-                        if (channel.isFavorite) R.string.channel_favorite_remove
-                        else R.string.channel_favorite_add
-                    ),
-                    tint = if (channel.isFavorite) Color(0xFFFF8B98)
-                    else Color.White.copy(alpha = 0.78f),
-                    modifier = Modifier.size(15.dp)
-                )
-            }
-        }
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(38.dp)
-                .padding(start = 10.dp, end = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            AutoFitText(
-                text = channel.name,
-                style = IptvText.cardTitle.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold),
-                color = Color.White,
-                maxLines = 1,
-                modifier = Modifier.weight(1f)
-            )
-            if (!logo.isNullOrBlank()) {
-                Spacer(modifier = Modifier.width(6.dp))
-                Box(modifier = Modifier.size(22.dp)) {
-                    ChannelLogo(logoUrl = logo, name = channel.name, size = 22.dp)
-                }
-            }
-        }
-    }
-}
-
-/** 四列台标宫格：浅色磁贴 + 居中台标 + 底部频道名。 */
-@Composable
-private fun ChannelLogoGrid(
-    channels: List<Channel>,
-    localLogos: Map<String, String>,
-    gridState: LazyGridState,
-    onPlay: (Channel) -> Unit,
-    onToggleFavorite: (Channel) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(4),
-        state = gridState,
-        modifier = modifier,
-        contentPadding = PaddingValues(
-            start = 16.dp,
-            end = 16.dp,
-            top = 8.dp,
-            bottom = IptvSpacing.contentBottomInset
-        ),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        gridItems(channels, key = { it.id }) { channel ->
-            ChannelLogoTile(
-                channel = channel,
-                localLogoUrl = localLogos[channel.name.trim().lowercase()],
-                onClick = { onPlay(channel) },
-                onToggleFavorite = { onToggleFavorite(channel) }
-            )
-        }
-    }
-}
-
-@Composable
-private fun ChannelLogoTile(
-    channel: Channel,
-    localLogoUrl: String?,
-    onClick: () -> Unit,
-    onToggleFavorite: () -> Unit
-) {
-    val shape = RoundedCornerShape(16.dp)
-    val logo = localLogoUrl ?: channel.logoUrl
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .aspectRatio(0.80f)
-            .clip(shape)
-            .background(Color(0xFFF2F2F3))
-            .clickable(onClick = onClick)
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .padding(horizontal = 8.dp, vertical = 10.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            if (!logo.isNullOrBlank()) {
-                Box(modifier = Modifier.size(46.dp)) {
-                    ChannelLogo(logoUrl = logo, name = channel.name, size = 46.dp)
-                }
-            } else {
-                Text(
-                    text = channel.name.trim().take(1).ifEmpty { "?" },
-                    color = Color(0xFF25262B),
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Black
-                )
-            }
-
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .size(26.dp)
-                    .clip(CircleShape)
-                    .clickable(onClick = onToggleFavorite),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = if (channel.isFavorite) Icons.Filled.Favorite
-                    else Icons.Filled.FavoriteBorder,
-                    contentDescription = stringResource(
-                        if (channel.isFavorite) R.string.channel_favorite_remove
-                        else R.string.channel_favorite_add
-                    ),
-                    tint = if (channel.isFavorite) Color(0xFFE04B5D)
-                    else Color(0xFF8A8B91).copy(alpha = 0.55f),
-                    modifier = Modifier.size(14.dp)
-                )
-            }
-        }
-        Text(
-            text = channel.name,
-            color = Color(0xFF1A1B1F),
-            fontSize = 11.sp,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Start,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 10.dp, end = 8.dp, bottom = 10.dp)
-        )
-    }
-}
-
-/** 双列瀑布卡片：可见频道从直播流抓帧，每 30 秒刷新一次。 */
-@Composable
-private fun ChannelLiveWall(
-    channels: List<Channel>,
-    epgNow: Map<Long, EpgProgram?>,
-    localLogos: Map<String, String>,
-    gridState: LazyStaggeredGridState,
-    onPlay: (Channel) -> Unit,
-    onToggleFavorite: (Channel) -> Unit,
-    modifier: Modifier = Modifier
-) {
     val thumbnailStore = remember { LiveThumbnailStore() }
     DisposableEffect(thumbnailStore) {
         onDispose { thumbnailStore.close() }
@@ -878,8 +606,8 @@ private fun ChannelLiveWall(
         }
     }
 
-    LazyVerticalStaggeredGrid(
-        columns = StaggeredGridCells.Fixed(2),
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(2),
         state = gridState,
         modifier = modifier,
         contentPadding = PaddingValues(
@@ -888,14 +616,13 @@ private fun ChannelLiveWall(
             top = 8.dp,
             bottom = IptvSpacing.contentBottomInset
         ),
-        verticalItemSpacing = 10.dp,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        staggeredItems(channels, key = { it.id }) { channel ->
-            ChannelLiveCard(
+        gridItems(channels, key = { it.id }) { channel ->
+            ChannelPosterCard(
                 channel = channel,
                 frame = frames[channel.id],
-                now = epgNow[channel.id],
                 localLogoUrl = localLogos[channel.name.trim().lowercase()],
                 onClick = { onPlay(channel) },
                 onToggleFavorite = { onToggleFavorite(channel) }
@@ -905,22 +632,15 @@ private fun ChannelLiveWall(
 }
 
 @Composable
-private fun ChannelLiveCard(
+private fun ChannelPosterCard(
     channel: Channel,
     frame: ImageBitmap?,
-    now: EpgProgram?,
     localLogoUrl: String?,
     onClick: () -> Unit,
     onToggleFavorite: () -> Unit
 ) {
     val shape = RoundedCornerShape(14.dp)
     val logo = localLogoUrl ?: channel.logoUrl
-    // 画面比例跟随抓到的帧（4:3 / 16:9 等），瀑布流因此有自然的高低差
-    val imageRatio = frame
-        ?.let { it.width.toFloat() / it.height }
-        ?.coerceIn(0.72f, 2.0f)
-        ?: (16f / 9f)
-
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -932,7 +652,7 @@ private fun ChannelLiveCard(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .aspectRatio(imageRatio)
+                .aspectRatio(16f / 9f)
                 .background(
                     Brush.verticalGradient(
                         listOf(Color(0xFF242831), Color(0xFF111318))
@@ -1008,40 +728,129 @@ private fun ChannelLiveCard(
             }
         }
 
-        Column(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 9.dp)
+                .height(38.dp)
+                .padding(horizontal = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                AutoFitText(
-                    text = channel.name,
-                    style = IptvText.cardTitle.copy(
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold
-                    ),
-                    color = Color.White,
-                    maxLines = 1,
-                    modifier = Modifier.weight(1f)
-                )
-                if (!logo.isNullOrBlank()) {
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Box(modifier = Modifier.size(21.dp)) {
-                        ChannelLogo(logoUrl = logo, name = channel.name, size = 21.dp)
-                    }
+            AutoFitText(
+                text = channel.name,
+                style = IptvText.cardTitle.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold),
+                color = Color.White,
+                maxLines = 1,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    }
+}
+
+/** 四列台标宫格：浅色磁贴 + 居中台标 + 底部频道名。 */
+@Composable
+private fun ChannelLogoGrid(
+    channels: List<Channel>,
+    localLogos: Map<String, String>,
+    gridState: LazyGridState,
+    onPlay: (Channel) -> Unit,
+    onToggleFavorite: (Channel) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(4),
+        state = gridState,
+        modifier = modifier,
+        contentPadding = PaddingValues(
+            start = 16.dp,
+            end = 16.dp,
+            top = 8.dp,
+            bottom = IptvSpacing.contentBottomInset
+        ),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        gridItems(channels, key = { it.id }) { channel ->
+            ChannelLogoTile(
+                channel = channel,
+                localLogoUrl = localLogos[channel.name.trim().lowercase()],
+                onClick = { onPlay(channel) },
+                onToggleFavorite = { onToggleFavorite(channel) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun ChannelLogoTile(
+    channel: Channel,
+    localLogoUrl: String?,
+    onClick: () -> Unit,
+    onToggleFavorite: () -> Unit
+) {
+    val shape = RoundedCornerShape(16.dp)
+    val logo = localLogoUrl ?: channel.logoUrl
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .aspectRatio(0.80f)
+            .clip(shape)
+            .background(TransparentCardFill)
+            .border(1.dp, TransparentCardBorder, shape)
+            .clickable(onClick = onClick)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .padding(horizontal = 8.dp, vertical = 10.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            if (!logo.isNullOrBlank()) {
+                Box(modifier = Modifier.size(46.dp)) {
+                    ChannelLogo(logoUrl = logo, name = channel.name, size = 46.dp)
                 }
-            }
-            if (now != null) {
-                Spacer(modifier = Modifier.height(3.dp))
+            } else {
                 Text(
-                    text = now.title,
-                    color = Color(0xFFB6C2D2),
-                    fontSize = 11.sp,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+                    text = channel.name.trim().take(1).ifEmpty { "?" },
+                    color = Color.White.copy(alpha = 0.35f),
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Black
+                )
+            }
+
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .size(26.dp)
+                    .clip(CircleShape)
+                    .clickable(onClick = onToggleFavorite),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = if (channel.isFavorite) Icons.Filled.Favorite
+                    else Icons.Filled.FavoriteBorder,
+                    contentDescription = stringResource(
+                        if (channel.isFavorite) R.string.channel_favorite_remove
+                        else R.string.channel_favorite_add
+                    ),
+                    tint = if (channel.isFavorite) Color(0xFFFF8B98)
+                    else Color.White.copy(alpha = 0.58f),
+                    modifier = Modifier.size(14.dp)
                 )
             }
         }
+        Text(
+            text = channel.name,
+            color = Color.White,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Start,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 10.dp, end = 8.dp, bottom = 10.dp)
+        )
     }
 }
 
