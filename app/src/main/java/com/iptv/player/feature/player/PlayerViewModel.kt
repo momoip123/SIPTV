@@ -35,9 +35,12 @@ import com.iptv.player.core.media.HdrReport
 import com.iptv.player.core.media.HdrFormat
 import com.iptv.player.data.local.SettingsDataStore
 import com.iptv.player.data.playback.CountingDataSourceFactory
+import com.iptv.player.data.playback.RtspTsDataSource
+import com.iptv.player.data.playback.RtspTsProbe
 import com.iptv.player.data.playback.StreamMetrics
 import com.iptv.player.data.playback.UdpTsDataSource
 import com.iptv.player.data.proxy.HttpConnectSocketFactory
+import com.iptv.player.data.proxy.InlineProxyLinkParser
 import com.iptv.player.data.proxy.ProxyStore
 import com.iptv.player.data.proxy.ProxyProfile
 import com.iptv.player.data.proxy.ProxyProtocolPolicy
@@ -203,6 +206,8 @@ class PlayerViewModel(
     private var currentRoute: PlaybackRoute? = null
     /** 当前频道实际使用的代理；外部字幕重载等二次请求必须继续走同一代理 */
     private var currentProxy: ProxyProfile? = null
+    /** 当前 RTSP 源是否已被探测为 MP2T/MPEG-TS over RTP，需要走自定义 TS 数据源 */
+    private var currentRtspMpegTs = false
     private var externalSubtitleUri: String? = null
     private var externalSubtitleMime: String? = null
     private var externalSubtitleLabel: String? = null
@@ -264,11 +269,15 @@ class PlayerViewModel(
             val channel = channelRepository.getChannel(channelId) ?: return@launch
             currentChannel = channel
             _uiState.value = _uiState.value.copy(channel = channel, errorMessage = null, ipFamily = null)
-            detectIpFamily(channel)
+            // 兼容 socks5=host:port&u=rtsp://... 这种内联代理地址：
+            // 播放时临时拆成 SOCKS5 配置 + 真正的 RTSP 目标，不要求用户再建代理。
+            val inline = InlineProxyLinkParser.parse(channel.streamUrl)
+            val playbackChannel = inline?.let { channel.copy(streamUrl = it.targetUrl) } ?: channel
+            detectIpFamily(playbackChannel)
             observeChannelList(channel.sourceId)
             loadEpg(channel)
-            val proxy = container.proxies.proxyForSource(channel.sourceId)
-            startPlayback(channel, proxy)
+            val proxy = inline?.proxy ?: container.proxies.proxyForSource(channel.sourceId)
+            startPlayback(playbackChannel, proxy)
             if (_uiState.value.errorMessage == null) startAiSubtitle()
             channelRepository.recordPlayback(channel, 0)
         }
@@ -314,25 +323,39 @@ class PlayerViewModel(
         }
     }
 
-    private fun startPlayback(channel: Channel, proxy: ProxyProfile?) {
+    private suspend fun startPlayback(channel: Channel, proxy: ProxyProfile?) {
         sessionStartMs = System.currentTimeMillis()
         // udpxy 场景：绑定了启用中的 HTTP 代理且源地址是 udp/rtp 时，改写成网关 HTTP 地址
         val route = resolveRoute(channel.streamUrl, proxy)
         currentRoute = route
         currentProxy = proxy
         val protocol = channel.streamUrl.substringBefore("://").lowercase()
+        // Media3 1.4.1 的 RtspMediaSource 不支持 MP2T/AVP 33。国内 IPTV 的 .smil 源
+        // 常常是 MP2T，先用一次 DESCRIBE 探测；是 MP2T 就改走自定义 RTSP TS 数据源。
+        val mpegTs = if (protocol == "rtsp") {
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    RtspTsProbe.describe(route.url, proxy, playerSettingsValue)?.isMpegTs == true
+                }.getOrDefault(false)
+            }
+        } else false
+        currentRtspMpegTs = mpegTs
         Log.d(
             TAG,
             "startPlayback channel=${channel.name} protocol=$protocol " +
                 "original=${route.originalUrl} resolved=${route.url} viaUdpxy=${route.viaUdpxy} " +
                 "proxy=${proxy?.let { "${it.name}(${it.type}) ${it.host}:${it.port}" } ?: "none"} " +
-                "remoteDns=${ProxyProtocolPolicy.usesRemoteDns(protocol, proxy)}"
+                "remoteDns=${ProxyProtocolPolicy.usesRemoteDns(protocol, proxy)} " +
+                "rtspMpegTs=$mpegTs"
         )
         // 播放初始化失败（而非网络失败）不应该让整个 App 崩溃，转成页面内的错误提示
         runCatching {
             val exo = ensurePlayer()
             val item = buildMediaItem(channel, route.url)
-            exo.setMediaSource(createMediaSource(item, route, proxy))
+            exo.setMediaSource(
+                if (mpegTs) createRtspTsMediaSource(item, proxy, playerSettingsValue)
+                else createMediaSource(item, route, proxy)
+            )
             exo.prepare()
             exo.playWhenReady = true
             startStatsTracking(route.url)
@@ -420,6 +443,19 @@ class PlayerViewModel(
         } ?: throw IllegalStateException("播放源未初始化")
         return factory.createMediaSource(item)
     }
+
+    /**
+     * 自定义 RTSP+MPEG-TS 源：控制面仍然走用户配置的 SOCKS5/HTTP CONNECT，
+     * 媒体面从 RTSP TCP 交错通道读取 RTP，去掉 RTP 头后交给 TsExtractor。
+     */
+    private fun createRtspTsMediaSource(
+        item: MediaItem,
+        proxy: ProxyProfile?,
+        settings: PlayerSettings
+    ): MediaSource = ProgressiveMediaSource.Factory(
+        RtspTsDataSource.Factory(proxy, settings),
+        DefaultExtractorsFactory()
+    ).createMediaSource(item)
 
     /**
      * RTSP 工厂：
@@ -1118,8 +1154,10 @@ class PlayerViewModel(
         _uiState.value = _uiState.value.copy(errorMessage = null, isBuffering = true)
         player.stop()
         viewModelScope.launch {
-            val proxy = container.proxies.proxyForSource(channel.sourceId)
-            startPlayback(channel, proxy)
+            val inline = InlineProxyLinkParser.parse(channel.streamUrl)
+            val playbackChannel = inline?.let { channel.copy(streamUrl = it.targetUrl) } ?: channel
+            val proxy = inline?.proxy ?: container.proxies.proxyForSource(channel.sourceId)
+            startPlayback(playbackChannel, proxy)
             if (_uiState.value.errorMessage == null) startAiSubtitle()
         }
     }
@@ -1282,7 +1320,11 @@ class PlayerViewModel(
                 )
                 val player = ensurePlayer()
                 val route = currentRoute ?: resolveRoute(channel.streamUrl, currentProxy)
-                player.setMediaSource(createMediaSource(buildMediaItem(channel, route.url), route, currentProxy))
+                val item = buildMediaItem(channel, route.url)
+                player.setMediaSource(
+                    if (currentRtspMpegTs) createRtspTsMediaSource(item, currentProxy, playerSettingsValue)
+                    else createMediaSource(item, route, currentProxy)
+                )
                 player.prepare()
                 player.playWhenReady = true
             }
@@ -1370,6 +1412,7 @@ class PlayerViewModel(
         currentChannel = null
         currentRoute = null
         currentProxy = null
+        currentRtspMpegTs = false
         externalSubtitleUri = null
         externalSubtitleMime = null
         externalSubtitleLabel = null
