@@ -12,3 +12,6 @@ local.properties
 *.apk
 *.aab
 /keystore
+
+# 内置字幕模型体积过大，不入库；由构建脚本从本地模型目录打入 assets
+app/src/main/assets/local-subtitle/

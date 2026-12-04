@@ -269,12 +269,12 @@
     <string name="profile_ai_subtitle_api_play_hint">播放时每 4 秒上传一段音频，识别返回后显示字幕；网络较慢时字幕会有延迟。</string>
     <string name="profile_ai_subtitle_on_api_single">已开启 · API 单语</string>
     <string name="profile_ai_subtitle_on_api_pair">已开启 · API · %1$s → %2$s</string>
-    <string name="profile_ai_subtitle_local_hint">语音识别和翻译全部在手机本地完成，不上传视频音频；首次使用需要联网下载模型，之后可完全离线。</string>
-    <string name="profile_ai_subtitle_local_asr">识别模型 SenseVoice（约 228 MB）</string>
+    <string name="profile_ai_subtitle_local_hint">语音识别和翻译全部在手机本地完成，不上传视频音频；识别模型已内置在安装包里，无需下载，第一次开启时会把模型解压到本机，之后完全离线。</string>
+    <string name="profile_ai_subtitle_local_asr">识别模型 SenseVoice（已内置）</string>
     <string name="profile_ai_subtitle_local_translation">翻译模型 中文 / 英文 / 日文（约 90 MB）</string>
     <string name="profile_ai_subtitle_local_ready">已就绪</string>
-    <string name="profile_ai_subtitle_local_download">下载</string>
-    <string name="profile_ai_subtitle_local_downloading">下载中 %1$s</string>
+    <string name="profile_ai_subtitle_local_download">安装</string>
+    <string name="profile_ai_subtitle_local_downloading">安装中 %1$s</string>
     <string name="profile_ai_subtitle_local_target">同时显示的字幕语言</string>
     <string name="profile_ai_subtitle_local_target_hint">勾选需要同时显示的语言；原文语言会自动跳过，避免重复显示。</string>
     <string name="profile_ai_subtitle_local_test">检查本地引擎</string>

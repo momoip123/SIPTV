@@ -1,6 +1,7 @@
 package com.iptv.player.feature.player
 
 import android.content.Context
+import android.util.Log
 import com.google.android.gms.tasks.Tasks
 import com.google.mlkit.nl.translate.TranslateLanguage
 import com.google.mlkit.nl.translate.Translation
@@ -93,7 +94,10 @@ object LocalSubtitleModels {
             }
     }
 
+    private const val TAG = "LocalSubtitleModels"
     private const val MODEL_DIR = "local-subtitle"
+    /** APK 内置模型目录：安装即可用，不再要求用户先联网下载 228MB */
+    private const val ASSET_DIR = "local-subtitle"
     private const val ASR_MODEL_NAME = "model.int8.onnx"
     private const val TOKENS_NAME = "tokens.txt"
     private const val VAD_NAME = "silero_vad.onnx"
@@ -157,7 +161,7 @@ object LocalSubtitleModels {
         val appContext = context.applicationContext
         appScope.launch {
             _downloadState.update {
-                it.copy(asr = ModelTask(active = true, label = "准备下载识别模型…"))
+                it.copy(asr = ModelTask(active = true, label = "准备内置识别模型…"))
             }
             val result = ensureAsr(appContext) { progress ->
                 _downloadState.update {
@@ -177,8 +181,8 @@ object LocalSubtitleModels {
                     } else {
                         ModelTask(
                             active = false,
-                            label = "识别模型下载失败",
-                            error = result.exceptionOrNull()?.message ?: "下载失败"
+                            label = "识别模型准备失败",
+                            error = result.exceptionOrNull()?.message ?: "模型准备失败"
                         )
                     }
                 )
@@ -254,20 +258,18 @@ object LocalSubtitleModels {
     ): Result<Unit> = withContext(Dispatchers.IO) {
         downloadMutex.withLock {
             runCatching {
-                if (asrModelFile(context).length() < ASR_MODEL_MIN_BYTES) {
-                    download(
-                        ASR_MODEL_URLS,
-                        asrModelFile(context),
-                        "SenseVoice 识别模型",
-                        onProgress
-                    )
-                }
-                if (tokensFile(context).length() < TOKENS_MIN_BYTES) {
-                    download(TOKENS_URLS, tokensFile(context), "SenseVoice 词表", onProgress)
-                }
-                if (vadFile(context).length() < VAD_MIN_BYTES) {
-                    download(VAD_URLS, vadFile(context), "VAD 断句模型", onProgress)
-                }
+                ensureModelFile(
+                    context, ASR_MODEL_NAME, asrModelFile(context), ASR_MODEL_MIN_BYTES,
+                    ASR_MODEL_URLS, "SenseVoice 识别模型", onProgress
+                )
+                ensureModelFile(
+                    context, TOKENS_NAME, tokensFile(context), TOKENS_MIN_BYTES,
+                    TOKENS_URLS, "SenseVoice 词表", onProgress
+                )
+                ensureModelFile(
+                    context, VAD_NAME, vadFile(context), VAD_MIN_BYTES,
+                    VAD_URLS, "VAD 断句模型", onProgress
+                )
                 check(isAsrReady(context)) { "识别模型文件不完整，请重试" }
             }
         }
@@ -427,6 +429,63 @@ object LocalSubtitleModels {
         val current = prefs.getStringSet(READY_PAIRS_KEY, emptySet()).orEmpty().toMutableSet()
         current += "$source:$target"
         prefs.edit().putStringSet(READY_PAIRS_KEY, current).apply()
+    }
+
+    /**
+     * 单个模型文件就绪：优先从 APK 内置 assets 复制（无需联网），
+     * 内置缺失或复制失败时才退回网络下载，兼容未打包模型的构建。
+     */
+    private suspend fun ensureModelFile(
+        context: Context,
+        assetName: String,
+        target: File,
+        minBytes: Long,
+        urls: List<String>,
+        label: String,
+        onProgress: (DownloadProgress) -> Unit
+    ) {
+        if (target.length() >= minBytes) return
+        val bundled = runCatching {
+            copyBundledAsset(context, "$ASSET_DIR/$assetName", target, label, onProgress)
+        }
+        if (bundled.isSuccess && target.length() >= minBytes) return
+        Log.w(TAG, "内置模型缺失，改为联网下载 $assetName", bundled.exceptionOrNull())
+        download(urls, target, label, onProgress)
+    }
+
+    /** 把 assets 里的模型拷到私有目录；中途写 .part 再改名，避免半个文件被当成就绪 */
+    private fun copyBundledAsset(
+        context: Context,
+        assetPath: String,
+        target: File,
+        label: String,
+        onProgress: (DownloadProgress) -> Unit
+    ) {
+        // 未压缩资产能拿到真实长度用于进度；万一被压缩也能照常拷贝，只是没有百分比
+        val total = runCatching {
+            context.assets.openFd(assetPath).use { it.length }
+        }.getOrDefault(0L)
+        val part = File(target.parentFile, "${target.name}.part")
+        target.parentFile?.mkdirs()
+        var copied = 0L
+        context.assets.open(assetPath, android.content.res.AssetManager.ACCESS_STREAMING).use { input ->
+            FileOutputStream(part, false).use { output ->
+                val buffer = ByteArray(256 * 1024)
+                while (true) {
+                    val read = input.read(buffer)
+                    if (read <= 0) break
+                    output.write(buffer, 0, read)
+                    copied += read
+                    onProgress(DownloadProgress(label, copied, total))
+                }
+                output.fd.sync()
+            }
+        }
+        if (target.exists()) target.delete()
+        if (!part.renameTo(target)) {
+            part.copyTo(target, overwrite = true)
+            part.delete()
+        }
     }
 
     private fun download(

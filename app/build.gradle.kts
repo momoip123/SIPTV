@@ -100,6 +100,11 @@ android {
         buildConfig = true
     }
 
+    androidResources {
+        // SenseVoice 模型与词表必须原样打包，压缩后无法用 AssetFileDescriptor 取长度
+        noCompress += listOf("onnx", "txt")
+    }
+
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
