@@ -463,8 +463,8 @@ fun IptvIconButton(
         modifier = modifier
             .size(40.dp)
             .clip(RoundedCornerShape(16.dp))
-            .background(glassSurfaceColor())
-            .border(1.dp, glassBorderColor(), RoundedCornerShape(16.dp))
+            .background(Color(0x24FFFFFF))
+            .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(16.dp))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {

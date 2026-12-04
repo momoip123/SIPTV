@@ -51,8 +51,9 @@ fun PillDialogButton(
     enabled: Boolean = true
 ) {
     val shape = RoundedCornerShape(14.dp)
+    // 与频道卡片一致的玻璃白膜；品牌色/危险色仍保留实心强调
     val background = when (tone) {
-        PillTone.NEUTRAL -> glassSurfaceColor()
+        PillTone.NEUTRAL -> Color(0x24FFFFFF)
         PillTone.DANGER -> MaterialTheme.colorScheme.error.copy(alpha = 0.14f)
         PillTone.BRAND -> MaterialTheme.colorScheme.primary
     }
@@ -66,7 +67,15 @@ fun PillDialogButton(
             .heightIn(min = 46.dp)
             .clip(shape)
             .background(background)
-            .border(1.dp, if (tone == PillTone.BRAND) Color.Transparent else glassBorderColor(), shape)
+            .border(
+                1.dp,
+                when (tone) {
+                    PillTone.BRAND -> Color.Transparent
+                    PillTone.DANGER -> Color(0x40FF8A8A)
+                    PillTone.NEUTRAL -> Color(0x33FFFFFF)
+                },
+                shape
+            )
             .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 18.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.Center,
