@@ -583,7 +583,17 @@ private fun ChannelPosterGrid(
     onToggleFavorite: (Channel) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val thumbnailStore = remember { LiveThumbnailStore() }
+    val context = LocalContext.current
+    val container = remember(context.applicationContext) {
+        (context.applicationContext as com.iptv.player.IptvApplication).container
+    }
+    val thumbnailStore = remember(context.applicationContext, container) {
+        LiveThumbnailStore(
+            context = context.applicationContext,
+            proxyStore = container.proxies,
+            settingsStore = container.settings
+        )
+    }
     DisposableEffect(thumbnailStore) {
         onDispose { thumbnailStore.close() }
     }
