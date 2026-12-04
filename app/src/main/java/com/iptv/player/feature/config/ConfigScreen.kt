@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.width
@@ -42,6 +43,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Star
@@ -85,6 +87,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -768,19 +772,23 @@ private fun SourceSection(
                 ) {
                     // 只渲染右侧删除层，不再铺满整卡深色底，透明玻璃才能透出页面背景
                     if (offsetX.value < -1f) {
+                        // 圆形红色删除键，固定 1:1 尺寸，避免被行高拉伸成扁条
                         Box(
                             modifier = Modifier
                                 .align(Alignment.CenterEnd)
-                                .fillMaxHeight()
-                                .width(76.dp)
-                                .background(ErrorRed)
+                                .padding(end = 14.dp)
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xE0FF5B6A))
+                                .border(1.dp, Color(0x59FFFFFF), CircleShape)
                                 .clickable { onDelete(source) },
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(
-                                text = stringResource(R.string.action_delete),
-                                style = IptvText.badge.copy(fontWeight = FontWeight.SemiBold),
-                                color = Color.White
+                            Icon(
+                                imageVector = Icons.Filled.Delete,
+                                contentDescription = stringResource(R.string.action_delete),
+                                tint = Color.White,
+                                modifier = Modifier.size(18.dp)
                             )
                         }
                     }
@@ -972,32 +980,45 @@ private fun ActiveCheckButton(
     contentDescription: String,
     onClick: () -> Unit
 ) {
+    // 未启用：灰色描边圆圈 + 圈内斜杠；已启用：绿色实心圆 + 白色对勾
     Box(
         modifier = Modifier
             .size(22.dp)
             .clip(CircleShape)
             .background(
-                if (active) Color.White.copy(alpha = 0.92f)
-                else Color.White.copy(alpha = 0.05f)
+                if (active) ActiveGreen else Color.White.copy(alpha = 0.04f)
             )
             .border(
                 width = 1.dp,
-                color = if (active) Color.White.copy(alpha = 0.92f)
-                else Color.White.copy(alpha = 0.22f),
+                color = if (active) ActiveGreen else Color.White.copy(alpha = 0.30f),
                 shape = CircleShape
             )
             .clickable(onClick = onClick)
             .semantics { this.contentDescription = contentDescription },
         contentAlignment = Alignment.Center
     ) {
-        Icon(
-            imageVector = Icons.Filled.Check,
-            contentDescription = null,
-            tint = if (active) Color(0xFF07090E) else Color.White.copy(alpha = 0.50f),
-            modifier = Modifier.size(11.dp)
-        )
+        if (active) {
+            Icon(
+                imageVector = Icons.Filled.Check,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(12.dp)
+            )
+        } else {
+            Canvas(modifier = Modifier.size(22.dp)) {
+                drawLine(
+                    color = Color.White.copy(alpha = 0.42f),
+                    start = Offset(size.width * 0.30f, size.height * 0.70f),
+                    end = Offset(size.width * 0.70f, size.height * 0.30f),
+                    strokeWidth = 1.6.dp.toPx(),
+                    cap = StrokeCap.Round
+                )
+            }
+        }
     }
 }
+
+private val ActiveGreen = Color(0xFF34C759)
 
 private fun sourceTypeLabel(type: com.iptv.player.domain.model.SourceType): String = when (type) {
     com.iptv.player.domain.model.SourceType.LOCAL_FILE -> "本地文件"
@@ -1126,19 +1147,23 @@ private fun EpgSection(
                 ) {
                     // 只渲染右侧删除层，不再铺满整卡深色底，透明玻璃才能透出页面背景
                     if (offsetX.value < -1f) {
+                        // 圆形红色删除键，固定 1:1 尺寸，避免被行高拉伸成扁条
                         Box(
                             modifier = Modifier
                                 .align(Alignment.CenterEnd)
-                                .fillMaxHeight()
-                                .width(76.dp)
-                                .background(ErrorRed)
+                                .padding(end = 14.dp)
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xE0FF5B6A))
+                                .border(1.dp, Color(0x59FFFFFF), CircleShape)
                                 .clickable { onDelete(source) },
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(
-                                text = stringResource(R.string.action_delete),
-                                style = IptvText.badge.copy(fontWeight = FontWeight.SemiBold),
-                                color = Color.White
+                            Icon(
+                                imageVector = Icons.Filled.Delete,
+                                contentDescription = stringResource(R.string.action_delete),
+                                tint = Color.White,
+                                modifier = Modifier.size(18.dp)
                             )
                         }
                     }
