@@ -37,6 +37,7 @@ import java.util.concurrent.atomic.AtomicReference
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
@@ -88,7 +89,7 @@ class LiveThumbnailStore(
     }
 
     private val scope = kotlinx.coroutines.CoroutineScope(
-        SupervisorJob() + Dispatchers.IO
+        SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _, _ -> }
     )
     private val jobs = LinkedHashMap<Long, Job>()
     private val gate = Semaphore(3)
@@ -174,81 +175,105 @@ class LiveThumbnailStore(
         settings: PlayerSettings
     ): ImageBitmap? {
         if (url.isBlank()) return null
-        val playerThread = HandlerThread("iptv-thumb-player").apply { start() }
-        val imageThread = HandlerThread("iptv-thumb-image").apply { start() }
-        val playerHandler = Handler(playerThread.looper)
-        val imageHandler = Handler(imageThread.looper)
-        val imageReader = ImageReader.newInstance(
-            FRAME_WIDTH,
-            FRAME_HEIGHT,
-            PixelFormat.RGBA_8888,
-            2
-        )
-        val playerRef = AtomicReference<ExoPlayer?>()
+
+        var playerThread: HandlerThread? = null
+        var imageThread: HandlerThread? = null
+        var playerHandler: Handler? = null
+        var imageReader: ImageReader? = null
+        var playerRef: AtomicReference<ExoPlayer?>? = null
         val frameRef = AtomicReference<Bitmap?>()
         val latch = CountDownLatch(1)
 
-        imageReader.setOnImageAvailableListener({ reader ->
-            val image = runCatching { reader.acquireLatestImage() }.getOrNull() ?: return@setOnImageAvailableListener
-            try {
-                if (frameRef.get() == null) {
-                    frameRef.set(image.toBitmap())
+        try {
+            playerThread = HandlerThread("iptv-thumb-player").apply { start() }
+            imageThread = HandlerThread("iptv-thumb-image").apply { start() }
+            playerHandler = Handler(playerThread.looper)
+            val imageHandler = Handler(imageThread.looper)
+            val reader = ImageReader.newInstance(
+                FRAME_WIDTH,
+                FRAME_HEIGHT,
+                PixelFormat.RGBA_8888,
+                2
+            )
+            imageReader = reader
+
+            reader.setOnImageAvailableListener({ source ->
+                var image: Image? = null
+                try {
+                    image = source.acquireLatestImage()
+                    if (image != null && frameRef.get() == null) {
+                        val bitmap = runCatching { image.toBitmap() }.getOrNull()
+                        if (bitmap != null) {
+                            frameRef.set(bitmap)
+                            latch.countDown()
+                        }
+                    }
+                } catch (_: Throwable) {
+                    // 解码帧读取失败只影响当前频道，绝不能把异常抛到 HandlerThread。
+                } finally {
+                    runCatching { image?.close() }
+                }
+            }, imageHandler)
+
+            val playerHolder = AtomicReference<ExoPlayer?>()
+            playerRef = playerHolder
+            playerHandler.post {
+                try {
+                    val player = ExoPlayer.Builder(context)
+                        .setLooper(playerThread!!.looper)
+                        .setLoadControl(
+                            DefaultLoadControl.Builder()
+                                .setBufferDurationsMs(5_000, 10_000, 1_000, 2_000)
+                                .build()
+                        )
+                        .build()
+                    playerHolder.set(player)
+                    player.volume = 0f
+                    player.trackSelectionParameters = player.trackSelectionParameters
+                        .buildUpon()
+                        .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, true)
+                        .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+                        .build()
+                    player.setVideoSurface(reader.surface)
+                    player.setMediaSource(buildMediaSource(url, proxy, settings))
+                    player.prepare()
+                    player.playWhenReady = true
+                } catch (_: Throwable) {
+                    // 建源/解码失败时直接结束等待，回退台标。
                     latch.countDown()
                 }
-            } finally {
-                image.close()
             }
-        }, imageHandler)
 
-        playerHandler.post {
-            try {
-                val player = ExoPlayer.Builder(context)
-                    .setLooper(playerThread.looper)
-                    .setLoadControl(
-                        DefaultLoadControl.Builder()
-                            .setBufferDurationsMs(5_000, 10_000, 1_000, 2_000)
-                            .build()
-                    )
-                    .build()
-                playerRef.set(player)
-                player.volume = 0f
-                player.trackSelectionParameters = player.trackSelectionParameters
-                    .buildUpon()
-                    .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, true)
-                    .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
-                    .build()
-                player.setVideoSurface(imageReader.surface)
-                player.setMediaSource(buildMediaSource(url, proxy, settings))
-                player.prepare()
-                player.playWhenReady = true
-            } catch (_: Throwable) {
-                latch.countDown()
+            val captured = runCatching {
+                latch.await(FRAME_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+            }.getOrDefault(false)
+            val bitmap = frameRef.get()
+            if (!captured || bitmap == null) return null
+
+            val scaled = if (bitmap.width > MAX_FRAME_WIDTH) {
+                val height = (bitmap.height * (MAX_FRAME_WIDTH.toFloat() / bitmap.width))
+                    .toInt()
+                    .coerceAtLeast(1)
+                Bitmap.createScaledBitmap(bitmap, MAX_FRAME_WIDTH, height, true).also {
+                    if (it !== bitmap) bitmap.recycle()
+                }
+            } else {
+                bitmap
             }
-        }
-
-        val captured = runCatching { latch.await(FRAME_TIMEOUT_MS, TimeUnit.MILLISECONDS) }
-            .getOrDefault(false)
-        val bitmap = frameRef.get()
-
-        playerHandler.post {
-            runCatching { playerRef.getAndSet(null)?.release() }
-            playerThread.quitSafely()
-        }
-        runCatching { imageReader.close() }
-        imageThread.quitSafely()
-
-        if (!captured || bitmap == null) return null
-        val scaled = if (bitmap.width > MAX_FRAME_WIDTH) {
-            val height = (bitmap.height * (MAX_FRAME_WIDTH.toFloat() / bitmap.width))
-                .toInt()
-                .coerceAtLeast(1)
-            Bitmap.createScaledBitmap(bitmap, MAX_FRAME_WIDTH, height, true).also {
-                if (it !== bitmap) bitmap.recycle()
+            return scaled.asImageBitmap()
+        } catch (_: Throwable) {
+            return null
+        } finally {
+            playerHandler?.post {
+                runCatching { playerRef?.getAndSet(null)?.release() }
+                runCatching { playerThread?.quitSafely() }
             }
-        } else {
-            bitmap
+            if (playerHandler == null) {
+                runCatching { playerThread?.quitSafely() }
+            }
+            runCatching { imageReader?.close() }
+            runCatching { imageThread?.quitSafely() }
         }
-        return scaled.asImageBitmap()
     }
 
     private fun buildMediaSource(
