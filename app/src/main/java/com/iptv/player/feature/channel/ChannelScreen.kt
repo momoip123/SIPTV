@@ -85,12 +85,12 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.iptv.player.R
 import com.iptv.player.core.designsystem.theme.BrandBlueDeep
+import com.iptv.player.core.designsystem.theme.CardGray
+import com.iptv.player.core.designsystem.theme.FavoriteRed
 import com.iptv.player.core.designsystem.theme.BrandBlueStart
 import com.iptv.player.core.designsystem.theme.IptvRadius
 import com.iptv.player.core.designsystem.theme.IptvSpacing
 import com.iptv.player.core.designsystem.theme.IptvText
-import com.iptv.player.core.designsystem.theme.TransparentCardBorder
-import com.iptv.player.core.designsystem.theme.TransparentCardFill
 import com.iptv.player.di.AppViewModels
 import com.iptv.player.domain.model.Channel
 import com.iptv.player.domain.model.ChannelLayout
@@ -526,15 +526,10 @@ private fun ChannelRow(
         modifier = Modifier
             .fillMaxWidth()
             .height(52.dp)
-            // 白卡底板 + 淡蓝细边，和蓝白页面背景分层
-            .shadow(3.dp, RoundedCornerShape(IptvRadius.card), ambientColor = Color(0x142C5A96), spotColor = Color(0x142C5A96))
+            // 白底上的浅灰卡：低对比、不抢画面，文字恢复深色
+            .shadow(2.dp, RoundedCornerShape(IptvRadius.card), ambientColor = Color(0x0F202A37), spotColor = Color(0x0A202A37))
             .clip(RoundedCornerShape(IptvRadius.card))
-            .background(Color.White)
-            .border(
-                1.dp,
-                Color(0xFFE4EEFB),
-                RoundedCornerShape(IptvRadius.card)
-            )
+            .background(CardGray)
             .clickable(onClick = onClick)
     ) {
         Row(
@@ -589,8 +584,8 @@ private fun ChannelRow(
                         if (channel.isFavorite) R.string.channel_favorite_remove
                         else R.string.channel_favorite_add
                     ),
-                    tint = if (channel.isFavorite) Color(0xFFF0546A)
-                    else Color(0xFFB4C4D8),
+                    tint = if (channel.isFavorite) FavoriteRed
+                    else Color(0xFF9AA7B8),
                     modifier = Modifier.size(16.dp)
                 )
             }
@@ -686,8 +681,7 @@ private fun ChannelPosterCard(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(Color.White)
-            .border(1.dp, Color(0xFFE4EEFB), shape)
+            .background(CardGray)
             .clickable(onClick = onClick)
     ) {
         Box(
@@ -696,7 +690,7 @@ private fun ChannelPosterCard(
                 .aspectRatio(16f / 9f)
                 .background(
                     Brush.verticalGradient(
-                        listOf(Color(0xFFEAF2FE), Color(0xFFDCE9FA))
+                        listOf(Color(0xFFF5F7F9), Color(0xFFE8EDF2))
                     )
                 ),
             contentAlignment = Alignment.Center
@@ -715,7 +709,7 @@ private fun ChannelPosterCard(
             } else {
                 Text(
                     text = channel.name.trim().take(1).ifEmpty { "?" },
-                    color = Color(0xFF7EA6E0).copy(alpha = 0.55f),
+                    color = Color(0xFF9AA7B8).copy(alpha = 0.55f),
                     fontSize = 34.sp,
                     fontWeight = FontWeight.Black
                 )
@@ -835,8 +829,7 @@ private fun ChannelLogoTile(
             .fillMaxWidth()
             .aspectRatio(0.80f)
             .clip(shape)
-            .background(TransparentCardFill)
-            .border(1.dp, TransparentCardBorder, shape)
+            .background(CardGray)
             .clickable(onClick = onClick)
     ) {
         Box(
@@ -853,7 +846,7 @@ private fun ChannelLogoTile(
             } else {
                 Text(
                     text = channel.name.trim().take(1).ifEmpty { "?" },
-                    color = Color(0xFF7EA6E0).copy(alpha = 0.55f),
+                    color = Color(0xFF9AA7B8).copy(alpha = 0.55f),
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Black
                 )
@@ -874,8 +867,8 @@ private fun ChannelLogoTile(
                         if (channel.isFavorite) R.string.channel_favorite_remove
                         else R.string.channel_favorite_add
                     ),
-                    tint = if (channel.isFavorite) Color(0xFFF0546A)
-                    else Color(0xFFB4C4D8),
+                    tint = if (channel.isFavorite) FavoriteRed
+                    else Color(0xFF9AA7B8),
                     modifier = Modifier.size(14.dp)
                 )
             }

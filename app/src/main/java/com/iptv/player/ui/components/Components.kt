@@ -86,49 +86,22 @@ val BrandGradient: Brush
     )
 
 /**
- * 页面底色：蓝白渐变。顶部偏天的浅蓝，向下过渡到近白，
- * 再叠两团极淡的蓝色柔光，干净、亮、没有脏灰。
+ * 页面底色：纯白微渐变。白底为主，顶部只保留极淡的冷灰蓝空气感，
+ * 让浅灰卡片浮起来，但不会把整页染成蓝色。
  */
 fun Modifier.iptvPageGradient(): Modifier = drawBehind {
-    drawRect(
-        brush = Brush.verticalGradient(
-            colors = listOf(
-                Color(0xFFE7F0FE),
-                Color(0xFFF7FAFF),
-                Color(0xFFEDF4FF)
-            ),
-            startY = 0f,
-            endY = size.height
-        )
-    )
+    drawRect(color = Color(0xFFFFFFFF))
     val maxSide = maxOf(size.width, size.height)
-    // 左上：淡天蓝
     drawRect(
         brush = Brush.radialGradient(
-            colors = listOf(Color(0x6687B8FF), Color(0x2E9CC6FF), Color(0x009CC6FF)),
-            center = Offset(size.width * 0.08f, size.height * 0.02f),
-            radius = maxSide * 0.62f
-        )
-    )
-    // 右上：浅蓝紫
-    drawRect(
-        brush = Brush.radialGradient(
-            colors = listOf(Color(0x4D9AB8FF), Color(0x1FA9C4FF), Color(0x00A9C4FF)),
-            center = Offset(size.width * 0.94f, size.height * 0.12f),
+            colors = listOf(Color(0x0F8FB6E8), Color(0x058FB6E8), Color(0x008FB6E8)),
+            center = Offset(size.width * 0.10f, size.height * 0.02f),
             radius = maxSide * 0.55f
-        )
-    )
-    // 底部：干净的冷白
-    drawRect(
-        brush = Brush.radialGradient(
-            colors = listOf(Color(0x59FFFFFF), Color(0x1AFFFFFF), Color(0x00FFFFFF)),
-            center = Offset(size.width * 0.5f, size.height * 0.95f),
-            radius = maxSide * 0.70f
         )
     )
 }
 
-/** 页面背景：统一蓝白渐变铺底，所有主页面共用。 */
+/** 页面背景：统一纯白铺底，所有主页面共用。 */
 @Composable
 fun IptvPageBackground(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Box(
@@ -140,14 +113,14 @@ fun IptvPageBackground(modifier: Modifier = Modifier, content: @Composable () ->
     }
 }
 
-/** 卡片 / 输入框底色：蓝白主题下为纯白，确保背后内容不透出。 */
+/** 输入框 / 底栏底色：纯白，和浅灰卡片区分。 */
 @Composable
 fun glassSurfaceColor(): Color {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     return if (dark) Color(0xCC1A1D24) else Color(0xFFFFFFFF)
 }
 
-/** 卡片底：白色微渐变，配合淡蓝描边形成层次。 */
+/** 卡片底：浅灰微渐变，白底上形成轻分层。 */
 @Composable
 fun glassCardBrush(): Brush {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
@@ -157,37 +130,27 @@ fun glassCardBrush(): Brush {
         )
     } else {
         Brush.verticalGradient(
-            listOf(Color(0xFFFFFFFF), Color(0xFFFAFCFF))
+            listOf(Color(0xFFF6F7F9), Color(0xFFF1F3F6))
         )
     }
 }
 
-/** 卡片描边：浅色模式为淡蓝线，深色模式为极细白线。 */
+/** 描边：浅色模式为浅灰线，深色模式为极细白线。 */
 @Composable
 fun glassBorderColor(): Color {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     return if (dark) Color.White.copy(alpha = 0.28f)
-    else Color(0xFFC9DAEE)
+    else Color(0xFFE3E8F0)
 }
 
 /**
- * 浅蓝弥散底：用于需要一点层次的强调卡片（如正在播放、置顶区块）。
- * 白底上叠极淡的蓝，比纯白更有空气感，但不会发灰。
+ * 浅灰卡片底：用于需要一点层次的强调卡片。
+ * 白底上铺一层很轻的冷灰，比纯白更稳，不抢内容。
  */
 fun Modifier.diffuseDarkBackground(): Modifier = drawBehind {
     drawRect(
         brush = Brush.verticalGradient(
-            colors = listOf(Color(0xFFFFFFFF), Color(0xFFF4F8FF), Color(0xFFE9F1FD)),
-            startY = 0f,
-            endY = size.height
-        )
-    )
-    val maxSide = maxOf(size.width, size.height)
-    drawRect(
-        brush = Brush.radialGradient(
-            colors = listOf(Color(0x3D9CC2FF), Color(0x1A7FB0FF), Color(0x007FB0FF)),
-            center = Offset(size.width * 0.88f, size.height * 0.06f),
-            radius = maxSide * 0.70f
+            colors = listOf(Color(0xFFF5F7F9), Color(0xFFF1F3F6))
         )
     )
 }
@@ -199,14 +162,12 @@ fun Modifier.glassPill(shape: Shape = RoundedCornerShape(IptvRadius.tile)): Modi
     .background(glassSurfaceColor())
     .border(1.dp, glassBorderColor(), shape)
 
-/** 台标底板：淡蓝渐变 + 浅蓝细边，和白色卡片区分出层次。 */
+/** 台标底板：白底 + 浅灰细边，放在浅灰卡片上依然有层次。 */
 @Composable
 fun Modifier.glassPlate(shape: Shape = RoundedCornerShape(IptvRadius.logo)): Modifier = this
     .clip(shape)
-    .background(
-        Brush.verticalGradient(listOf(Color(0xFFF4F8FF), Color(0xFFE4EEFC)))
-    )
-    .border(1.dp, Color(0xFFD6E4F7), shape)
+    .background(Color.White)
+    .border(1.dp, Color(0xFFE1E6ED), shape)
 
 /** 极轻阴影：不靠大投影营造层次，边框 + 留白为主。 */
 @Composable

@@ -33,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -44,6 +45,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.iptv.player.R
 import com.iptv.player.core.designsystem.theme.IptvSpacing
 import com.iptv.player.core.designsystem.theme.IptvText
+import com.iptv.player.core.designsystem.theme.CardGray
+import com.iptv.player.core.designsystem.theme.CardGrayBorder
 import com.iptv.player.core.designsystem.theme.TextPrimary
 import com.iptv.player.core.designsystem.theme.TextTertiary
 import com.iptv.player.di.AppViewModels
@@ -111,7 +114,12 @@ fun FavoritesScreen(
 @Composable
 private fun FavoriteRow(item: FavoriteItem, onClick: () -> Unit, onRemove: () -> Unit) {
     val channel = item.channel ?: return
-    IptvCard(modifier = Modifier.height(68.dp), onClick = onClick) {
+    IptvCard(
+        modifier = Modifier.height(68.dp),
+        onClick = onClick,
+        container = CardGray,
+        borderColor = CardGrayBorder
+    ) {
         Row(
             modifier = Modifier.fillMaxHeight().padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -216,7 +224,12 @@ fun HistoryScreen(
 
 @Composable
 private fun HistoryRow(record: PlaybackRecord, lastWatchedLabel: String, onClick: () -> Unit) {
-    IptvCard(modifier = Modifier.height(68.dp), onClick = onClick) {
+    IptvCard(
+        modifier = Modifier.height(68.dp),
+        onClick = onClick,
+        container = CardGray,
+        borderColor = CardGrayBorder
+    ) {
         Row(
             modifier = Modifier.fillMaxHeight().padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -247,7 +260,7 @@ private fun HistoryRow(record: PlaybackRecord, lastWatchedLabel: String, onClick
                 modifier = Modifier
                     .size(38.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(

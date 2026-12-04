@@ -75,7 +75,8 @@ import com.iptv.player.feature.player.LocalSubtitleModels
 import com.iptv.player.ui.components.PillDialogButton
 import com.iptv.player.ui.components.GlassAlertDialog
 import com.iptv.player.ui.components.PillOptionButton
-import com.iptv.player.core.designsystem.theme.BrandBlue
+import com.iptv.player.core.designsystem.theme.CardGray
+import com.iptv.player.core.designsystem.theme.CardGrayBorder
 import com.iptv.player.core.designsystem.theme.BrandBlueDeep
 import com.iptv.player.core.designsystem.theme.BrandBlueSoft
 import com.iptv.player.core.designsystem.theme.BrandBlueStart
@@ -604,8 +605,8 @@ private fun MenuRow(
     IptvCard(
         modifier = modifier.height(52.dp),
         onClick = if (enabled) onClick else null,
-        container = TransparentCardFill,
-        borderColor = TransparentCardBorder
+        container = CardGray,
+        borderColor = CardGrayBorder
     ) {
         Row(
             modifier = Modifier

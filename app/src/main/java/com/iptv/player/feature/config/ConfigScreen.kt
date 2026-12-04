@@ -98,6 +98,8 @@ import com.iptv.player.ui.components.PillOptionButton
 import com.iptv.player.ui.components.PillTone
 import com.iptv.player.core.designsystem.theme.IptvRadius
 import com.iptv.player.core.designsystem.theme.BrandBlue
+import com.iptv.player.core.designsystem.theme.CardGray
+import com.iptv.player.core.designsystem.theme.CardGrayBorder
 import com.iptv.player.core.designsystem.theme.BrandBlueDeep
 import com.iptv.player.core.designsystem.theme.BrandBlueSoft
 import com.iptv.player.core.designsystem.theme.BrandBlueStart
@@ -838,8 +840,8 @@ private fun SourceSection(
                             ),
                         onClick = null,
                         shape = shape,
-                        container = TransparentCardFill,
-                        borderColor = TransparentCardBorder
+                        container = CardGray,
+                        borderColor = CardGrayBorder
                     ) {
                         Row(
                         modifier = Modifier
@@ -866,7 +868,7 @@ private fun SourceSection(
                                     CircularProgressIndicator(
                                         modifier = Modifier.size(12.dp),
                                         strokeWidth = 1.5.dp,
-                                        color = MaterialTheme.colorScheme.onSurface
+                                        color = MaterialTheme.colorScheme.primary
                                     )
                                 } else if (source.type == com.iptv.player.domain.model.SourceType.URL) {
                                     LatencyTag(latency = latency[source.id])
@@ -875,7 +877,7 @@ private fun SourceSection(
                                 Text(
                                     text = sourceTypeLabel(source.type),
                                     style = IptvText.badge.copy(fontWeight = FontWeight.SemiBold),
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    color = MaterialTheme.colorScheme.primary
                                 )
                             }
                             Spacer(modifier = Modifier.height(3.dp))
@@ -950,24 +952,26 @@ private fun LatencyTag(latency: LatencyState?, onDark: Boolean = false) {
         LatencyState.Testing -> CircularProgressIndicator(
             modifier = Modifier.size(11.dp),
             strokeWidth = 1.5.dp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = if (onDark) Color.White.copy(alpha = 0.75f)
+            else MaterialTheme.colorScheme.onSurfaceVariant
         )
         is LatencyState.Success -> Text(
             text = "${latency.millis}ms",
             style = IptvText.badge.copy(fontSize = 11.sp),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = if (onDark) Color.White.copy(alpha = 0.85f)
+            else MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1
         )
         LatencyState.Timeout -> Text(
             text = stringResource(R.string.config_latency_timeout),
             style = IptvText.badge.copy(fontSize = 11.sp),
-            color = ErrorRed,
+            color = if (onDark) Color(0xFFFFD1D1) else ErrorRed,
             maxLines = 1
         )
     }
 }
 
-/** 带圈对勾：选中（启用）为蓝底白勾，未选中为浅蓝空心圈 + 淡蓝勾 */
+/** 带圈对勾：浅灰卡片上用蓝底白勾，未选中为白底灰圈 */
 @Composable
 private fun ActiveCheckButton(
     active: Boolean,
@@ -985,7 +989,7 @@ private fun ActiveCheckButton(
             .border(
                 width = 1.dp,
                 color = if (active) MaterialTheme.colorScheme.primary
-                else Color(0xFFC6D8EE),
+                else CardGrayBorder,
                 shape = CircleShape
             )
             .clickable(onClick = onClick)
@@ -995,7 +999,7 @@ private fun ActiveCheckButton(
         Icon(
             imageVector = Icons.Filled.Check,
             contentDescription = null,
-            tint = if (active) Color.White else Color(0xFFB4C4D8),
+            tint = if (active) Color.White else Color(0xFF9AA7B8),
             modifier = Modifier.size(11.dp)
         )
     }
@@ -1194,8 +1198,8 @@ private fun EpgSection(
                             ),
                         onClick = null,
                         shape = shape,
-                        container = TransparentCardFill,
-                        borderColor = TransparentCardBorder
+                        container = CardGray,
+                        borderColor = CardGrayBorder
                     ) {
                     Row(
                         modifier = Modifier
