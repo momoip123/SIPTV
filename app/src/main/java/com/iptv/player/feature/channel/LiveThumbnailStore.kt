@@ -1,18 +1,25 @@
 package com.iptv.player.feature.channel
 
+import android.app.Activity
 import android.content.Context
+import android.content.ContextWrapper
 import android.graphics.Bitmap
-import android.graphics.PixelFormat
-import android.media.Image
-import android.media.ImageReader
+import android.graphics.SurfaceTexture
 import android.os.Handler
 import android.os.HandlerThread
+import android.os.Looper
 import android.os.SystemClock
 import android.util.LruCache
+import android.view.Surface
+import android.view.TextureView
+import android.view.View
+import android.view.ViewGroup
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
@@ -33,11 +40,11 @@ import com.iptv.player.domain.model.Channel
 import com.iptv.player.domain.model.PlayerSettings
 import com.iptv.player.feature.player.UdpxyRewriter
 import java.util.concurrent.CountDownLatch
-import java.util.concurrent.atomic.AtomicReference
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
@@ -56,9 +63,10 @@ import okhttp3.OkHttpClient
 /**
  * 频道直播画面抓帧缓存。
  *
- * 用独立、静音的 ExoPlayer 把直播流解码到 ImageReader，拿到真实节目画面；
- * 只抓当前可见频道，抓完立即释放解码器，缓存 30 秒后重新抓取。
- * 抓取失败时保留上一帧，从未成功则回退到台标。
+ * 用独立、静音的 ExoPlayer 把直播流渲染到一个隐藏的 TextureView，再通过
+ * TextureView.getBitmap() 取真实节目画面。相比直接把 MediaCodec 输出接到
+ * ImageReader，这条链路对硬解码器和厂商实现的兼容性更好，不会因某个源
+ * 解码失败把整个进程带崩。
  */
 class LiveThumbnailStore(
     private val context: Context,
@@ -93,6 +101,7 @@ class LiveThumbnailStore(
     )
     private val jobs = LinkedHashMap<Long, Job>()
     private val gate = Semaphore(3)
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     /** 只请求当前可见频道；离屏任务取消，缓存未过期则跳过。 */
     fun request(channels: List<Channel>) {
@@ -129,8 +138,14 @@ class LiveThumbnailStore(
                                     settingsStore.playerSettings.first()
                                 }.getOrDefault(PlayerSettings())
                                 val frame = withTimeoutOrNull(LOAD_TIMEOUT_MS) {
-                                    runInterruptible(Dispatchers.IO) {
-                                        captureFrame(channel.streamUrl, proxy, settings)
+                                    try {
+                                        runInterruptible(Dispatchers.IO) {
+                                            captureFrame(channel.streamUrl, proxy, settings)
+                                        }
+                                    } catch (e: kotlinx.coroutines.CancellationException) {
+                                        throw e
+                                    } catch (_: Throwable) {
+                                        null
                                     }
                                 } ?: return@withPermit
                                 cache.put(
@@ -175,105 +190,187 @@ class LiveThumbnailStore(
         settings: PlayerSettings
     ): ImageBitmap? {
         if (url.isBlank()) return null
+        val activity = context.findActivity() ?: return null
+        val decor = runCatching { activity.window.decorView as? ViewGroup }.getOrNull() ?: return null
 
         var playerThread: HandlerThread? = null
-        var imageThread: HandlerThread? = null
         var playerHandler: Handler? = null
-        var imageReader: ImageReader? = null
-        var playerRef: AtomicReference<ExoPlayer?>? = null
+        val playerRef = AtomicReference<ExoPlayer?>()
+        val textureViewRef = AtomicReference<TextureView?>()
+        val surfaceRef = AtomicReference<Surface?>()
         val frameRef = AtomicReference<Bitmap?>()
         val latch = CountDownLatch(1)
+        val surfaceReady = CountDownLatch(1)
 
         try {
             playerThread = HandlerThread("iptv-thumb-player").apply { start() }
-            imageThread = HandlerThread("iptv-thumb-image").apply { start() }
             playerHandler = Handler(playerThread.looper)
-            val imageHandler = Handler(imageThread.looper)
-            val reader = ImageReader.newInstance(
-                FRAME_WIDTH,
-                FRAME_HEIGHT,
-                PixelFormat.RGBA_8888,
-                2
-            )
-            imageReader = reader
 
-            reader.setOnImageAvailableListener({ source ->
-                var image: Image? = null
+            mainHandler.post {
                 try {
-                    image = source.acquireLatestImage()
-                    if (image != null && frameRef.get() == null) {
-                        val bitmap = runCatching { image.toBitmap() }.getOrNull()
-                        if (bitmap != null) {
-                            frameRef.set(bitmap)
-                            latch.countDown()
+                    val textureView = TextureView(activity)
+                    textureView.isOpaque = false
+                    textureView.alpha = 0.01f
+                    textureView.importantForAccessibility =
+                        View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+                    textureView.surfaceTextureListener = object : TextureView.SurfaceTextureListener {
+                        override fun onSurfaceTextureAvailable(
+                            surfaceTexture: SurfaceTexture,
+                            width: Int,
+                            height: Int
+                        ) {
+                            try {
+                                val surface = Surface(surfaceTexture)
+                                surfaceRef.set(surface)
+                                val thread = playerThread
+                                val handler = playerHandler
+                                if (thread == null || handler == null) {
+                                    latch.countDown()
+                                    surfaceReady.countDown()
+                                    return
+                                }
+                                handler.post {
+                                    try {
+                                        val player = ExoPlayer.Builder(context)
+                                            .setLooper(thread.looper)
+                                            .setLoadControl(
+                                                DefaultLoadControl.Builder()
+                                                    .setBufferDurationsMs(
+                                                        5_000, 10_000, 1_000, 2_000
+                                                    )
+                                                    .build()
+                                            )
+                                            .build()
+                                        playerRef.set(player)
+                                        player.volume = 0f
+                                        player.trackSelectionParameters =
+                                            player.trackSelectionParameters
+                                                .buildUpon()
+                                                .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, true)
+                                                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+                                                .build()
+                                        player.addListener(object : Player.Listener {
+                                            override fun onRenderedFirstFrame() {
+                                                mainHandler.post {
+                                                    grabTextureBitmap(
+                                                        textureViewRef.get(),
+                                                        frameRef,
+                                                        latch,
+                                                        0
+                                                    )
+                                                }
+                                            }
+
+                                            override fun onPlayerError(error: PlaybackException) {
+                                                latch.countDown()
+                                            }
+                                        })
+                                        player.setVideoSurface(surface)
+                                        player.setMediaSource(
+                                            buildMediaSource(url, proxy, settings)
+                                        )
+                                        player.prepare()
+                                        player.playWhenReady = true
+                                    } catch (_: Throwable) {
+                                        latch.countDown()
+                                    }
+                                }
+                            } catch (_: Throwable) {
+                                latch.countDown()
+                            } finally {
+                                surfaceReady.countDown()
+                            }
                         }
-                    }
-                } catch (_: Throwable) {
-                    // 解码帧读取失败只影响当前频道，绝不能把异常抛到 HandlerThread。
-                } finally {
-                    runCatching { image?.close() }
-                }
-            }, imageHandler)
 
-            val playerHolder = AtomicReference<ExoPlayer?>()
-            playerRef = playerHolder
-            playerHandler.post {
-                try {
-                    val player = ExoPlayer.Builder(context)
-                        .setLooper(playerThread!!.looper)
-                        .setLoadControl(
-                            DefaultLoadControl.Builder()
-                                .setBufferDurationsMs(5_000, 10_000, 1_000, 2_000)
-                                .build()
-                        )
-                        .build()
-                    playerHolder.set(player)
-                    player.volume = 0f
-                    player.trackSelectionParameters = player.trackSelectionParameters
-                        .buildUpon()
-                        .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, true)
-                        .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
-                        .build()
-                    player.setVideoSurface(reader.surface)
-                    player.setMediaSource(buildMediaSource(url, proxy, settings))
-                    player.prepare()
-                    player.playWhenReady = true
+                        override fun onSurfaceTextureSizeChanged(
+                            surfaceTexture: SurfaceTexture,
+                            width: Int,
+                            height: Int
+                        ) = Unit
+
+                        override fun onSurfaceTextureDestroyed(
+                            surfaceTexture: SurfaceTexture
+                        ): Boolean = true
+
+                        override fun onSurfaceTextureUpdated(surfaceTexture: SurfaceTexture) = Unit
+                    }
+                    textureViewRef.set(textureView)
+                    decor.addView(
+                        textureView,
+                        0,
+                        ViewGroup.LayoutParams(FRAME_WIDTH, FRAME_HEIGHT)
+                    )
+                    textureView.x = 0f
+                    textureView.y = 0f
                 } catch (_: Throwable) {
-                    // 建源/解码失败时直接结束等待，回退台标。
                     latch.countDown()
+                    surfaceReady.countDown()
                 }
             }
+
+            val ready = runCatching {
+                surfaceReady.await(SURFACE_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+            }.getOrDefault(false)
+            if (!ready) return null
 
             val captured = runCatching {
                 latch.await(FRAME_TIMEOUT_MS, TimeUnit.MILLISECONDS)
             }.getOrDefault(false)
             val bitmap = frameRef.get()
             if (!captured || bitmap == null) return null
-
-            val scaled = if (bitmap.width > MAX_FRAME_WIDTH) {
-                val height = (bitmap.height * (MAX_FRAME_WIDTH.toFloat() / bitmap.width))
-                    .toInt()
-                    .coerceAtLeast(1)
-                Bitmap.createScaledBitmap(bitmap, MAX_FRAME_WIDTH, height, true).also {
-                    if (it !== bitmap) bitmap.recycle()
-                }
-            } else {
-                bitmap
-            }
-            return scaled.asImageBitmap()
+            return bitmap.asImageBitmap()
         } catch (_: Throwable) {
             return null
         } finally {
-            playerHandler?.post {
-                runCatching { playerRef?.getAndSet(null)?.release() }
+            val handler = playerHandler
+            if (handler != null) {
+                handler.post {
+                    runCatching { playerRef.getAndSet(null)?.release() }
+                    mainHandler.post { removeCaptureView(textureViewRef, surfaceRef, decor) }
+                    runCatching { playerThread?.quitSafely() }
+                }
+            } else {
+                mainHandler.post { removeCaptureView(textureViewRef, surfaceRef, decor) }
                 runCatching { playerThread?.quitSafely() }
             }
-            if (playerHandler == null) {
-                runCatching { playerThread?.quitSafely() }
-            }
-            runCatching { imageReader?.close() }
-            runCatching { imageThread?.quitSafely() }
         }
+    }
+
+    private fun grabTextureBitmap(
+        textureView: TextureView?,
+        frameRef: AtomicReference<Bitmap?>,
+        latch: CountDownLatch,
+        attempt: Int
+    ) {
+        if (textureView == null || frameRef.get() != null) return
+        val bitmap = runCatching {
+            textureView.getBitmap(FRAME_WIDTH, FRAME_HEIGHT)
+        }.getOrNull()
+        if (bitmap != null) {
+            frameRef.compareAndSet(null, bitmap)
+            latch.countDown()
+            return
+        }
+        if (attempt < 5) {
+            mainHandler.postDelayed({
+                grabTextureBitmap(textureView, frameRef, latch, attempt + 1)
+            }, 120)
+        } else {
+            latch.countDown()
+        }
+    }
+
+    private fun removeCaptureView(
+        textureViewRef: AtomicReference<TextureView?>,
+        surfaceRef: AtomicReference<Surface?>,
+        decor: ViewGroup
+    ) {
+        val textureView = textureViewRef.getAndSet(null)
+        if (textureView != null) {
+            runCatching { decor.removeView(textureView) }
+            runCatching { textureView.surfaceTextureListener = null }
+        }
+        runCatching { surfaceRef.getAndSet(null)?.release() }
     }
 
     private fun buildMediaSource(
@@ -306,7 +403,6 @@ class LiveThumbnailStore(
         }
 
         val httpFactory: DataSource.Factory = when {
-            // udpxy 网关本身就是 HTTP 源，不能再套一层正向代理
             route.viaUdpxy -> OkHttpDataSource.Factory(OkHttpClient())
                 .setUserAgent("IPTVPlayer/1.0")
 
@@ -331,29 +427,21 @@ class LiveThumbnailStore(
         ).createMediaSource(item)
     }
 
-    private fun Image.toBitmap(): Bitmap {
-        val plane = planes[0]
-        val pixelStride = plane.pixelStride
-        val rowStride = plane.rowStride
-        val paddedWidth = if (pixelStride > 0) rowStride / pixelStride else width
-        val padded = Bitmap.createBitmap(
-            maxOf(paddedWidth, width),
-            height,
-            Bitmap.Config.ARGB_8888
-        )
-        padded.copyPixelsFromBuffer(plane.buffer)
-        if (padded.width == width) return padded
-        return Bitmap.createBitmap(padded, 0, 0, width, height).also {
-            padded.recycle()
+    private fun Context.findActivity(): Activity? {
+        var current: Context = this
+        while (current is ContextWrapper) {
+            if (current is Activity) return current
+            current = current.baseContext
         }
+        return null
     }
 
     companion object {
         const val REFRESH_INTERVAL_MS = 30_000L
         private const val FRAME_TIMEOUT_MS = 8_000L
-        private const val LOAD_TIMEOUT_MS = 10_000L
-        private const val FRAME_WIDTH = 640
-        private const val FRAME_HEIGHT = 360
-        private const val MAX_FRAME_WIDTH = 480
+        private const val SURFACE_TIMEOUT_MS = 3_000L
+        private const val LOAD_TIMEOUT_MS = 11_000L
+        private const val FRAME_WIDTH = 480
+        private const val FRAME_HEIGHT = 270
     }
 }

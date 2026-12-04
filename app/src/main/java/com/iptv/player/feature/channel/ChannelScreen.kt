@@ -587,9 +587,9 @@ private fun ChannelPosterGrid(
     val container = remember(context.applicationContext) {
         (context.applicationContext as com.iptv.player.IptvApplication).container
     }
-    val thumbnailStore = remember(context.applicationContext, container) {
+    val thumbnailStore = remember(context, container) {
         LiveThumbnailStore(
-            context = context.applicationContext,
+            context = context,
             proxyStore = container.proxies,
             settingsStore = container.settings
         )
