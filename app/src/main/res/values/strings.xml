@@ -112,7 +112,7 @@
 
     <!-- ===== 配置页 ===== -->
     <string name="config_title">配置</string>
-    <string name="config_subtitle">管理直播源、节目单与播放偏好</string>
+    <string name="config_subtitle">管理直播源与节目单</string>
     <string name="config_add_source_action">添加直播源</string>
     <string name="config_add_epg_action">添加 EPG 源</string>
     <string name="config_tab_sources">频道源</string>

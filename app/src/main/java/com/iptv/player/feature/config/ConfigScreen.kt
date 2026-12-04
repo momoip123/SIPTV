@@ -124,7 +124,6 @@ import com.iptv.player.ui.components.glassCardBrush
 import com.iptv.player.ui.components.glassSurfaceColor
 import com.iptv.player.ui.components.PrimaryButton
 import com.iptv.player.ui.components.NetworkTestRow
-import com.iptv.player.ui.components.SectionHeader
 import com.iptv.player.ui.components.iptvPageGradient
 import com.iptv.player.ui.components.SettingSwitchRow
 import com.iptv.player.ui.components.SettingValueRow
@@ -723,10 +722,6 @@ private fun SourceSection(
             .padding(horizontal = IptvSpacing.screenHorizontal)
             .pointerInput(Unit) { detectTapGestures(onTap = { openSourceId = null }) }
     ) {
-        SectionHeader(
-            title = stringResource(R.string.config_section_sources)
-        )
-
         if (sources.isEmpty()) {
             ConfigEmptyCard(
                 text = stringResource(R.string.config_sources_empty),
@@ -1087,9 +1082,6 @@ private fun EpgSection(
             .padding(horizontal = IptvSpacing.screenHorizontal)
             .pointerInput(Unit) { detectTapGestures(onTap = { openEpgId = null }) }
     ) {
-        SectionHeader(
-            title = stringResource(R.string.config_section_epg)
-        )
         if (sources.isEmpty()) {
             ConfigEmptyCard(
                 text = stringResource(R.string.config_epg_empty),

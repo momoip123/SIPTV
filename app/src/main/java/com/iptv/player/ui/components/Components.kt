@@ -341,7 +341,7 @@ fun IptvFixedTopBarPage(
                         .height(18.dp)
                         .background(
                             Brush.verticalGradient(
-                                listOf(Color(0x99000000), Color(0x00000000))
+                                listOf(Color.White.copy(alpha = 0.10f), Color.Transparent)
                             )
                         )
                 )

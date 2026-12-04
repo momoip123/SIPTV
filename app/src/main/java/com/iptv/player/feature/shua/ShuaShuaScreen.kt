@@ -200,6 +200,12 @@ private fun ShuaChannelPage(
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        // 台标显示在播放画面外侧正上方，居中；没有台标就不占位
+        if (!logoUrl.isNullOrBlank()) {
+            ChannelLogo(logoUrl = logoUrl, name = channel.name, size = 54.dp)
+            Spacer(modifier = Modifier.height(10.dp))
+        }
+
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -245,18 +251,6 @@ private fun ShuaChannelPage(
                     lineHeight = 12.sp,
                     fontWeight = FontWeight.Medium
                 )
-            }
-
-            // 右上角显示真实台标；没有台标时不占位、不显示文字
-            if (!logoUrl.isNullOrBlank()) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(10.dp)
-                        .size(38.dp)
-                ) {
-                    ChannelLogo(logoUrl = logoUrl, name = channel.name, size = 38.dp)
-                }
             }
 
             if (isCurrent && errorMessage != null) {
@@ -348,9 +342,7 @@ private fun ShuaPoster(channel: Channel, logoUrl: String?) {
             ),
         contentAlignment = Alignment.Center
     ) {
-        if (!logoUrl.isNullOrBlank()) {
-            ChannelLogo(logoUrl = logoUrl, name = channel.name, size = 92.dp)
-        }
+
     }
 }
 
