@@ -213,6 +213,8 @@ class PlayerViewModel(
     private var currentProxy: ProxyProfile? = null
     /** 当前 RTSP 源是否已被探测为 MP2T/MPEG-TS over RTP，需要走自定义 TS 数据源 */
     private var currentRtspMpegTs = false
+    /** 「自动」模式下硬解运行期失败后，本频道已切到 FFmpeg，避免重复回退 */
+    private var autoFfmpegFallback = false
     private var externalSubtitleUri: String? = null
     private var externalSubtitleMime: String? = null
     private var externalSubtitleLabel: String? = null
@@ -270,6 +272,7 @@ class PlayerViewModel(
 
     fun openChannel(channelId: Long) {
         if (currentChannel?.id == channelId) return
+        autoFfmpegFallback = false
         viewModelScope.launch {
             val channel = channelRepository.getChannel(channelId) ?: return@launch
             currentChannel = channel
@@ -298,6 +301,7 @@ class PlayerViewModel(
     fun switchLine(channelId: Long) {
         val channel = currentChannel ?: return
         if (channel.id == channelId) return
+        autoFfmpegFallback = false
         val knownLine = _uiState.value.channelLines.firstOrNull { it.channelId == channelId }
         viewModelScope.launch {
             val next = channelRepository.getChannel(channelId) ?: return@launch
@@ -708,7 +712,9 @@ class PlayerViewModel(
     private fun ensurePlayer(): ExoPlayer {
         _exoPlayer.value?.let { return it }
         val settings = playerSettingsValue
-        val selector = if (settings.decoderMode == DecoderMode.SOFTWARE) {
+        // 自动模式运行期硬解失败后，本频道改用 FFmpeg 重建播放器
+        val effectiveMode = if (autoFfmpegFallback) DecoderMode.FFMPEG else settings.decoderMode
+        val selector = if (effectiveMode == DecoderMode.SOFTWARE) {
             MediaCodecSelector { mimeType, requiresSecureDecoder, requiresTunnelingDecoder ->
                 MediaCodecSelector.DEFAULT
                     .getDecoderInfos(mimeType, requiresSecureDecoder, requiresTunnelingDecoder)
@@ -721,7 +727,7 @@ class PlayerViewModel(
             MediaCodecSelector.DEFAULT
         }
 
-        val renderersFactory = RecordingRenderersFactory(context, selector, settings.decoderMode)
+        val renderersFactory = RecordingRenderersFactory(context, selector, effectiveMode)
 
         val httpFactory = OkHttpDataSource.Factory(
             okHttpClient.newBuilder()
@@ -827,6 +833,28 @@ class PlayerViewModel(
                 isBuffering = false,
                 isPlaying = false
             )
+
+            // 自动模式：硬解初始化/解码运行失败时，本频道用 FFmpeg 软解重建一次
+            val name = error.errorCodeName
+            val isDecoderFailure = name.contains("DECODER") || name.contains("DECODING")
+            if (isDecoderFailure &&
+                playerSettingsValue.decoderMode == DecoderMode.AUTO &&
+                !autoFfmpegFallback
+            ) {
+                val fallbackChannel = currentChannel
+                val fallbackProxy = currentProxy
+                if (fallbackChannel != null) {
+                    autoFfmpegFallback = true
+                    Log.w(TAG, "auto decoder fallback -> FFmpeg for ${fallbackChannel.name}")
+                    _exoPlayer.value?.let { failed ->
+                        failed.removeListener(this)
+                        failed.removeAnalyticsListener(analyticsListener)
+                        failed.release()
+                    }
+                    _exoPlayer.value = null
+                    viewModelScope.launch { startPlayback(fallbackChannel, fallbackProxy) }
+                }
+            }
         }
     }
 
