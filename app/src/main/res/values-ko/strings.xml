@@ -395,4 +395,5 @@
     <string name="proxy_delete_desc">"%1$s"을(를) 삭제할까요?</string>
     <string name="proxy_error">올바른 호스트와 포트를 입력하세요</string>
     <string name="player_record_audio_failed">녹화는 저장되었지만 오디오 병합에 실패했습니다</string>
+    <string name="channel_refresh_frames">화면 새로고침</string>
 </resources>

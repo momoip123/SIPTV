@@ -395,4 +395,5 @@
     <string name="proxy_delete_desc">¿Eliminar "%1$s"?</string>
     <string name="proxy_error">Introduce un host y puerto válidos</string>
     <string name="player_record_audio_failed">Grabación guardada, pero falló la combinación de audio</string>
+    <string name="channel_refresh_frames">Actualizar imágenes</string>
 </resources>

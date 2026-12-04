@@ -441,4 +441,5 @@
     <string name="proxy_delete_desc">Delete "%1$s"?</string>
     <string name="proxy_error">Enter a valid host and port</string>
     <string name="player_record_audio_failed">Recording saved, but audio merge failed</string>
+    <string name="channel_refresh_frames">Refresh frames</string>
 </resources>

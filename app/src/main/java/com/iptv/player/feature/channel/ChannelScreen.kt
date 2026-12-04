@@ -49,6 +49,7 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.outlined.LiveTv
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -146,6 +147,7 @@ fun ChannelScreen(
             headerViewModel.refreshLocation(false)
         }
     }
+    var posterRefreshSignal by remember { mutableStateOf(0) }
     val listState = rememberLazyListState()
     val posterState = rememberLazyGridState()
     val logoState = rememberLazyGridState()
@@ -207,6 +209,23 @@ fun ChannelScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f)
                 )
+                if (state.layout == ChannelLayout.POSTER && state.visibleChannels.isNotEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .clip(CircleShape)
+                            .clickable { posterRefreshSignal++ },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Refresh,
+                            contentDescription = stringResource(R.string.channel_refresh_frames),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(2.dp))
+                }
                 Text(
                     text = stringResource(R.string.unit_channel_count, state.visibleChannels.size),
                     style = IptvText.caption,
@@ -253,6 +272,7 @@ fun ChannelScreen(
                         gridState = posterState,
                         onPlay = { onPlayChannel(it.id, it.sourceId) },
                         onToggleFavorite = { viewModel.toggleFavorite(it.id) },
+                        refreshSignal = posterRefreshSignal,
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f)
@@ -581,6 +601,7 @@ private fun ChannelPosterGrid(
     gridState: LazyGridState,
     onPlay: (Channel) -> Unit,
     onToggleFavorite: (Channel) -> Unit,
+    refreshSignal: Int,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -603,6 +624,11 @@ private fun ChannelPosterGrid(
         derivedStateOf {
             gridState.layoutInfo.visibleItemsInfo.mapNotNull { it.key as? Long }
         }
+    }
+
+    LaunchedEffect(refreshSignal) {
+        if (refreshSignal == 0) return@LaunchedEffect
+        thumbnailStore.refresh(visibleIds.mapNotNull(channelsById::get))
     }
 
     LaunchedEffect(channelsById, visibleIds) {

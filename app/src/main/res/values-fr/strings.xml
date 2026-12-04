@@ -395,4 +395,5 @@
     <string name="proxy_delete_desc">Supprimer « %1$s » ?</string>
     <string name="proxy_error">Saisissez un hôte et un port valides</string>
     <string name="player_record_audio_failed">Enregistrement sauvegardé, mais la fusion audio a échoué</string>
+    <string name="channel_refresh_frames">Actualiser les images</string>
 </resources>

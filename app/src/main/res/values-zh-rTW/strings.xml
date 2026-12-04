@@ -395,4 +395,5 @@
     <string name="proxy_delete_desc">確定刪除「%1$s」？</string>
     <string name="proxy_error">請輸入正確的位址和連接埠</string>
     <string name="player_record_audio_failed">錄影已儲存，但音訊合併失敗</string>
+    <string name="channel_refresh_frames">重新整理畫面</string>
 </resources>

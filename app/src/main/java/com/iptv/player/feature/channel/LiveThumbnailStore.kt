@@ -174,6 +174,18 @@ class LiveThumbnailStore(
         }
     }
 
+    /** 强制丢弃当前可见频道的旧帧，立即重新抓取一轮。 */
+    fun refresh(channels: List<Channel>) {
+        if (channels.isEmpty()) return
+        val ids = channels.map { it.id }
+        synchronized(jobs) {
+            ids.forEach { id -> jobs.remove(id)?.cancel() }
+        }
+        ids.forEach { cache.remove(it) }
+        // 保留旧画面直到新帧抓回来，刷新时卡片不会先闪回台标。
+        request(channels)
+    }
+
     fun close() {
         synchronized(jobs) {
             jobs.values.forEach { it.cancel() }
