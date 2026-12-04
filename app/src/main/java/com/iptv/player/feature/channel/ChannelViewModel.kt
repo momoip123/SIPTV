@@ -221,7 +221,10 @@ class ChannelViewModel(
         } else bucket.filter { channel ->
                 val matchesTab = when (filter.tab) {
                     ChannelTab.FAVORITE -> channel.isFavorite
-                    ChannelTab.RECENT -> recentList.any { it.channelId == channel.id }
+                    ChannelTab.RECENT -> recentList.any { record ->
+                        record.channelId == channel.id ||
+                            record.channelName.equals(channel.name, ignoreCase = true)
+                    }
                     ChannelTab.ALL -> true
                 }
                 val matchesGroup = activeGroup == null || channel.groupName == activeGroup

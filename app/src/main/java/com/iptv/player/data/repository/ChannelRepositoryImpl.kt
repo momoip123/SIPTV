@@ -5,6 +5,7 @@ import com.iptv.player.data.local.IptvDatabase
 import com.iptv.player.data.local.entity.FavoriteEntity
 import com.iptv.player.data.local.entity.PlaybackHistoryEntity
 import com.iptv.player.domain.model.Channel
+import com.iptv.player.domain.model.ChannelLine
 import com.iptv.player.domain.model.ChannelGroup
 import com.iptv.player.domain.model.FavoriteItem
 import com.iptv.player.domain.model.PlaybackRecord
@@ -12,6 +13,7 @@ import com.iptv.player.domain.repository.ChannelRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import java.util.Locale
 
 class ChannelRepositoryImpl(private val db: IptvDatabase) : ChannelRepository {
 
@@ -26,14 +28,17 @@ class ChannelRepositoryImpl(private val db: IptvDatabase) : ChannelRepository {
         sourceNames: Map<Long, String>,
         groupNames: Map<Long, String>,
         channels: List<com.iptv.player.data.local.entity.ChannelEntity>
-    ): List<Channel> = channels
-        .filter { it.sourceId in enabledSourceIds }
-        .map { entity ->
-            entity.toDomain(
-                groupName = entity.groupId?.let { groupNames[it] },
-                sourceName = sourceNames[entity.sourceId] ?: ""
-            )
-        }
+    ): List<Channel> = mergeChannels(
+        channels
+            .filter { it.sourceId in enabledSourceIds }
+            .map { entity ->
+                entity.toDomain(
+                    groupName = entity.groupId?.let { groupNames[it] },
+                    sourceName = sourceNames[entity.sourceId] ?: ""
+                )
+            }
+    )
+
 
     override fun observeChannels(): Flow<List<Channel>> = combine(
         sourceDao.observeAll(),
@@ -50,10 +55,14 @@ class ChannelRepositoryImpl(private val db: IptvDatabase) : ChannelRepository {
 
     override fun observeChannelsBySource(sourceId: Long): Flow<List<Channel>> = combine(
         channelDao.observeBySource(sourceId),
-        groupDao.observeBySource(sourceId)
-    ) { channels, groups ->
+        groupDao.observeBySource(sourceId),
+        sourceDao.observeAll()
+    ) { channels, groups, sources ->
         val groupNames = groups.associate { it.id to it.name }
-        channels.map { it.toDomain(groupNames[it.groupId]) }
+        val sourceName = sources.firstOrNull { it.id == sourceId }?.name ?: ""
+        mergeChannels(
+            channels.map { it.toDomain(groupNames[it.groupId], sourceName) }
+        )
     }
 
     override fun observeGroups(): Flow<List<ChannelGroup>> = combine(
@@ -66,16 +75,24 @@ class ChannelRepositoryImpl(private val db: IptvDatabase) : ChannelRepository {
 
     override fun observeFavorites(): Flow<List<FavoriteItem>> = combine(
         favoriteDao.observeAll(),
-        channelDao.observeAll()
-    ) { favorites, channels ->
-        val channelMap = channels.associateBy { it.id }
-        favorites.map { favorite ->
-            FavoriteItem(
-                channelId = favorite.channelId,
-                addedAt = favorite.addedAt,
-                channel = channelMap[favorite.channelId]?.toDomain(groupName = null)
-            )
-        }
+        channelDao.observeAll(),
+        groupDao.observeAll()
+    ) { favorites, channels, groups ->
+        val groupNames = groups.associate { it.id to it.name }
+        val merged = mergeChannels(channels.map { it.toDomain(groupNames[it.groupId]) })
+        favorites.mapNotNull { favorite ->
+            val channel = merged.firstOrNull { mergedChannel ->
+                mergedChannel.id == favorite.channelId ||
+                    mergedChannel.lines.any { it.channelId == favorite.channelId }
+            }
+            channel?.let {
+                FavoriteItem(
+                    channelId = it.id,
+                    addedAt = favorite.addedAt,
+                    channel = it
+                )
+            }
+        }.distinctBy { it.channelId }
     }
 
     override fun observeRecent(limit: Int): Flow<List<PlaybackRecord>> =
@@ -94,26 +111,55 @@ class ChannelRepositoryImpl(private val db: IptvDatabase) : ChannelRepository {
         val entity = channelDao.getById(id) ?: return null
         val groupName = entity.groupId?.let { groupDao.getById(it)?.name }
         val sourceName = sourceDao.getById(entity.sourceId)?.name ?: ""
-        return entity.toDomain(groupName = groupName, sourceName = sourceName)
+        val siblings = channelDao.getBySource(entity.sourceId)
+            .filter { normalizeChannelName(it.name) == normalizeChannelName(entity.name) }
+        val lines = siblings.map { sibling ->
+            ChannelLine(
+                channelId = sibling.id,
+                url = sibling.streamUrl,
+                sourceId = sibling.sourceId,
+                sourceName = sourceName
+            )
+        }
+        return entity.toDomain(groupName = groupName, sourceName = sourceName).copy(
+            isFavorite = siblings.any { it.isFavorite },
+            lines = lines.ifEmpty {
+                listOf(ChannelLine(entity.id, entity.streamUrl, entity.sourceId, sourceName))
+            }
+        )
     }
 
     override suspend fun toggleFavorite(channelId: Long) {
         db.withTransaction {
-            val isFavorite = favoriteDao.isFavorite(channelId) > 0
-            if (isFavorite) {
-                favoriteDao.deleteByChannel(channelId)
-                channelDao.setFavorite(channelId, false)
-            } else {
-                favoriteDao.insert(FavoriteEntity(channelId = channelId))
-                channelDao.setFavorite(channelId, true)
+            val entity = channelDao.getById(channelId) ?: return@withTransaction
+            val siblings = channelDao.getBySource(entity.sourceId)
+                .filter { normalizeChannelName(it.name) == normalizeChannelName(entity.name) }
+            val ids = siblings.map { it.id }.ifEmpty { listOf(channelId) }
+            val isFavorite = ids.any { favoriteDao.isFavorite(it) > 0 }
+            ids.forEach { id ->
+                if (isFavorite) {
+                    favoriteDao.deleteByChannel(id)
+                    channelDao.setFavorite(id, false)
+                } else {
+                    favoriteDao.insert(FavoriteEntity(channelId = id))
+                    channelDao.setFavorite(id, true)
+                }
             }
         }
     }
 
     override suspend fun removeFavorite(channelId: Long) {
         db.withTransaction {
-            favoriteDao.deleteByChannel(channelId)
-            channelDao.setFavorite(channelId, false)
+            val entity = channelDao.getById(channelId)
+            val ids = entity?.let { target ->
+                channelDao.getBySource(target.sourceId)
+                    .filter { normalizeChannelName(it.name) == normalizeChannelName(target.name) }
+                    .map { it.id }
+            }.orEmpty().ifEmpty { listOf(channelId) }
+            ids.forEach { id ->
+                favoriteDao.deleteByChannel(id)
+                channelDao.setFavorite(id, false)
+            }
         }
     }
 
@@ -162,3 +208,32 @@ class ChannelRepositoryImpl(private val db: IptvDatabase) : ChannelRepository {
         const val KEY_LAST_CHANNEL = "last_watched_channel_id"
     }
 }
+
+
+/** 同一节目源内频道名相同的多条记录合并为一个频道，地址保留为可切换线路。 */
+internal fun mergeChannels(channels: List<Channel>): List<Channel> {
+    val buckets = LinkedHashMap<String, MutableList<Channel>>()
+    channels.forEach { channel ->
+        buckets.getOrPut(channelKey(channel)) { mutableListOf() }.add(channel)
+    }
+    return buckets.values.map { group ->
+        val first = group.first()
+        first.copy(
+            isFavorite = group.any { it.isFavorite },
+            lines = group.map { line ->
+                ChannelLine(
+                    channelId = line.id,
+                    url = line.streamUrl,
+                    sourceId = line.sourceId,
+                    sourceName = line.sourceName
+                )
+            }
+        )
+    }
+}
+
+private fun channelKey(channel: Channel): String =
+    "${channel.sourceId}|${normalizeChannelName(channel.name)}"
+
+internal fun normalizeChannelName(name: String): String =
+    name.trim().replace(Regex("\\s+"), " ").lowercase(Locale.ROOT)

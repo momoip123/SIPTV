@@ -271,6 +271,7 @@ fun PlayerScreen(
     var channelToast by remember { mutableStateOf<String?>(null) }
     var pendingSwitch by remember { mutableStateOf(false) }
     var showSubtitleSheet by remember { mutableStateOf(false) }
+    var showLinesSheet by remember { mutableStateOf(false) }
     var showQualitySheet by remember { mutableStateOf(false) }
     var showAspectRatioSheet by remember { mutableStateOf(false) }
     var showAudioSheet by remember { mutableStateOf(false) }
@@ -658,6 +659,7 @@ fun PlayerScreen(
                             onPrev = viewModel::playPrevious,
                             onPlayPause = viewModel::togglePlayPause,
                             onNext = viewModel::playNext,
+                            onLines = { showLinesSheet = true },
                             onAiSubtitle = { viewModel.toggleAiSubtitle() },
                             onAspectRatio = { showAspectRatioSheet = true },
                             onSubtitles = { showSubtitleSheet = true },
@@ -726,6 +728,7 @@ fun PlayerScreen(
                     onPrev = viewModel::playPrevious,
                     onPlayPause = viewModel::togglePlayPause,
                     onNext = viewModel::playNext,
+                    onLines = { showLinesSheet = true },
                     onAiSubtitle = { viewModel.toggleAiSubtitle() },
                     onAspectRatio = { showAspectRatioSheet = true },
                     onSubtitles = { showSubtitleSheet = true },
@@ -787,6 +790,25 @@ fun PlayerScreen(
             state = state,
             onSelect = { viewModel.selectAudio(it) },
             onDismiss = { showAudioSheet = false }
+        )
+    }
+
+    if (showLinesSheet) {
+        val lines = state.channelLines
+        PlayerOptionDialog(
+            title = stringResource(R.string.player_switch_line),
+            options = lines.mapIndexed { index, line ->
+                PickerOption(
+                    label = stringResource(R.string.player_line_number, index + 1),
+                    detail = line.url,
+                    selected = line.channelId == state.currentLineId,
+                    onClick = {
+                        showLinesSheet = false
+                        viewModel.switchLine(line.channelId)
+                    }
+                )
+            },
+            onDismiss = { showLinesSheet = false }
         )
     }
 
@@ -1468,6 +1490,7 @@ private fun PortraitControlBar(
     onPrev: () -> Unit,
     onPlayPause: () -> Unit,
     onNext: () -> Unit,
+    onLines: () -> Unit,
     onAiSubtitle: () -> Unit,
     onAspectRatio: () -> Unit,
     onSubtitles: () -> Unit,
@@ -1510,7 +1533,7 @@ private fun PortraitControlBar(
         Spacer(modifier = Modifier.width(2.dp))
         Box(
             modifier = Modifier
-                .size(40.dp)
+                .size(34.dp)
                 .clip(CircleShape)
                 .background(Color.White)
                 .clickable(onClick = onPlayPause),
@@ -1520,7 +1543,7 @@ private fun PortraitControlBar(
                 imageVector = if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
                 contentDescription = stringResource(R.string.player_play_pause),
                 tint = Color(0xFF07090E),
-                modifier = Modifier.size(22.dp)
+                modifier = Modifier.size(18.dp)
             )
         }
         Spacer(modifier = Modifier.width(2.dp))
@@ -1540,6 +1563,13 @@ private fun PortraitControlBar(
             )
         }
         Spacer(modifier = Modifier.width(2.dp))
+        PortraitFunction(
+            icon = ImageVector.vectorResource(R.drawable.ic_player_lines),
+            label = stringResource(R.string.player_lines),
+            onClick = onLines,
+            enabled = state.channelLines.size > 1,
+            modifier = Modifier.weight(1f)
+        )
         PortraitFunction(
             icon = Icons.Filled.Translate,
             label = stringResource(R.string.player_ai_subtitle),
@@ -1794,6 +1824,7 @@ private fun PlayerBottomOverlay(
     onPrev: () -> Unit,
     onPlayPause: () -> Unit,
     onNext: () -> Unit,
+    onLines: () -> Unit,
     onAiSubtitle: () -> Unit,
     onAspectRatio: () -> Unit,
     onSubtitles: () -> Unit,
@@ -1831,6 +1862,12 @@ private fun PlayerBottomOverlay(
         }
         Spacer(modifier = Modifier.weight(1f))
         Row(horizontalArrangement = Arrangement.spacedBy(IptvSpacing.xxs)) {
+            TrackButton(
+                icon = ImageVector.vectorResource(R.drawable.ic_player_lines),
+                label = stringResource(R.string.player_lines),
+                available = state.channelLines.size > 1,
+                onClick = onLines
+            )
             TrackButton(
                 icon = Icons.Filled.Translate,
                 label = stringResource(R.string.player_ai_subtitle),
@@ -1900,7 +1937,7 @@ private fun TransportButton(
 ) {
     Box(
         modifier = Modifier
-            .size(40.dp)
+            .size(if (highlighted) 34.dp else 40.dp)
             .clip(if (highlighted) CircleShape else RoundedCornerShape(10.dp))
             .background(if (highlighted) Color.White else Color.Transparent)
             .clickable(onClick = onClick),
@@ -1910,7 +1947,7 @@ private fun TransportButton(
             imageVector = icon,
             contentDescription = description,
             tint = if (highlighted) Color(0xFF07090E) else Color.White,
-            modifier = Modifier.size(22.dp)
+            modifier = Modifier.size(if (highlighted) 18.dp else 22.dp)
         )
     }
 }

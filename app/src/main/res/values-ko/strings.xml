@@ -334,6 +334,9 @@
     <string name="unit_ms">밀리초</string>
 
     <string name="player_switching">트랙 전환 중…</string>
+    <string name="player_lines">회선</string>
+    <string name="player_switch_line">회선 전환</string>
+    <string name="player_line_number">회선 %1$d</string>
     <string name="player_quality">화질</string>
     <string name="player_quality_auto">자동(적응형 비트레이트)</string>
     <string name="player_quality_auto_desc">현재 대역폭에 따라 플레이어가 자동 선택합니다</string>

@@ -334,6 +334,9 @@
     <string name="unit_ms">ms</string>
 
     <string name="player_switching">Changement de piste…</string>
+    <string name="player_lines">Source</string>
+    <string name="player_switch_line">Changer de source</string>
+    <string name="player_line_number">Source %1$d</string>
     <string name="player_quality">Qualité</string>
     <string name="player_quality_auto">Auto (débit adaptatif)</string>
     <string name="player_quality_auto_desc">Le lecteur choisit selon la bande passante actuelle</string>

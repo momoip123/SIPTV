@@ -37,6 +37,14 @@ data class ChannelGroup(
     val channelCount: Int
 )
 
+/** 同一频道名下的一个可播放地址（线路） */
+data class ChannelLine(
+    val channelId: Long,
+    val url: String,
+    val sourceId: Long,
+    val sourceName: String = ""
+)
+
 data class Channel(
     val id: Long,
     val sourceId: Long,
@@ -50,8 +58,12 @@ data class Channel(
     val tvgName: String?,
     val epgChannelId: String?,
     val isFavorite: Boolean,
-    val orderIndex: Int
+    val orderIndex: Int,
+    /** 同名频道合并后的全部线路；单地址频道只有一条 */
+    val lines: List<ChannelLine> = emptyList()
 ) {
+    val lineCount: Int get() = lines.size.coerceAtLeast(if (streamUrl.isNotBlank()) 1 else 0)
+
     /** 与 EPG 关联时使用的频道 ID：用户映射优先，其次 tvg-id */
     val resolvedEpgChannelId: String?
         get() = epgChannelId?.takeIf { it.isNotBlank() } ?: tvgId?.takeIf { it.isNotBlank() }

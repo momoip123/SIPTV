@@ -50,6 +50,7 @@ import com.iptv.player.di.AppContainer
 import com.iptv.player.domain.model.AiSubtitleConfig
 import com.iptv.player.domain.model.AspectRatioMode
 import com.iptv.player.domain.model.Channel
+import com.iptv.player.domain.model.ChannelLine
 import com.iptv.player.domain.model.DecoderMode
 import com.iptv.player.domain.model.EpgProgram
 import com.iptv.player.domain.model.PlayerSettings
@@ -136,6 +137,10 @@ data class AiSubtitleLine(
 data class PlayerUiState(
     val channel: Channel? = null,
     val channelList: List<Channel> = emptyList(),
+    /** 当前频道合并后的全部线路；长度大于 1 时播放页显示「线路」入口 */
+    val channelLines: List<ChannelLine> = emptyList(),
+    /** 当前正在播放的线路对应的频道 id */
+    val currentLineId: Long? = null,
     val videoInfo: VideoInfo? = null,
     val videoTracks: List<VideoTrackOption> = emptyList(),
     val audioTracks: List<TrackOption> = emptyList(),
@@ -268,7 +273,13 @@ class PlayerViewModel(
         viewModelScope.launch {
             val channel = channelRepository.getChannel(channelId) ?: return@launch
             currentChannel = channel
-            _uiState.value = _uiState.value.copy(channel = channel, errorMessage = null, ipFamily = null)
+            _uiState.value = _uiState.value.copy(
+                channel = channel,
+                channelLines = channel.lines,
+                currentLineId = channel.id,
+                errorMessage = null,
+                ipFamily = null
+            )
             // 兼容 socks5=host:port&u=rtsp://... 这种内联代理地址：
             // 播放时临时拆成 SOCKS5 配置 + 真正的 RTSP 目标，不要求用户再建代理。
             val inline = InlineProxyLinkParser.parse(channel.streamUrl)
@@ -280,6 +291,35 @@ class PlayerViewModel(
             startPlayback(playbackChannel, proxy)
             if (_uiState.value.errorMessage == null) startAiSubtitle()
             channelRepository.recordPlayback(channel, 0)
+        }
+    }
+
+    /** 在同一频道名下的不同地址之间切换，保持当前频道/EPG 不变，只重载播放。 */
+    fun switchLine(channelId: Long) {
+        val channel = currentChannel ?: return
+        if (channel.id == channelId) return
+        val knownLine = _uiState.value.channelLines.firstOrNull { it.channelId == channelId }
+        viewModelScope.launch {
+            val next = channelRepository.getChannel(channelId) ?: return@launch
+            currentChannel = next
+            _uiState.value = _uiState.value.copy(
+                channel = next,
+                channelLines = next.lines.ifEmpty {
+                    knownLine?.let { listOf(it) } ?: emptyList()
+                },
+                currentLineId = channelId,
+                errorMessage = null,
+                ipFamily = null,
+                isBuffering = true
+            )
+            observeChannelList(next.sourceId)
+            loadEpg(next)
+            val inline = InlineProxyLinkParser.parse(next.streamUrl)
+            val playbackChannel = inline?.let { next.copy(streamUrl = it.targetUrl) } ?: next
+            detectIpFamily(playbackChannel)
+            val proxy = inline?.proxy ?: container.proxies.proxyForSource(next.sourceId)
+            startPlayback(playbackChannel, proxy)
+            if (_uiState.value.errorMessage == null) startAiSubtitle()
         }
     }
 
@@ -1141,7 +1181,10 @@ class PlayerViewModel(
         val channel = state.channel ?: return
         val list = channelListCache
         if (list.isEmpty()) return
-        val index = list.indexOfFirst { it.id == channel.id }.let {
+        val index = list.indexOfFirst {
+            it.id == channel.id ||
+                (it.sourceId == channel.sourceId && it.name.equals(channel.name, ignoreCase = true))
+        }.let {
             if (it < 0) 0 else it
         }
         val next = list[(index + offset + list.size) % list.size]
