@@ -79,7 +79,8 @@ fun PlayerOptionDialog(
     footer: (@Composable () -> Unit)? = null,
     extra: (@Composable () -> Unit)? = null,
     fullscreen: Boolean = false,
-    glass: Boolean = false
+    glass: Boolean = true,
+    cardOptions: Boolean = false
 ) {
     val screenHeight = LocalConfiguration.current.screenHeightDp.dp
     var shown by remember { mutableStateOf(false) }
@@ -182,7 +183,7 @@ fun PlayerOptionDialog(
 
                     LazyColumn(modifier = Modifier.heightIn(max = if (fullscreen) 320.dp else 360.dp)) {
                         items(options) { option ->
-                            OptionRow(option, card = glass)
+                            OptionRow(option, card = cardOptions)
                         }
                     }
 

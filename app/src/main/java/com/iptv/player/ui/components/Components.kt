@@ -366,7 +366,8 @@ fun GlassAlertDialog(
     val canBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     // 表单类弹窗（输入框多）用近实底深色面板，避免文字和背景糊在一起
     val glassColors = when {
-        darkPanel -> listOf(Color(0xF71B1B22), Color(0xF4191920), Color(0xF216161C))
+        // 表单弹窗：深色玻璃（半透 + 系统模糊），既有玻璃质感又压住背景保证输入可读
+        darkPanel -> listOf(Color(0xB81B1B22), Color(0xB0191920), Color(0xA816161C))
         canBlur -> listOf(Color(0x1FFFFFFF), Color(0x12FFFFFF), Color(0x0CFFFFFF))
         else -> listOf(Color(0x4D1A1D24), Color(0x451A1D24), Color(0x3D1A1D24))
     }
