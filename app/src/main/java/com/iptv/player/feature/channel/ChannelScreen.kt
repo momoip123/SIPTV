@@ -418,7 +418,7 @@ private fun GroupChip(text: String, selected: Boolean, onClick: () -> Unit) {
         modifier = Modifier
             .height(34.dp)
             .clip(RoundedCornerShape(IptvRadius.chip))
-            .background(if (selected) Color(0xFF272D38) else Color.White.copy(alpha = 0.06f))
+            .background(if (selected) Color.White.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.06f))
             .border(
                 width = 1.dp,
                 color = if (selected) Color.White.copy(alpha = 0.24f)

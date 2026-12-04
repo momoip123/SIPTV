@@ -81,7 +81,7 @@ import com.iptv.player.di.AppViewModels
 import com.iptv.player.ui.components.AutoFitText
 import com.iptv.player.ui.components.IptvCard
 import com.iptv.player.ui.components.cardShadow
-import com.iptv.player.ui.components.IptvTopBar
+import com.iptv.player.ui.components.IptvFixedTopBarPage
 import com.iptv.player.ui.components.glassBorderColor
 import com.iptv.player.ui.components.glassCardBrush
 import com.iptv.player.ui.components.glassSurfaceColor
@@ -150,18 +150,14 @@ fun AddSourceScreen(
             .fillMaxSize()
             .iptvPageGradient()
     ) {
-        Column(
+        IptvFixedTopBarPage(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .fillMaxHeight()
-                .widthIn(max = 800.dp)
-                .verticalScroll(rememberScrollState())
+                .widthIn(max = 800.dp),
+            title = stringResource(R.string.add_title),
+            subtitle = stringResource(R.string.add_desc)
         ) {
-            IptvTopBar(
-                title = stringResource(R.string.add_title),
-                subtitle = stringResource(R.string.add_desc)
-            )
-
             ImportTabRow(
                 selected = state.tab,
                 onSelect = viewModel::onTabChange,

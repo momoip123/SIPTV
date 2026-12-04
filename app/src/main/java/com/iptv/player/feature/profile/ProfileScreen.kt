@@ -95,7 +95,7 @@ import com.iptv.player.core.util.findActivity
 import com.iptv.player.di.AppViewModels
 import com.iptv.player.ui.components.AutoFitText
 import com.iptv.player.ui.components.IptvCard
-import com.iptv.player.ui.components.IptvTopBar
+import com.iptv.player.ui.components.IptvFixedTopBarPage
 import com.iptv.player.ui.components.glassBorderColor
 import com.iptv.player.ui.components.glassSurfaceColor
 import com.iptv.player.ui.components.InfoPill
@@ -193,18 +193,14 @@ fun ProfileScreen(
             .fillMaxSize()
             .iptvPageGradient()
     ) {
-        Column(
+        IptvFixedTopBarPage(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .fillMaxHeight()
-                .widthIn(max = 800.dp)
-                .verticalScroll(rememberScrollState())
+                .widthIn(max = 800.dp),
+            title = stringResource(R.string.profile_title),
+            subtitle = "SIPTV · v${state.versionName}"
         ) {
-            IptvTopBar(
-                title = stringResource(R.string.profile_title),
-                subtitle = "SIPTV · v${state.versionName}"
-            )
-
             ProfileHeader(
                 versionName = state.versionName,
                 onLogin = { showLoginInfo = true }

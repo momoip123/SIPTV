@@ -2,7 +2,6 @@ package com.iptv.player.feature.config
 
 import android.content.Context
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -117,7 +116,7 @@ import com.iptv.player.ui.components.AutoFitText
 import com.iptv.player.ui.components.IptvCard
 import com.iptv.player.ui.components.cardShadow
 import com.iptv.player.ui.components.IptvDivider
-import com.iptv.player.ui.components.IptvTopBar
+import com.iptv.player.ui.components.IptvFixedTopBarPage
 import com.iptv.player.ui.components.glassBorderColor
 import com.iptv.player.ui.components.glassCardBrush
 import com.iptv.player.ui.components.glassSurfaceColor
@@ -223,18 +222,14 @@ fun ConfigScreen(
             .fillMaxSize()
             .iptvPageGradient()
     ) {
-        Column(
+        IptvFixedTopBarPage(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .fillMaxHeight()
-                .widthIn(max = 800.dp)
-                .verticalScroll(rememberScrollState())
+                .widthIn(max = 800.dp),
+            title = stringResource(R.string.config_title),
+            subtitle = stringResource(R.string.config_subtitle)
         ) {
-            IptvTopBar(
-                title = stringResource(R.string.config_title),
-                subtitle = stringResource(R.string.config_subtitle)
-            )
-
             ConfigSectionRow(
                 selected = section,
                 onSelect = { section = it },
@@ -750,11 +745,7 @@ private fun SourceSection(
                 }
                 // 其他卡片根据实时落点自动上移/下移，给被拖动卡片让位
                 val shiftTarget = reorderOffsetForIndex(index, fromIndex, targetIndex, itemHeightPx)
-                val shiftY by animateFloatAsState(
-                    targetValue = shiftTarget,
-                    animationSpec = tween(durationMillis = 160),
-                    label = "sourceReorderShift"
-                )
+                val shiftY = shiftTarget
 
                 // 左滑露出右侧删除按钮；点击卡片进入编辑
                 Box(
@@ -937,9 +928,6 @@ private fun Modifier.longPressReorder(
     .graphicsLayer {
         val dragging = draggingId() == id
         translationY = if (dragging) offset() else displacement()
-        scaleX = if (dragging) 1.02f else 1f
-        scaleY = if (dragging) 1.02f else 1f
-        alpha = if (dragging) 0.97f else 1f
     }
     .pointerInput(id) {
         detectDragGesturesAfterLongPress(
@@ -1119,11 +1107,7 @@ private fun EpgSection(
                     }
                 }
                 val shiftTarget = reorderOffsetForIndex(index, fromIndex, targetIndex, itemHeightPx)
-                val shiftY by animateFloatAsState(
-                    targetValue = shiftTarget,
-                    animationSpec = tween(durationMillis = 160),
-                    label = "epgReorderShift"
-                )
+                val shiftY = shiftTarget
 
                 Box(
                     modifier = Modifier

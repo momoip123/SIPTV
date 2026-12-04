@@ -57,7 +57,7 @@ import com.iptv.player.data.proxy.ProxyType
 import com.iptv.player.domain.model.PlayerSettings
 import com.iptv.player.ui.components.AutoFitText
 import com.iptv.player.ui.components.IptvCard
-import com.iptv.player.ui.components.IptvTopBar
+import com.iptv.player.ui.components.IptvFixedTopBarPage
 import com.iptv.player.ui.components.InfoPill
 import com.iptv.player.ui.components.SettingSwitchRow
 import com.iptv.player.ui.components.PillDialogButton
@@ -83,23 +83,18 @@ fun ProxySettingsScreen(onBack: () -> Unit) {
     var testingIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
 
     Box(modifier = Modifier.fillMaxSize().iptvPageGradient()) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+        IptvFixedTopBarPage(
+            modifier = Modifier.fillMaxSize(),
+            title = stringResource(R.string.profile_proxy),
+            onBack = onBack,
+            actions = {
+                com.iptv.player.ui.components.IptvIconButton(
+                    icon = Icons.Filled.Add,
+                    contentDescription = stringResource(R.string.proxy_add),
+                    onClick = { editing = null; showEditor = true }
+                )
+            }
         ) {
-            IptvTopBar(
-                title = stringResource(R.string.profile_proxy),
-                onBack = onBack,
-                actions = {
-                    com.iptv.player.ui.components.IptvIconButton(
-                        icon = Icons.Filled.Add,
-                        contentDescription = stringResource(R.string.proxy_add),
-                        onClick = { editing = null; showEditor = true }
-                    )
-                }
-            )
-
             Column(
                 modifier = Modifier.padding(horizontal = IptvSpacing.screenHorizontal),
                 verticalArrangement = Arrangement.spacedBy(9.dp)

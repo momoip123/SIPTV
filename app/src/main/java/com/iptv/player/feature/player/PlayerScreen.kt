@@ -108,7 +108,8 @@ import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 import androidx.core.view.WindowCompat
 import com.iptv.player.ui.components.iptvPageGradient
-import com.iptv.player.ui.components.diffuseDarkBackground
+import com.iptv.player.core.designsystem.theme.TransparentCardFill
+import com.iptv.player.core.designsystem.theme.TransparentCardBorder
 import com.iptv.player.ui.components.cardShadow
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowInsetsCompat
@@ -1876,10 +1877,10 @@ private fun ChannelInfoRow(
             .padding(horizontal = 12.dp)
             .cardShadow(RoundedCornerShape(IptvRadius.card))
             .clip(RoundedCornerShape(IptvRadius.card))
-            .background(MaterialTheme.colorScheme.surface)
+            .background(TransparentCardFill)
             .border(
                 1.dp,
-                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+                TransparentCardBorder,
                 RoundedCornerShape(IptvRadius.card)
             )
             .padding(horizontal = 14.dp, vertical = 10.dp),
@@ -1966,10 +1967,10 @@ private fun EpgListPanel(
                 .weight(1f)
                 .cardShadow(RoundedCornerShape(IptvRadius.card))
                 .clip(RoundedCornerShape(IptvRadius.card))
-                .diffuseDarkBackground()
+                .background(TransparentCardFill)
                 .border(
                     1.dp,
-                    Color.White.copy(alpha = 0.14f),
+                    TransparentCardBorder,
                     RoundedCornerShape(IptvRadius.card)
                 )
                 .padding(horizontal = 14.dp, vertical = 12.dp)
