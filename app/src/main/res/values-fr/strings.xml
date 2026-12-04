@@ -179,6 +179,13 @@
     <string name="profile_records">Historique de lecture</string>
     <string name="profile_offline">Cache hors ligne</string>
     <string name="profile_offline_desc">Non disponible dans cette version</string>
+    <string name="profile_view">Affichage</string>
+    <string name="profile_view_list">Vue liste</string>
+    <string name="profile_view_list_desc">Liste à une colonne avec logo, nom de chaîne et programme en cours</string>
+    <string name="profile_view_poster">Vue affiche</string>
+    <string name="profile_view_poster_desc">Cartes 16:9 sur deux colonnes mettant en avant l’image et le nom</string>
+    <string name="profile_view_logo">Grille de logos</string>
+    <string name="profile_view_logo_desc">Tuiles de logos sur quatre colonnes pour parcourir rapidement</string>
     <string name="profile_language">Langue de l\'application</string>
     <string name="profile_appearance">Apparence</string>
     <string name="profile_appearance_light">Clair</string>

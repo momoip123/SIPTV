@@ -179,6 +179,13 @@
     <string name="profile_records">Wiedergabeverlauf</string>
     <string name="profile_offline">Offline-Cache</string>
     <string name="profile_offline_desc">In dieser Version nicht verfügbar</string>
+    <string name="profile_view">Ansicht</string>
+    <string name="profile_view_list">Listenansicht</string>
+    <string name="profile_view_list_desc">Einspaltige Liste mit Logo, Sendername und aktuellem Programm</string>
+    <string name="profile_view_poster">Posteransicht</string>
+    <string name="profile_view_poster_desc">Zweispaltige 16:9-Karten mit Sendergrafik und Namen</string>
+    <string name="profile_view_logo">Logo-Raster</string>
+    <string name="profile_view_logo_desc">Vierspalten-Raster für schnelles Durchblättern</string>
     <string name="profile_language">App-Sprache</string>
     <string name="profile_appearance">Darstellung</string>
     <string name="profile_appearance_light">Hell</string>

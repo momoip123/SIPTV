@@ -179,6 +179,13 @@
     <string name="profile_records">Play history</string>
     <string name="profile_offline">Offline cache</string>
     <string name="profile_offline_desc">Not available in this version</string>
+    <string name="profile_view">View</string>
+    <string name="profile_view_list">List view</string>
+    <string name="profile_view_list_desc">Single column with logo, channel name and current programme</string>
+    <string name="profile_view_poster">Poster view</string>
+    <string name="profile_view_poster_desc">Two-column 16:9 cards highlighting channel artwork and name</string>
+    <string name="profile_view_logo">Logo grid</string>
+    <string name="profile_view_logo_desc">Four-column logo tiles for quick browsing</string>
     <string name="profile_language">App language</string>
     <string name="profile_appearance">Appearance</string>
     <string name="profile_appearance_light">Light</string>

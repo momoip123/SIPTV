@@ -93,6 +93,7 @@ import com.iptv.player.core.designsystem.theme.TextSecondary
 import com.iptv.player.core.util.AppLanguage
 import com.iptv.player.core.util.LocaleStore
 import com.iptv.player.core.util.findActivity
+import com.iptv.player.domain.model.ChannelLayout
 import com.iptv.player.di.AppViewModels
 import com.iptv.player.ui.components.AutoFitText
 import com.iptv.player.ui.components.IptvCard
@@ -116,6 +117,7 @@ fun ProfileScreen(
     val scope = rememberCoroutineScope()
 
     var showLanguagePicker by remember { mutableStateOf(false) }
+    var showViewPicker by remember { mutableStateOf(false) }
     var showUpdateInfo by remember { mutableStateOf(false) }
     var showLogoManager by remember { mutableStateOf(false) }
     var showWeatherApiManager by remember { mutableStateOf(false) }
@@ -123,6 +125,12 @@ fun ProfileScreen(
     var weatherApiEditorIndex by remember { mutableStateOf<Int?>(null) }
     var showAiSubtitleSettings by remember { mutableStateOf(false) }
 
+    val channelLayout = state.preferences.channelLayout
+    val channelLayoutLabel = when (channelLayout) {
+        ChannelLayout.LIST -> stringResource(R.string.profile_view_list)
+        ChannelLayout.POSTER -> stringResource(R.string.profile_view_poster)
+        ChannelLayout.LOGO_GRID -> stringResource(R.string.profile_view_logo)
+    }
     val weatherApiUrls = state.preferences.weatherApiUrls
     val weatherApiValue = when {
         weatherApiUrls.isEmpty() -> stringResource(R.string.profile_weather_api_not_configured)
@@ -206,6 +214,11 @@ fun ProfileScreen(
         ) {
             ProfileSection {
                 MenuRow(
+                    title = stringResource(R.string.profile_view),
+                    value = channelLayoutLabel,
+                    onClick = { showViewPicker = true }
+                )
+                MenuRow(
                     title = stringResource(R.string.profile_language),
                     value = AppLanguage.displayName(state.preferences.appLanguage),
                     onClick = { showLanguagePicker = true }
@@ -253,6 +266,52 @@ fun ProfileScreen(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(IptvSpacing.lg)
+        )
+    }
+
+    if (showViewPicker) {
+        val options = listOf(
+            Triple(
+                ChannelLayout.LIST,
+                R.string.profile_view_list,
+                R.string.profile_view_list_desc
+            ),
+            Triple(
+                ChannelLayout.POSTER,
+                R.string.profile_view_poster,
+                R.string.profile_view_poster_desc
+            ),
+            Triple(
+                ChannelLayout.LOGO_GRID,
+                R.string.profile_view_logo,
+                R.string.profile_view_logo_desc
+            )
+        )
+        GlassAlertDialog(
+            onDismissRequest = { showViewPicker = false },
+            title = { Text(stringResource(R.string.profile_view)) },
+            text = {
+                Column {
+                    options.forEach { (layout, labelRes, descRes) ->
+                        PillOptionButton(
+                            text = stringResource(labelRes),
+                            detail = stringResource(descRes),
+                            selected = channelLayout == layout,
+                            onClick = {
+                                viewModel.setChannelLayout(layout)
+                                showViewPicker = false
+                            }
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                    }
+                }
+            },
+            confirmButton = {
+                PillDialogButton(
+                    text = stringResource(R.string.action_close),
+                    onClick = { showViewPicker = false }
+                )
+            }
         )
     }
 

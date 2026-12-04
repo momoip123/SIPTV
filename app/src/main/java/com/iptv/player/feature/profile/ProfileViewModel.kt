@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.iptv.player.BuildConfig
 import com.iptv.player.data.local.SettingsDataStore
 import com.iptv.player.domain.model.AppPreferences
+import com.iptv.player.domain.model.ChannelLayout
 import com.iptv.player.domain.model.AiSubtitleConfig
 import com.iptv.player.domain.model.FavoriteItem
 import com.iptv.player.domain.model.PlaybackRecord
@@ -76,6 +77,10 @@ class ProfileViewModel(
 
     fun setLanguage(tag: String) {
         viewModelScope.launch { settings.setAppLanguage(tag) }
+    }
+
+    fun setChannelLayout(layout: ChannelLayout) {
+        viewModelScope.launch { settings.setChannelLayout(layout) }
     }
 
     private val weatherApiMutex = Mutex()

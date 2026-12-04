@@ -10,6 +10,7 @@ import kotlinx.coroutines.withContext
 import com.iptv.player.data.local.SettingsDataStore
 import com.iptv.player.data.logo.LocalLogoStore
 import com.iptv.player.domain.model.Channel
+import com.iptv.player.domain.model.ChannelLayout
 import com.iptv.player.domain.model.ChannelSort
 import com.iptv.player.domain.model.ChannelTab
 import com.iptv.player.domain.model.FavoriteItem
@@ -38,6 +39,7 @@ data class ChannelUiState(
     val tab: ChannelTab = ChannelTab.ALL,
     val selectedGroup: String? = null,
     val sort: ChannelSort = ChannelSort.DEFAULT,
+    val layout: ChannelLayout = ChannelLayout.LIST,
     val isLoading: Boolean = true,
     /** 本地台标：频道名小写键 → 图片 URI，命中时优先于网络台标 */
     val localLogos: Map<String, String> = emptyMap(),
@@ -117,6 +119,7 @@ class ChannelViewModel(
             channels = channels,
             selectedSource = selected,
             sort = prefs.channelSort,
+            layout = prefs.channelLayout,
             groupIndex = ChannelGroupIndex.build(sourceChannels),
             localLogos = logos
         )
@@ -257,6 +260,7 @@ class ChannelViewModel(
             tab = filter.tab,
             selectedGroup = activeGroup,
             sort = raw.sort,
+            layout = raw.layout,
             isLoading = false,
             epgNow = epgNow,
             localLogos = raw.localLogos
@@ -317,6 +321,7 @@ class ChannelViewModel(
         val channels: List<Channel>,
         val selectedSource: LiveSource?,
         val sort: ChannelSort,
+        val layout: ChannelLayout,
         val groupIndex: ChannelGroupIndex,
         val localLogos: Map<String, String>
     )

@@ -179,6 +179,13 @@
     <string name="profile_records">재생 기록</string>
     <string name="profile_offline">오프라인 캐시</string>
     <string name="profile_offline_desc">이 버전에서는 제공하지 않습니다</string>
+    <string name="profile_view">보기</string>
+    <string name="profile_view_list">목록 보기</string>
+    <string name="profile_view_list_desc">한 줄 목록으로 로고, 채널 이름, 현재 프로그램 표시</string>
+    <string name="profile_view_poster">포스터 보기</string>
+    <string name="profile_view_poster_desc">2열 16:9 카드로 채널 이미지와 이름을 강조</string>
+    <string name="profile_view_logo">로고 그리드</string>
+    <string name="profile_view_logo_desc">4열 로고 타일로 채널을 빠르게 탐색</string>
     <string name="profile_language">앱 언어</string>
     <string name="profile_appearance">화면 설정</string>
     <string name="profile_appearance_light">라이트</string>

@@ -179,6 +179,13 @@
     <string name="profile_records">再生履歴</string>
     <string name="profile_offline">オフラインキャッシュ</string>
     <string name="profile_offline_desc">このバージョンでは提供していません</string>
+    <string name="profile_view">表示</string>
+    <string name="profile_view_list">リスト表示</string>
+    <string name="profile_view_list_desc">1列リスト。ロゴ、チャンネル名、現在の番組を表示</string>
+    <string name="profile_view_poster">ポスター表示</string>
+    <string name="profile_view_poster_desc">2列の16:9カードでチャンネル画像と名前を強調</string>
+    <string name="profile_view_logo">ロゴグリッド</string>
+    <string name="profile_view_logo_desc">4列のロゴタイルでチャンネルをすばやく閲覧</string>
     <string name="profile_language">アプリの言語</string>
     <string name="profile_appearance">外観</string>
     <string name="profile_appearance_light">ライト</string>

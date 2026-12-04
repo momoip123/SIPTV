@@ -179,6 +179,13 @@
     <string name="profile_records">Historial de reproducción</string>
     <string name="profile_offline">Caché sin conexión</string>
     <string name="profile_offline_desc">No disponible en esta versión</string>
+    <string name="profile_view">Vista</string>
+    <string name="profile_view_list">Vista de lista</string>
+    <string name="profile_view_list_desc">Lista de una columna con logo, nombre del canal y programa actual</string>
+    <string name="profile_view_poster">Vista de tarjetas</string>
+    <string name="profile_view_poster_desc">Tarjetas 16:9 en dos columnas con la imagen y el nombre del canal</string>
+    <string name="profile_view_logo">Cuadrícula de logos</string>
+    <string name="profile_view_logo_desc">Mosaicos de logos en cuatro columnas para explorar rápidamente</string>
     <string name="profile_language">Idioma de la app</string>
     <string name="profile_appearance">Apariencia</string>
     <string name="profile_appearance_light">Claro</string>

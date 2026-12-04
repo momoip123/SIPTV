@@ -192,6 +192,13 @@
     <string name="profile_records">播放记录</string>
     <string name="profile_offline">离线缓存</string>
     <string name="profile_offline_desc">当前版本未提供离线缓存</string>
+    <string name="profile_view">视图</string>
+    <string name="profile_view_list">列表视图</string>
+    <string name="profile_view_list_desc">单列列表，显示台标、频道名和当前节目</string>
+    <string name="profile_view_poster">大图视图</string>
+    <string name="profile_view_poster_desc">双列 16:9 大图卡片，突出频道画面与名称</string>
+    <string name="profile_view_logo">台标视图</string>
+    <string name="profile_view_logo_desc">四列台标宫格，适合快速浏览和辨认频道</string>
     <string name="profile_language">应用语言</string>
     <string name="profile_appearance">外观设置</string>
     <string name="profile_appearance_light">浅色</string>

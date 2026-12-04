@@ -50,10 +50,22 @@ data class AiSubtitleConfig(
     fun isUsable(): Boolean = enabled
 }
 
+/** 频道列表排列方式 */
+enum class ChannelLayout {
+    /** 现有单列列表：台标 + 频道名 + 当前节目 */
+    LIST,
+    /** 双列 16:9 大图卡片 */
+    POSTER,
+    /** 四列台标宫格 */
+    LOGO_GRID
+}
+
 /** 应用级偏好 */
 data class AppPreferences(
     val appLanguage: String = "system",
     val channelSort: ChannelSort = ChannelSort.DEFAULT,
+    /** 频道页排列方式，默认沿用现有单列列表 */
+    val channelLayout: ChannelLayout = ChannelLayout.LIST,
     /** 用户在「我的」里配置的天气 API 地址列表；按列表顺序依次尝试 */
     val weatherApiUrls: List<String> = emptyList(),
     /** 用户在「我的」里配置的 AI 字幕接口 */

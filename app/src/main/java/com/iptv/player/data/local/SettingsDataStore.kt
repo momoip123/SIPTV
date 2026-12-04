@@ -14,6 +14,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.iptv.player.domain.model.AppPreferences
 import com.iptv.player.domain.model.AiSubtitleConfig
 import com.iptv.player.domain.model.AspectRatioMode
+import com.iptv.player.domain.model.ChannelLayout
 import com.iptv.player.domain.model.ChannelSort
 import com.iptv.player.domain.model.DecoderMode
 import com.iptv.player.domain.model.PlayerSettings
@@ -43,6 +44,7 @@ class SettingsDataStore(private val context: Context) {
     private object Keys {
         val appLanguage = stringPreferencesKey("app_language")
         val channelSort = stringPreferencesKey("channel_sort")
+        val channelLayout = stringPreferencesKey("channel_layout")
 
         val decoderMode = stringPreferencesKey("decoder_mode")
         val aspectRatio = stringPreferencesKey("aspect_ratio")
@@ -99,6 +101,11 @@ class SettingsDataStore(private val context: Context) {
             channelSort = runCatching {
                 ChannelSort.valueOf(prefs[Keys.channelSort] ?: ChannelSort.DEFAULT.name)
             }.getOrDefault(ChannelSort.DEFAULT),
+            channelLayout = runCatching {
+                ChannelLayout.valueOf(
+                    prefs[Keys.channelLayout] ?: ChannelLayout.LIST.name
+                )
+            }.getOrDefault(ChannelLayout.LIST),
             weatherApiUrls = parseWeatherApiUrls(prefs[Keys.weatherApiUrls]).ifEmpty {
                 listOfNotNull(prefs[Keys.legacyWeatherApiUrl]?.trim()?.takeIf { it.isNotEmpty() })
             },
@@ -190,6 +197,9 @@ class SettingsDataStore(private val context: Context) {
     suspend fun setAppLanguage(tag: String) = edit { it[Keys.appLanguage] = tag }
 
     suspend fun setChannelSort(sort: ChannelSort) = edit { it[Keys.channelSort] = sort.name }
+
+    suspend fun setChannelLayout(layout: ChannelLayout) =
+        edit { it[Keys.channelLayout] = layout.name }
 
     suspend fun setWeatherApiUrls(urls: List<String>) = edit {
         val cleaned = urls.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
