@@ -62,6 +62,12 @@ val FavoriteRed = Color(0xFFE5484D)
 // ===== 阴影：轻、自然 =====
 val CardShadowColor = Color(0x1F1A1F28)
 
+/** 浅灰功能选项卡：黑底上的高对比实体卡片 */
+val OptionCardSurface = Color(0xFFE8EBF0)
+val OptionCardBorder = Color(0xFFD2D7DF)
+val OptionCardText = Color(0xFF1A1E26)
+val OptionCardSecondary = Color(0xFF5B6475)
+
 /** 直播状态：克制的绿色，只用于小圆点与状态文字。 */
 val LiveGreen = Color(0xFF21B573)
 val FloatingShadowColor = Color(0x24151A24)

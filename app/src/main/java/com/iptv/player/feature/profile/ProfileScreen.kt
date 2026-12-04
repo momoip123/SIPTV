@@ -84,6 +84,10 @@ import com.iptv.player.core.designsystem.theme.IptvText
 import com.iptv.player.core.designsystem.theme.SurfaceBlueWhiteAlt
 import com.iptv.player.core.designsystem.theme.SurfaceMist
 import com.iptv.player.core.designsystem.theme.SurfaceWhite
+import com.iptv.player.core.designsystem.theme.OptionCardSurface
+import com.iptv.player.core.designsystem.theme.OptionCardBorder
+import com.iptv.player.core.designsystem.theme.OptionCardText
+import com.iptv.player.core.designsystem.theme.OptionCardSecondary
 import com.iptv.player.core.designsystem.theme.TextPrimary
 import com.iptv.player.core.designsystem.theme.TextTertiary
 import com.iptv.player.core.designsystem.theme.TextSecondary
@@ -582,7 +586,8 @@ private fun MenuRow(
     IptvCard(
         modifier = modifier.height(52.dp),
         onClick = if (enabled) onClick else null,
-        container = Color(0xFFE8EBF0)
+        container = OptionCardSurface,
+        borderColor = OptionCardBorder
     ) {
         Row(
             modifier = Modifier
@@ -597,8 +602,8 @@ private fun MenuRow(
                         fontSize = 15.sp,
                         fontWeight = FontWeight.SemiBold
                     ),
-                    color = if (enabled) Color(0xFF1A1E26)
-                    else Color(0xFF1A1E26).copy(alpha = 0.45f),
+                    color = if (enabled) OptionCardText
+                    else OptionCardText.copy(alpha = 0.45f),
                     maxLines = 1
                 )
                 if (value != null) {
@@ -606,7 +611,7 @@ private fun MenuRow(
                     AutoFitText(
                         text = value,
                         style = IptvText.caption.copy(fontSize = 12.sp),
-                        color = Color(0xFF5B6475),
+                        color = OptionCardSecondary,
                         maxLines = 1
                     )
                 }

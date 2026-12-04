@@ -349,6 +349,7 @@ fun IptvCard(
     shape: Shape = RoundedCornerShape(IptvRadius.card),
     container: Color? = null,
     darkMask: Boolean = false,
+    borderColor: Color? = null,
     content: @Composable () -> Unit
 ) {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
@@ -374,7 +375,7 @@ fun IptvCard(
             .then(fillModifier)
             .border(
                 1.dp,
-                if (darkMask) Color.White.copy(alpha = 0.14f) else glassBorderColor(),
+                borderColor ?: if (darkMask) Color.White.copy(alpha = 0.14f) else glassBorderColor(),
                 shape
             )
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
