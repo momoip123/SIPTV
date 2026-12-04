@@ -22,6 +22,8 @@ import androidx.compose.ui.window.DialogProperties
 import com.iptv.player.R
 import com.iptv.player.core.designsystem.theme.IptvSpacing
 import com.iptv.player.core.designsystem.theme.IptvText
+import com.iptv.player.core.designsystem.theme.TransparentCardBorder
+import com.iptv.player.core.designsystem.theme.TransparentCardFill
 
 /**
  * 添加类型选择弹窗：每个操作项自己是高不透明毛玻璃，弹窗窗口做背景模糊，
@@ -65,8 +67,8 @@ private fun PillAction(
         modifier = Modifier.height(68.dp),
         onClick = onClick,
         shape = RoundedCornerShape(16.dp),
-        container = Color(0xF0453025),
-        borderColor = Color(0x40FFE8D6)
+        container = TransparentCardFill,
+        borderColor = TransparentCardBorder
     ) {
         Row(
             modifier = Modifier

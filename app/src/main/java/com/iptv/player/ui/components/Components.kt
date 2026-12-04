@@ -328,7 +328,7 @@ internal fun DialogWindowBlur(radiusDp: Int = 36) {
                     current.window?.let { window ->
                         window.setBackgroundBlurRadius(radiusPx)
                         // 玻璃面板需要透出底层，压暗比默认 0.5 稍轻
-                        window.setDimAmount(0.35f)
+                        window.setDimAmount(0.22f)
                     }
                 }
                 break
@@ -354,11 +354,18 @@ fun GlassAlertDialog(
     properties: DialogProperties = DialogProperties()
 ) {
     val shape = RoundedCornerShape(24.dp)
+    // 有系统级背景模糊时用纯玻璃；低版本没有模糊，补一层薄暗底保证文字可读
+    val canBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val glassColors = if (canBlur) {
+        listOf(Color(0x1FFFFFFF), Color(0x12FFFFFF), Color(0x0CFFFFFF))
+    } else {
+        listOf(Color(0x4D1A1D24), Color(0x451A1D24), Color(0x3D1A1D24))
+    }
     AlertDialog(
         onDismissRequest = onDismissRequest,
         confirmButton = {
             // 必须在 Dialog 内容槽里执行，才能拿到弹窗自己的 Window
-            DialogWindowBlur(radiusDp = 40)
+            DialogWindowBlur(radiusDp = 64)
             confirmButton()
         },
         modifier = modifier
@@ -369,25 +376,14 @@ fun GlassAlertDialog(
                 ambientColor = Color.Black.copy(alpha = 0.55f),
                 spotColor = Color.Black.copy(alpha = 0.55f)
             )
-            // 与频道页同一套暖铜色弥散底：弹窗不透出页面文字，但保留暖调玻璃质感
+            // 与频道卡片完全一致的玻璃：极低白膜 + 细白边，靠背景模糊保证可读
             .background(
-                brush = Brush.linearGradient(
-                    colors = listOf(
-                        Color(0xF2543B2E),
-                        Color(0xF03C2B23),
-                        Color(0xF02B1F19)
-                    )
-                ),
+                brush = Brush.verticalGradient(glassColors),
                 shape = shape
             )
             .border(
                 width = 1.dp,
-                brush = Brush.verticalGradient(
-                    listOf(
-                        Color(0x66FFE8D6),
-                        Color.White.copy(alpha = 0.10f)
-                    )
-                ),
+                color = Color(0x33FFFFFF),
                 shape = shape
             ),
         dismissButton = dismissButton,

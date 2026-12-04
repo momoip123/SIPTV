@@ -128,11 +128,11 @@ fun PillOptionButton(
             .heightIn(min = 44.dp)
             .clip(shape)
             .background(
-                if (selected) Color(0x33FFC38A) else Color(0x14FFFFFF)
+                if (selected) Color(0x26FFFFFF) else Color(0x12FFFFFF)
             )
             .border(
                 1.dp,
-                if (selected) Color(0x80FFC38A) else Color(0x24FFFFFF),
+                if (selected) Color(0x66FFFFFF) else Color(0x24FFFFFF),
                 shape
             )
             .clickable(enabled = enabled, onClick = onClick)
@@ -164,7 +164,7 @@ fun PillOptionButton(
             Icon(
                 imageVector = Icons.Filled.Check,
                 contentDescription = null,
-                tint = Color(0xFFFFD9B0),
+                tint = Color.White,
                 modifier = Modifier.height(16.dp)
             )
         }
