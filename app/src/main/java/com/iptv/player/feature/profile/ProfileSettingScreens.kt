@@ -1,5 +1,12 @@
 package com.iptv.player.feature.profile
 
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import androidx.compose.runtime.DisposableEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import android.os.Build
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -202,7 +209,7 @@ fun DecoderSettingsScreen(onBack: () -> Unit) {
     }
 }
 
-/** 我的 → 台标管理：固定读取 App 自动创建的 SIPTV/logo 目录 */
+/** 我的 → 台标管理：固定读取手机存储 /SIPTV/logo，不做任何回退 */
 @Composable
 fun LogoManagerScreen(onBack: () -> Unit) {
     val context = LocalContext.current
@@ -211,6 +218,20 @@ fun LogoManagerScreen(onBack: () -> Unit) {
     val localLogos by logoStore.logos.collectAsStateWithLifecycle()
     val folderName by logoStore.folderName.collectAsStateWithLifecycle()
     val folderPath = remember(context) { logoStore.folderPath }
+
+    // 从系统设置授权返回时自动复检并重新扫描
+    var hasAccess by remember { mutableStateOf(logoStore.hasPublicAccess) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                hasAccess = logoStore.hasPublicAccess
+                if (hasAccess) logoStore.refresh()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     Box(modifier = Modifier.fillMaxSize().iptvPageGradient()) {
         IptvFixedTopBarPage(
@@ -251,13 +272,39 @@ fun LogoManagerScreen(onBack: () -> Unit) {
                         )
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+
+                if (!hasAccess) {
+                    Text(
+                        text = stringResource(R.string.profile_logo_permission_required, folderPath),
+                        style = IptvText.caption,
+                        color = Color(0xFFFFC46B)
+                    )
                     PillDialogButton(
-                        text = stringResource(R.string.profile_logo_rescan),
+                        text = stringResource(R.string.profile_logo_open_settings),
                         modifier = Modifier.fillMaxWidth(),
-                        onClick = { logoStore.refresh() }
+                        onClick = {
+                            val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                                Intent(
+                                    Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                                    Uri.parse("package:${context.packageName}")
+                                )
+                            } else {
+                                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                                    .setData(Uri.parse("package:${context.packageName}"))
+                            }
+                            runCatching { context.startActivity(intent) }
+                        }
                     )
                 }
+
+                PillDialogButton(
+                    text = stringResource(R.string.profile_logo_rescan),
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = {
+                        hasAccess = logoStore.hasPublicAccess
+                        logoStore.refresh()
+                    }
+                )
             }
         }
     }

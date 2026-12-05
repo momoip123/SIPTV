@@ -480,8 +480,10 @@
     <string name="config_test_latency">测速</string>
     <string name="config_latency_timeout">超时</string>
     <string name="profile_logo_manager">台标管理</string>
-    <string name="profile_logo_desc">台标固定放在 App 自动创建的 %1$s 文件夹（不支持自选目录）。把图片拷进这个文件夹，文件名就是频道名，英文不分大小写。</string>
+    <string name="profile_logo_desc">台标固定放在手机存储的 %1$s 文件夹（App 自动创建，不支持自选目录，也不会读其他位置）。把图片拷进这个文件夹，文件名就是频道名，英文不分大小写。</string>
     <string name="profile_logo_status">当前文件夹：%1$s · 已读取 %2$d 个台标</string>
+    <string name="profile_logo_permission_required">读取 %1$s 需要「所有文件访问」权限，未授权时台标无法生效，也不会改用其他目录。</string>
+    <string name="profile_logo_open_settings">开启所有文件访问权限</string>
     <string name="profile_logo_none">未选择</string>
     <string name="profile_logo_selected">已更新台标文件夹</string>
     <string name="profile_logo_select">选择文件夹</string>

@@ -422,7 +422,9 @@
     <string name="config_test_latency">Test</string>
     <string name="config_latency_timeout">Timeout</string>
     <string name="profile_logo_manager">Channel logos</string>
-    <string name="profile_logo_desc">Logos are always read from the app-created %1$s folder (custom folders are not supported). Copy images there; file name = channel name, case-insensitive.</string>
+    <string name="profile_logo_desc">Logos are always read from %1$s in phone storage (created by the app; no custom or fallback folder). Copy images there; file name = channel name, case-insensitive.</string>
+    <string name="profile_logo_permission_required">Reading %1$s requires the “All files access” permission. Without it logos stay inactive; no other folder is used.</string>
+    <string name="profile_logo_open_settings">Grant all files access</string>
     <string name="profile_logo_status">Folder: %1$s · %2$d logos loaded</string>
     <string name="profile_logo_none">Not selected</string>
     <string name="profile_logo_selected">Logo folder updated</string>
