@@ -1,5 +1,7 @@
 package com.iptv.player.ui.navigation
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -17,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -24,10 +27,9 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.SwipeVertical
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -37,21 +39,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.iptv.player.R
-import com.iptv.player.core.designsystem.theme.IptvRadius
-import com.iptv.player.core.designsystem.theme.IptvSpacing
+import com.iptv.player.core.designsystem.theme.BrandBlue
 import com.iptv.player.core.designsystem.theme.IptvText
-import com.iptv.player.ui.components.glassBorderColor
-import com.iptv.player.ui.components.glassSurfaceColor
 
 /**
- * 底部导航：实心 surface + 1dp 边框 + 轻阴影，5 个 tab 与「+」在同一容器内。
- * 选中态只做图标底色与文字色变化，不再套胶囊、不再用蓝色渐变。
+ * 底部导航：浅色悬浮胶囊（iOS 18 风格玻璃条）+ 右侧独立的「＋」圆钮。
+ *
+ * 选中项是内嵌胶囊 + 蓝色圆形图标 + 蓝色文字，未选中是深灰图标与深灰文字。
+ * 「＋」不再挤在导航条内，单独一枚圆形悬浮按钮放在胶囊右侧。
  */
 @Composable
 fun IptvBottomBar(
@@ -65,75 +67,99 @@ fun IptvBottomBar(
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 10.dp)
-            .height(66.dp)
-            .shadow(14.dp, RoundedCornerShape(IptvRadius.bar), ambientColor = Color(0x22000000), spotColor = Color(0x22000000))
-            .clip(RoundedCornerShape(IptvRadius.bar))
-            .background(glassSurfaceColor())
-            .border(1.dp, glassBorderColor(), RoundedCornerShape(IptvRadius.bar))
-            .padding(horizontal = 6.dp),
+            .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        NavItem(
-            label = stringResource(R.string.nav_channel),
-            icon = Icons.Filled.LiveTv,
-            selected = currentRoute == Routes.CHANNEL,
-            modifier = Modifier.weight(1f),
-            onClick = { onSelect(Routes.CHANNEL) },
-            onDoubleClick = { onDoubleTap(Routes.CHANNEL) }
-        )
-        NavItem(
-            label = stringResource(R.string.nav_config),
-            icon = Icons.Filled.Tune,
-            selected = currentRoute == Routes.CONFIG,
-            modifier = Modifier.weight(1f),
-            onClick = { onSelect(Routes.CONFIG) }
-        )
-        NavItem(
-            label = stringResource(R.string.nav_favorites),
-            icon = Icons.Filled.Favorite,
-            selected = currentRoute == Routes.FAVORITES,
-            modifier = Modifier.weight(1f),
-            onClick = { onSelect(Routes.FAVORITES) }
-        )
-        NavItem(
-            label = stringResource(R.string.nav_shua),
-            icon = Icons.Filled.SwipeVertical,
-            selected = currentRoute == Routes.SHUA,
-            modifier = Modifier.weight(1f),
-            onClick = { onSelect(Routes.SHUA) }
-        )
-        NavItem(
-            label = stringResource(R.string.nav_profile),
-            icon = Icons.Filled.Person,
-            selected = currentRoute == Routes.PROFILE,
-            modifier = Modifier.weight(1f),
-            onClick = { onSelect(Routes.PROFILE) }
-        )
+        // ---- 导航胶囊 ----
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .height(66.dp)
+                .shadow(
+                    elevation = 16.dp,
+                    shape = CircleShape,
+                    ambientColor = Color(0x33000000),
+                    spotColor = Color(0x33000000)
+                )
+                .clip(CircleShape)
+                // 浅色玻璃：高透白底 + 顶部一层更亮的白光，模拟背景模糊后的奶白质感
+                .background(Color(0xE8FFFFFF))
+                .background(
+                    Brush.verticalGradient(listOf(Color(0x33FFFFFF), Color(0x00FFFFFF)))
+                )
+                .border(1.dp, Color(0x8CFFFFFF), CircleShape)
+                .padding(horizontal = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            NavItem(
+                label = stringResource(R.string.nav_channel),
+                icon = Icons.Filled.LiveTv,
+                selected = currentRoute == Routes.CHANNEL,
+                modifier = Modifier.weight(1f),
+                onClick = { onSelect(Routes.CHANNEL) },
+                onDoubleClick = { onDoubleTap(Routes.CHANNEL) }
+            )
+            NavItem(
+                label = stringResource(R.string.nav_config),
+                icon = Icons.Filled.Tune,
+                selected = currentRoute == Routes.CONFIG,
+                modifier = Modifier.weight(1f),
+                onClick = { onSelect(Routes.CONFIG) }
+            )
+            NavItem(
+                label = stringResource(R.string.nav_favorites),
+                icon = Icons.Filled.Favorite,
+                selected = currentRoute == Routes.FAVORITES,
+                modifier = Modifier.weight(1f),
+                onClick = { onSelect(Routes.FAVORITES) }
+            )
+            NavItem(
+                label = stringResource(R.string.nav_shua),
+                icon = Icons.Filled.SwipeVertical,
+                selected = currentRoute == Routes.SHUA,
+                modifier = Modifier.weight(1f),
+                onClick = { onSelect(Routes.SHUA) }
+            )
+            NavItem(
+                label = stringResource(R.string.nav_profile),
+                icon = Icons.Filled.Person,
+                selected = currentRoute == Routes.PROFILE,
+                modifier = Modifier.weight(1f),
+                onClick = { onSelect(Routes.PROFILE) }
+            )
+        }
 
-        Spacer(modifier = Modifier.size(4.dp))
+        Spacer(modifier = Modifier.width(10.dp))
 
+        // ---- 独立「＋」圆钮 ----
         val interaction = remember { MutableInteractionSource() }
         val pressed by interaction.collectIsPressedAsState()
-        val scale by androidx.compose.animation.core.animateFloatAsState(
+        val addScale by animateFloatAsState(
             targetValue = if (pressed) 0.92f else 1f,
-            animationSpec = androidx.compose.animation.core.tween(160),
+            animationSpec = tween(160),
             label = "addScale"
         )
         Box(
             modifier = Modifier
-                .size(44.dp)
-                .scale(scale)
-                .clip(RoundedCornerShape(13.dp))
-                .background(MaterialTheme.colorScheme.primary)
+                .size(56.dp)
+                .scale(addScale)
+                .shadow(
+                    elevation = 14.dp,
+                    shape = CircleShape,
+                    ambientColor = Color(0x594F63F5),
+                    spotColor = Color(0x594F63F5)
+                )
+                .clip(CircleShape)
+                .background(BrandBlue)
+                .border(1.dp, Color(0x66FFFFFF), CircleShape)
                 .clickable(interactionSource = interaction, indication = null, onClick = onAddClick),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = Icons.Filled.Add,
                 contentDescription = stringResource(R.string.nav_add),
-                tint = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier.size(22.dp)
+                tint = Color.White,
+                modifier = Modifier.size(26.dp)
             )
         }
     }
@@ -151,7 +177,10 @@ private fun NavItem(
 ) {
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
+            .padding(vertical = 4.dp)
+            .clip(RoundedCornerShape(percent = 50))
+            // 选中项：内嵌浅蓝胶囊，与未选中拉开层次
+            .background(if (selected) Color(0x1F4F63F5) else Color.Transparent)
             .combinedClickable(onClick = onClick, onDoubleClick = onDoubleClick)
             .padding(vertical = 5.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -159,25 +188,24 @@ private fun NavItem(
     ) {
         Box(
             modifier = Modifier
-                .size(32.dp)
-                .clip(RoundedCornerShape(10.dp)),
+                .size(30.dp)
+                .clip(CircleShape)
+                .background(if (selected) BrandBlue else Color.Transparent),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = label,
-                tint = if (selected) MaterialTheme.colorScheme.onSurface
-                else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp)
+                tint = if (selected) Color.White else Color(0xC73C3C43),
+                modifier = Modifier.size(if (selected) 18.dp else 19.dp)
             )
         }
-        Spacer(modifier = Modifier.height(2.dp))
+        Spacer(modifier = Modifier.height(3.dp))
         Text(
             text = label,
             style = IptvText.navLabel,
-            color = if (selected) MaterialTheme.colorScheme.onSurface
-            else MaterialTheme.colorScheme.onSurfaceVariant,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
+            color = if (selected) BrandBlue else Color(0xB33C3C43),
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
         )
     }
 }
