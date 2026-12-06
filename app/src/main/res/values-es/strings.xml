@@ -459,4 +459,5 @@
     <string name="radio_error">Error de reproducción, toca para reintentar</string>
     <string name="radio_stop">Detener</string>
     <string name="radio_connecting">Conectando…</string>
+    <string name="profile_logo_gallery_hidden">Oculto en la galería del sistema</string>
 </resources>

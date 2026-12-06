@@ -31,7 +31,10 @@ object SIPTVStorage {
     const val NOMEDIA = ".nomedia"
 
     private val IMAGE_EXTENSIONS = setOf("png", "jpg", "jpeg", "webp", "gif", "bmp")
-    private const val PREFS_NAME = "siptv_storage"
+
+    /** 本次进程是否已经清过一次媒体库记录 */
+    @Volatile
+    private var galleryCleanedThisProcess = false
 
     val DIRECTORIES = listOf(LOGO, EPG, PICTURE, VIDEO, WEATHER_API, LOCAL_SUBTITLE, LIST)
 
@@ -72,41 +75,55 @@ object SIPTVStorage {
     }.getOrDefault(false)
 
     /**
-     * 在目录里写一个空的 .nomedia，让系统相册（MediaStore）跳过这个目录。
-     * 返回 true 表示这次是新建的标记（之前没有）。
+     * 在目录里写一个空的 .nomedia，让系统媒体库（相册）跳过这个目录。
+     *
+     * 台标要落在 `/storage/emulated/0/SIPTV/logo`，这是真正会被相册扫描的位置；
+     * 所以不管当前有没有「所有文件访问」权限，都先尝试写公共目录，写不进去再补一份应用专属目录。
      */
     fun writeNoMedia(context: Context, folder: String): Boolean = runCatching {
-        val marker = File(dir(context, folder), NOMEDIA)
-        val created = !marker.exists()
-        if (created || marker.length() > 0L) {
-            marker.writeBytes(ByteArray(0))
+        val targets = buildList {
+            add(File(publicRoot(), folder))
+            val fallback = File(fallbackRoot(context), folder)
+            if (fallback.absolutePath != File(publicRoot(), folder).absolutePath) add(fallback)
+        }
+        var created = false
+        targets.forEach { target ->
+            runCatching {
+                target.mkdirs()
+                val marker = File(target, NOMEDIA)
+                val wasMissing = !marker.exists()
+                if (wasMissing || marker.length() > 0L) {
+                    marker.writeBytes(ByteArray(0))
+                }
+                if (wasMissing) created = true
+            }
         }
         created
     }.getOrDefault(false)
 
     /**
-     * 让某个目录彻底从相册消失：
-     * 1) 写 .nomedia（之后新增的图片不会再被索引）
-     * 2) 对目录里已有的图片逐个触发一次重扫，让媒体库把旧记录删掉
-     *
-     * 第 2 步只需要做一次，用 SharedPreferences 记住，避免每次进页面都扫一遍。
+     * 让台标目录彻底从相册消失：
+     * 1) 写 .nomedia —— 之后新增的图片不会再被系统索引；
+     * 2) 进程内第一次调用时，对目录里已有的图片逐个触发一次媒体库重扫，
+     *    让系统把之前已经建好的旧索引删掉（相册里那些残留记录就是这么来的）。
      */
     fun hideFolderFromGallery(context: Context, folder: String): Boolean = runCatching {
-        val created = writeNoMedia(context, folder)
-        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val key = "gallery_hidden_$folder"
-        val alreadyCleaned = prefs.getBoolean(key, false)
-        if (created || !alreadyCleaned) {
-            val files = dir(context, folder).listFiles().orEmpty()
+        writeNoMedia(context, folder)
+        if (!galleryCleanedThisProcess) {
+            galleryCleanedThisProcess = true
+            val files = File(publicRoot(), folder).listFiles().orEmpty()
                 .filter { it.isFile && it.extension.lowercase() in IMAGE_EXTENSIONS }
                 .map { it.absolutePath }
             if (files.isNotEmpty()) {
                 MediaScannerConnection.scanFile(context, files.toTypedArray(), null, null)
             }
-            prefs.edit().putBoolean(key, true).apply()
         }
         true
     }.getOrDefault(false)
+
+    /** 目录里是否已经放好了 .nomedia（台标页用来展示状态） */
+    fun hasNoMediaMarker(folder: String): Boolean =
+        runCatching { File(File(publicRoot(), folder), NOMEDIA).exists() }.getOrDefault(false)
 
     fun writeText(
         context: Context,

@@ -459,4 +459,5 @@
     <string name="radio_error">Échec de lecture, touchez pour réessayer</string>
     <string name="radio_stop">Arrêter</string>
     <string name="radio_connecting">Connexion…</string>
+    <string name="profile_logo_gallery_hidden">Masqué dans la galerie système</string>
 </resources>

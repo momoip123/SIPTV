@@ -20,6 +20,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
+import com.iptv.player.core.storage.SIPTVStorage
 import com.iptv.player.ui.components.GlassAlertDialog
 import com.iptv.player.ui.components.PillTone
 import kotlin.math.roundToInt
@@ -270,6 +271,14 @@ fun LogoManagerScreen(onBack: () -> Unit) {
                             style = IptvText.caption,
                             color = Color.White.copy(alpha = 0.72f)
                         )
+                        if (SIPTVStorage.hasNoMediaMarker(SIPTVStorage.LOGO)) {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = stringResource(R.string.profile_logo_gallery_hidden),
+                                style = IptvText.caption,
+                                color = Color(0xFF8FD69A)
+                            )
+                        }
                     }
                 }
 
