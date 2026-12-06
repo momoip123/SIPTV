@@ -177,6 +177,23 @@ interface EpgRepository {
     suspend fun resolveEpgSourceId(sourceId: Long): Long?
 
     /**
+     * 这个直播源可用的全部 EPG 源，按优先级排好：
+     * 绑定了某个 EPG 源就只用它；没绑定则返回所有启用中的 EPG 源，
+     * 由调用方逐个尝试，哪个有节目就用哪个（多个节目单源可以同时生效）。
+     */
+    suspend fun resolveEpgSourceIds(sourceId: Long): List<Long>
+
+    /** 在指定的 EPG 源里为频道匹配节目单频道 id（不跨源），返回命中的 channelId */
+    suspend fun ensureMappedFor(
+        epgSourceId: Long,
+        channelId: Long,
+        name: String,
+        tvgId: String?,
+        tvgName: String?,
+        epgChannelId: String?
+    ): String?
+
+    /**
      * 为某个直播源下所有尚未映射的频道自动匹配 EPG 频道。
      * 只填充 `epg_channel_id` 为空的频道，不会覆盖用户手动指定的映射。
      * @return 本次新增映射的频道数量

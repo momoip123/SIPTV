@@ -329,8 +329,31 @@ class EpgRepositoryImpl(
         tvgId: String?,
         tvgName: String?,
         epgChannelId: String?
+    ): String? {
+        // 没绑定具体 EPG 源时，所有启用的节目单源都参与匹配
+        for (epgSourceId in resolveEpgSourceIds(sourceId)) {
+            val hit = ensureMappedFor(epgSourceId, channelId, name, tvgId, tvgName, epgChannelId)
+            if (hit != null) return hit
+        }
+        return epgChannelId
+    }
+
+    override suspend fun resolveEpgSourceIds(sourceId: Long): List<Long> = withContext(Dispatchers.IO) {
+        val bound = liveSourceDao.getById(sourceId)?.epgSourceId?.let { configured ->
+            epgSourceDao.getById(configured)?.takeIf { it.enabled }?.id
+        }
+        if (bound != null) return@withContext listOf(bound)
+        epgSourceDao.getEnabled().map { it.id }
+    }
+
+    override suspend fun ensureMappedFor(
+        epgSourceId: Long,
+        channelId: Long,
+        name: String,
+        tvgId: String?,
+        tvgName: String?,
+        epgChannelId: String?
     ): String? = withContext(Dispatchers.IO) {
-        val epgSourceId = resolveEpgSourceId(sourceId) ?: return@withContext null
         val from = System.currentTimeMillis() - KEEP_PAST_MS
         val current = epgChannelId?.takeIf { it.isNotBlank() }
         // 已映射且确实有节目 -> 直接用

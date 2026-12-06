@@ -111,9 +111,10 @@ class ChannelViewModel(
             ?: sources.firstOrNull { it.id == selectedId }
             ?: sources.firstOrNull { it.enabled }
             ?: sources.firstOrNull()
-        val sourceChannels = channels.filter { channel ->
-            selected == null || channel.sourceId == selected.id
-        }
+        // 多个节目源可以同时启用：启用中的源下的频道全部合并展示，
+        // 没勾「启用」的源只是暂不显示，数据仍保留
+        val enabledIds = sources.filter { it.enabled }.map { it.id }.toSet()
+        val sourceChannels = channels.filter { channel -> channel.sourceId in enabledIds }
         RawData(
             sources = sources,
             channels = channels,
@@ -151,10 +152,8 @@ class ChannelViewModel(
         }
         viewModelScope.launch {
             rawData.collect { raw ->
-                val list = raw.channels.filter { channel ->
-                    raw.selectedSource == null || channel.sourceId == raw.selectedSource.id
-                }
-                val key = raw.selectedSource?.id.toString() + "|" + list.joinToString(",") { it.id.toString() }
+                val list = raw.channels
+                val key = list.joinToString(",") { it.id.toString() }
                 if (key == lastEpgKey) return@collect
                 lastEpgKey = key
                 loadEpg(list)
@@ -168,31 +167,37 @@ class ChannelViewModel(
         epgJob = viewModelScope.launch {
             val map = withContext(Dispatchers.IO) {
                 val now = System.currentTimeMillis()
-                val sourceCache = HashMap<Long, Long?>()
+                val sourceCache = HashMap<Long, List<Long>>()
                 val result = HashMap<Long, List<EpgProgram>>()
                 channels.forEach { channel ->
-                    val epgSourceId = (if (sourceCache.containsKey(channel.sourceId)) {
-                        sourceCache[channel.sourceId]
+                    val epgSourceIds = if (sourceCache.containsKey(channel.sourceId)) {
+                        @Suppress("UNCHECKED_CAST")
+                        sourceCache[channel.sourceId] as? List<Long> ?: emptyList()
                     } else {
-                        epgRepository.resolveEpgSourceId(channel.sourceId).also {
+                        epgRepository.resolveEpgSourceIds(channel.sourceId).also {
                             sourceCache[channel.sourceId] = it
                         }
-                    }) ?: return@forEach
-                    val epgChannelId = channel.epgChannelId?.takeIf { it.isNotBlank() }
-                        ?: runCatching {
-                            epgRepository.ensureMapped(
-                                sourceId = channel.sourceId,
-                                channelId = channel.id,
-                                name = channel.name,
-                                tvgId = channel.tvgId,
-                                tvgName = channel.tvgName,
-                                epgChannelId = channel.epgChannelId
-                            )
-                        }.getOrNull() ?: return@forEach
-                    runCatching {
-                        epgRepository.programsForChannel(epgSourceId, epgChannelId, now, 8)
-                    }.getOrNull()?.let { programs ->
-                        if (programs.isNotEmpty()) result[channel.id] = programs
+                    }
+                    // 多个节目单源都参与：哪个源真能给出节目就用哪个
+                    for (epgSourceId in epgSourceIds) {
+                        val epgChannelId = channel.epgChannelId?.takeIf { it.isNotBlank() }
+                            ?: runCatching {
+                                epgRepository.ensureMappedFor(
+                                    epgSourceId = epgSourceId,
+                                    channelId = channel.id,
+                                    name = channel.name,
+                                    tvgId = channel.tvgId,
+                                    tvgName = channel.tvgName,
+                                    epgChannelId = channel.epgChannelId
+                                )
+                            }.getOrNull() ?: continue
+                        val programs = runCatching {
+                            epgRepository.programsForChannel(epgSourceId, epgChannelId, now, 8)
+                        }.getOrNull()
+                        if (!programs.isNullOrEmpty()) {
+                            result[channel.id] = programs
+                            break
+                        }
                     }
                 }
                 result

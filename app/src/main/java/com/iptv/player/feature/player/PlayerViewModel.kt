@@ -1658,33 +1658,50 @@ class PlayerViewModel(
     }
 
     private suspend fun loadEpgBlockOrThrow(channel: Channel) {
-        run {
-            val epgSourceId = epgRepository.resolveEpgSourceId(channel.sourceId) ?: return
+        // 允许多个节目单源同时生效：没绑定具体源时逐个尝试，第一个真有节目的源胜出
+        val epgSourceIds = epgRepository.resolveEpgSourceIds(channel.sourceId)
+        if (epgSourceIds.isEmpty()) return
+        // 回看窗口内（默认 7 天）的节目都要取，节目单才能给已播节目提供回看
+        val windowDays = CatchupResolver.windowDays(channel.catchupDays)
+        val fromTime = System.currentTimeMillis() - windowDays * 24L * 60L * 60L * 1000L
+        var hitSourceId: Long? = null
+        var hitChannelId: String? = null
+        for (epgSourceId in epgSourceIds) {
             // 兜底匹配：M3U 的 tvg-id 往往为空或与 XMLTV 命名体系不一致，
             // 这里在播放时按名称再做一次匹配并把结果写回数据库，下次进页面就是直接命中
-            val epgChannelId = epgRepository.ensureMapped(
-                sourceId = channel.sourceId,
-                channelId = channel.id,
-                name = channel.name,
-                tvgId = channel.tvgId,
-                tvgName = channel.tvgName,
-                epgChannelId = channel.epgChannelId
-            ) ?: return
-            channelListCache = channelListCache.map { existing ->
-                if (existing.id == channel.id && existing.epgChannelId == null) {
-                    existing.copy(epgChannelId = epgChannelId)
-                } else existing
-            }
-            // 回看窗口内（默认 7 天）的节目都要取，节目单才能给已播节目提供回看
-            val windowDays = CatchupResolver.windowDays(channel.catchupDays)
-            epgRepository.observePrograms(
-                epgSourceId = epgSourceId,
-                channelId = epgChannelId,
-                fromTime = System.currentTimeMillis() - windowDays * 24L * 60L * 60L * 1000L
-            ).collect { programs ->
-                lastEpgPrograms = programs
-                refreshEpgWindow()
-            }
+            val epgChannelId = runCatching {
+                epgRepository.ensureMappedFor(
+                    epgSourceId = epgSourceId,
+                    channelId = channel.id,
+                    name = channel.name,
+                    tvgId = channel.tvgId,
+                    tvgName = channel.tvgName,
+                    epgChannelId = channel.epgChannelId
+                )
+            }.getOrNull() ?: continue
+            // 匹配到名字不算数，得真有节目才用这个源
+            val programs = runCatching {
+                epgRepository.programsForChannel(epgSourceId, epgChannelId, fromTime, 1)
+            }.getOrNull()
+            if (programs.isNullOrEmpty()) continue
+            hitSourceId = epgSourceId
+            hitChannelId = epgChannelId
+            break
+        }
+        val epgSourceId = hitSourceId ?: return
+        val epgChannelId = hitChannelId ?: return
+        channelListCache = channelListCache.map { existing ->
+            if (existing.id == channel.id && existing.epgChannelId == null) {
+                existing.copy(epgChannelId = epgChannelId)
+            } else existing
+        }
+        epgRepository.observePrograms(
+            epgSourceId = epgSourceId,
+            channelId = epgChannelId,
+            fromTime = fromTime
+        ).collect { programs ->
+            lastEpgPrograms = programs
+            refreshEpgWindow()
         }
     }
 

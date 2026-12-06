@@ -257,6 +257,7 @@ fun ConfigScreen(
                     onAdd = { showAddMenu = true },
                     onRefresh = viewModel::refreshSource,
                     onSetDefault = viewModel::setDefaultSource,
+                    onToggleEnabled = viewModel::setSourceEnabled,
                     onEdit = { editTarget = it },
                     onDelete = { deleteSourceTarget = it },
                     onMove = viewModel::moveSource
@@ -270,6 +271,7 @@ fun ConfigScreen(
                     onAdd = { showAddMenu = true },
                     onRefresh = viewModel::refreshEpg,
                     onSetDefault = viewModel::setDefaultEpg,
+                    onToggleEnabled = viewModel::setEpgEnabled,
                     onDelete = { deleteEpgTarget = it },
                     onEdit = { editEpgTarget = it },
                     onMove = viewModel::moveEpg
@@ -653,6 +655,8 @@ private fun SourceSection(
     onAdd: () -> Unit,
     onRefresh: (LiveSource) -> Unit,
     onSetDefault: (LiveSource) -> Unit,
+    /** 启用/停用这个源：允许多个源同时启用，频道列表会合并展示 */
+    onToggleEnabled: (LiveSource, Boolean) -> Unit,
     onEdit: (LiveSource) -> Unit,
     onDelete: (LiveSource) -> Unit,
     onMove: (Int, Int) -> Unit
@@ -910,9 +914,9 @@ private fun SourceSection(
                         }
                         Spacer(modifier = Modifier.width(6.dp))
                         ActiveCheckButton(
-                            active = source.isDefault,
-                            contentDescription = stringResource(R.string.config_source_set_default),
-                            onClick = { onSetDefault(source) }
+                            active = source.enabled,
+                            contentDescription = stringResource(R.string.config_source_enabled),
+                            onClick = { onToggleEnabled(source, !source.enabled) }
                         )
                     }
                 }
@@ -1081,6 +1085,8 @@ private fun EpgSection(
     onAdd: () -> Unit,
     onRefresh: (EpgSource) -> Unit,
     onSetDefault: (EpgSource) -> Unit,
+    /** 启用/停用这个节目单源：允许多个同时生效 */
+    onToggleEnabled: (EpgSource, Boolean) -> Unit,
     onDelete: (EpgSource) -> Unit,
     onEdit: (EpgSource) -> Unit,
     onMove: (Int, Int) -> Unit
@@ -1363,9 +1369,9 @@ private fun EpgSection(
                         }
                         Spacer(modifier = Modifier.width(6.dp))
                         ActiveCheckButton(
-                            active = source.isDefault,
-                            contentDescription = stringResource(R.string.config_epg_set_default),
-                            onClick = { onSetDefault(source) }
+                            active = source.enabled,
+                            contentDescription = stringResource(R.string.config_source_enabled),
+                            onClick = { onToggleEnabled(source, !source.enabled) }
                         )
                     }
                 }
