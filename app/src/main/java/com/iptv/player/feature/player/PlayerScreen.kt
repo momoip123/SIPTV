@@ -1620,7 +1620,7 @@ private fun PortraitControlBar(
             ),
             onClick = onToggleRecord,
             active = recording,
-            stateful = true,
+            activeColor = Color(0xFFFF6B78),
             modifier = Modifier.weight(1f)
         )
         PortraitFunction(
@@ -1640,10 +1640,16 @@ private fun PortraitFunction(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     active: Boolean = false,
-    stateful: Boolean = false
+    stateful: Boolean = false,
+    activeColor: Color = Color.White
 ) {
-    val lit = enabled && (!stateful || active)
-    val controlColor = if (lit) Color.White else Color.White.copy(alpha = 0.32f)
+    // 录制备注：不传 stateful，未录制时也保持可用白色；录制中换成激活色
+    val controlColor = when {
+        !enabled -> Color.White.copy(alpha = 0.32f)
+        stateful && !active -> Color.White.copy(alpha = 0.32f)
+        active -> activeColor
+        else -> Color.White
+    }
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(10.dp))

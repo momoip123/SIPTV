@@ -1,5 +1,7 @@
 package com.iptv.player.ui.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,6 +15,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -22,12 +27,10 @@ import androidx.compose.ui.window.DialogProperties
 import com.iptv.player.R
 import com.iptv.player.core.designsystem.theme.IptvSpacing
 import com.iptv.player.core.designsystem.theme.IptvText
-import com.iptv.player.core.designsystem.theme.TransparentCardBorder
-import com.iptv.player.core.designsystem.theme.TransparentCardFill
 
 /**
- * 添加类型选择弹窗：每个操作项自己是高不透明毛玻璃，弹窗窗口做背景模糊，
- * 不加额外的大底板，避免背后的「我的」页面文字透出。
+ * 添加类型选择弹窗：整体一块深色玻璃底板（高斯模糊 + 细白边 + 投影），
+ * 尺寸只包住两个操作项，避免背后频道卡文字透出。
  */
 @Composable
 fun AddSourceTypeDialog(
@@ -42,10 +45,26 @@ fun AddSourceTypeDialog(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(IptvSpacing.md)
+                .padding(horizontal = 26.dp, vertical = 16.dp)
+                .shadow(
+                    elevation = 26.dp,
+                    shape = RoundedCornerShape(22.dp),
+                    ambientColor = Color(0x66000000),
+                    spotColor = Color(0x66000000)
+                )
+                .clip(RoundedCornerShape(22.dp))
+                // 深色玻璃底板：模糊过的背景透上来一点，文字仍然压得住
+                .background(Color(0xD91B1B22))
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color(0x1FFFFFFF), Color(0x0AFFFFFF))
+                    )
+                )
+                .border(1.dp, Color(0x3DFFFFFF), RoundedCornerShape(22.dp))
+                .padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            DialogWindowBlur()
+            DialogWindowBlur(radiusDp = 48)
             PillAction(
                 label = stringResource(R.string.config_add_source),
                 onClick = onAddSource
@@ -67,8 +86,8 @@ private fun PillAction(
         modifier = Modifier.height(68.dp),
         onClick = onClick,
         shape = RoundedCornerShape(16.dp),
-        container = TransparentCardFill,
-        borderColor = TransparentCardBorder
+        container = Color(0x16FFFFFF),
+        borderColor = Color(0x2EFFFFFF)
     ) {
         Row(
             modifier = Modifier
