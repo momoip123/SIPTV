@@ -1,7 +1,7 @@
 package com.iptv.player.domain.model
 
 /** 直播源类型 */
-enum class SourceType { LOCAL_FILE, TEXT, URL }
+enum class SourceType { LOCAL_FILE, TEXT, URL, WEB }
 
 /** 通道类型（用于界面标签） */
 enum class ChannelTab { ALL, FAVORITE, RECENT }

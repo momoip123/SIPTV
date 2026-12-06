@@ -421,4 +421,18 @@
     <string name="profile_ai_subtitle_language_es">Español</string>
     <string name="proxy_network_test">Prueba de red</string>
     <string name="player_decoder">Decoder</string>
+    <string name="web_player_loading">Tomando el control del vídeo…</string>
+    <string name="web_player_failed">El vídeo de la página no se inició automáticamente</string>
+    <string name="web_player_retry">Reintentar</string>
+    <string name="web_player_back">Volver</string>
+    <string name="web_player_error_iframe">El reproductor está en un marco anidado y aún no se puede controlar</string>
+    <string name="web_player_error_no_video">No se encontró ningún elemento de vídeo en esta página</string>
+    <string name="web_player_error_timeout">Se agotó el tiempo de carga. Prueba otra red o reintenta más tarde</string>
+    <string name="config_add_web">Añadir canal web</string>
+    <string name="add_web_title">Añadir canal web</string>
+    <string name="add_web_name">Nombre del canal</string>
+    <string name="add_web_name_hint">p. ej. Shanxi TV</string>
+    <string name="add_web_url">Dirección de la página</string>
+    <string name="add_web_url_error">Introduce una dirección que empiece por http:// o https://</string>
+    <string name="add_web_hint">Pega la URL de una página en directo. Al abrirla, el vídeo se reproduce a pantalla completa y se oculta el resto.</string>
 </resources>

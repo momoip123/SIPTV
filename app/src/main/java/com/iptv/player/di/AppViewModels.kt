@@ -12,6 +12,7 @@ import com.iptv.player.feature.config.ConfigViewModel
 import com.iptv.player.feature.player.PlayerViewModel
 import com.iptv.player.feature.profile.ProfileViewModel
 import com.iptv.player.feature.source.AddSourceViewModel
+import com.iptv.player.feature.source.AddWebChannelViewModel
 
 private fun CreationExtras.app(): IptvApplication =
     this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as IptvApplication
@@ -39,6 +40,10 @@ object AppViewModels {
 
     val addSource: ViewModelProvider.Factory = containerFactory {
         AddSourceViewModel(it)
+    }
+
+    val addWebChannel: ViewModelProvider.Factory = containerFactory {
+        AddWebChannelViewModel(it.sourceRepository)
     }
 
     val config: ViewModelProvider.Factory = containerFactory {

@@ -10,8 +10,11 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import com.iptv.player.MainActivity
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import com.iptv.player.core.designsystem.theme.IptvTheme
 import com.iptv.player.di.AppViewModels
+import com.iptv.player.feature.web.WebPlayerActivity
 
 /**
  * 独立的播放页 Activity：
@@ -43,6 +46,19 @@ class PlayerActivity : ComponentActivity() {
             IptvTheme {
                 LaunchedEffect(channelId) {
                     if (channelId > 0) playerViewModel.openChannel(channelId)
+                }
+                // 频道是 H5 直播页时，转交给网页播放页，避免 ExoPlayer 去解析页面地址
+                val webPage by playerViewModel.webPage.collectAsState()
+                LaunchedEffect(webPage) {
+                    val target = webPage ?: return@LaunchedEffect
+                    startActivity(
+                        Intent(this@PlayerActivity, WebPlayerActivity::class.java).apply {
+                            putExtra(WebPlayerActivity.EXTRA_URL, target.url)
+                            putExtra(WebPlayerActivity.EXTRA_TITLE, target.name)
+                        }
+                    )
+                    playerViewModel.consumeWebPage()
+                    finish()
                 }
                 PlayerScreen(
                     viewModel = playerViewModel,

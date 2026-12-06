@@ -159,6 +159,8 @@ private data class SliderRequest(
 @Composable
 fun ConfigScreen(
     onNavigateAddSource: () -> Unit,
+    /** 添加类型弹窗里选「网页频道」后跳到填写页 */
+    onNavigateAddWeb: () -> Unit = {},
     /** 频道页加号选「添加 EPG 源」时递增，用于直接切到节目单板块并打开添加框 */
     epgAddSignal: Int = 0,
 
@@ -407,6 +409,10 @@ fun ConfigScreen(
             onAddEpg = {
                 showAddMenu = false
                 showAddEpg = true
+            },
+            onAddWeb = {
+                showAddMenu = false
+                onNavigateAddWeb()
             }
         )
     }
@@ -1078,6 +1084,7 @@ private fun sourceTypeLabel(type: com.iptv.player.domain.model.SourceType): Stri
     com.iptv.player.domain.model.SourceType.LOCAL_FILE -> "本地文件"
     com.iptv.player.domain.model.SourceType.TEXT -> "文本"
     com.iptv.player.domain.model.SourceType.URL -> "网络源"
+    com.iptv.player.domain.model.SourceType.WEB -> "网页频道"
 }
 
 /** 19dp 纯图标操作按钮，无额外内边距，贴合截图密度 */

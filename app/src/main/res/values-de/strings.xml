@@ -421,4 +421,18 @@
     <string name="profile_ai_subtitle_language_es">Spanisch</string>
     <string name="proxy_network_test">Netzwerktest</string>
     <string name="player_decoder">Decoder</string>
+    <string name="web_player_loading">Video wird übernommen…</string>
+    <string name="web_player_failed">Das Seitenvideo startete nicht automatisch</string>
+    <string name="web_player_retry">Erneut versuchen</string>
+    <string name="web_player_back">Zurück</string>
+    <string name="web_player_error_iframe">Der Player liegt in einem Unterrahmen und kann noch nicht übernommen werden</string>
+    <string name="web_player_error_no_video">Auf dieser Seite wurde kein Videoelement gefunden</string>
+    <string name="web_player_error_timeout">Zeitüberschreitung beim Laden. Anderes Netzwerk oder später erneut versuchen</string>
+    <string name="config_add_web">Webkanal hinzufügen</string>
+    <string name="add_web_title">Webkanal hinzufügen</string>
+    <string name="add_web_name">Kanalname</string>
+    <string name="add_web_name_hint">z. B. Shanxi TV</string>
+    <string name="add_web_url">Seitenadresse</string>
+    <string name="add_web_url_error">Adresse eingeben, die mit http:// oder https:// beginnt</string>
+    <string name="add_web_hint">Live-Seite einfügen. Beim Öffnen läuft das Video im Vollbild, der Rest der Seite wird ausgeblendet.</string>
 </resources>

@@ -421,4 +421,18 @@
     <string name="profile_ai_subtitle_language_es">スペイン語</string>
     <string name="proxy_network_test">ネットワークテスト</string>
     <string name="player_decoder">デコード</string>
+    <string name="web_player_loading">Web 動画を引き継いでいます…</string>
+    <string name="web_player_failed">ページの動画を自動再生できませんでした</string>
+    <string name="web_player_retry">再試行</string>
+    <string name="web_player_back">戻る</string>
+    <string name="web_player_error_iframe">プレーヤーが子フレーム内にあるため、引き継げません</string>
+    <string name="web_player_error_no_video">このページに video 要素が見つかりません</string>
+    <string name="web_player_error_timeout">読み込みがタイムアウトしました。回線を変えるか後で再試行してください</string>
+    <string name="config_add_web">Web チャンネルを追加</string>
+    <string name="add_web_title">Web チャンネルを追加</string>
+    <string name="add_web_name">チャンネル名</string>
+    <string name="add_web_name_hint">例：山西衛視</string>
+    <string name="add_web_url">ページ URL</string>
+    <string name="add_web_url_error">http:// または https:// で始まる URL を入力してください</string>
+    <string name="add_web_hint">ライブページの URL を貼り付けてください。再生時は動画が全画面表示され、ページの他の要素は隠れます。</string>
 </resources>

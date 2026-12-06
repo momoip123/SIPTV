@@ -36,7 +36,8 @@ import com.iptv.player.core.designsystem.theme.IptvText
 fun AddSourceTypeDialog(
     onDismiss: () -> Unit,
     onAddSource: () -> Unit,
-    onAddEpg: () -> Unit
+    onAddEpg: () -> Unit,
+    onAddWeb: () -> Unit
 ) {
     Dialog(
         onDismissRequest = onDismiss,
@@ -68,6 +69,10 @@ fun AddSourceTypeDialog(
             PillAction(
                 label = stringResource(R.string.config_add_source),
                 onClick = onAddSource
+            )
+            PillAction(
+                label = stringResource(R.string.config_add_web),
+                onClick = onAddWeb
             )
             PillAction(
                 label = stringResource(R.string.config_epg_add),

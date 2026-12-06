@@ -421,4 +421,18 @@
     <string name="profile_ai_subtitle_language_es">espagnol</string>
     <string name="proxy_network_test">Test réseau</string>
     <string name="player_decoder">Décodeur</string>
+    <string name="web_player_loading">Prise en main de la vidéo…</string>
+    <string name="web_player_failed">La vidéo de la page n\'a pas démarré automatiquement</string>
+    <string name="web_player_retry">Réessayer</string>
+    <string name="web_player_back">Retour</string>
+    <string name="web_player_error_iframe">Le lecteur est dans un cadre imbriqué, impossible de le prendre en main pour l\'instant</string>
+    <string name="web_player_error_no_video">Aucun élément vidéo trouvé sur cette page</string>
+    <string name="web_player_error_timeout">Délai de chargement dépassé. Changez de réseau ou réessayez plus tard</string>
+    <string name="config_add_web">Ajouter une chaîne web</string>
+    <string name="add_web_title">Ajouter une chaîne web</string>
+    <string name="add_web_name">Nom de la chaîne</string>
+    <string name="add_web_name_hint">ex. Shanxi TV</string>
+    <string name="add_web_url">Adresse de la page</string>
+    <string name="add_web_url_error">Saisissez une adresse commençant par http:// ou https://</string>
+    <string name="add_web_hint">Collez l\'URL d\'une page en direct. À l\'ouverture, la vidéo s\'affiche en plein écran et le reste de la page est masqué.</string>
 </resources>

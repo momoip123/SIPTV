@@ -471,4 +471,18 @@
     <string name="profile_ai_subtitle_language_de">German</string>
     <string name="profile_ai_subtitle_language_es">Spanish</string>
     <string name="player_decoder">Decoder</string>
+    <string name="web_player_loading">Taking over the video…</string>
+    <string name="web_player_failed">The page video didn\'t start automatically</string>
+    <string name="web_player_retry">Retry</string>
+    <string name="web_player_back">Back</string>
+    <string name="web_player_error_iframe">The player sits in a nested frame, so it cannot be taken over yet</string>
+    <string name="web_player_error_no_video">No video element found on this page</string>
+    <string name="web_player_error_timeout">Loading timed out. Try another network or retry later</string>
+    <string name="config_add_web">Add web channel</string>
+    <string name="add_web_title">Add web channel</string>
+    <string name="add_web_name">Channel name</string>
+    <string name="add_web_name_hint">e.g. Shanxi TV</string>
+    <string name="add_web_url">Page URL</string>
+    <string name="add_web_url_error">Enter a page address starting with http:// or https://</string>
+    <string name="add_web_hint">Paste a live page URL. When you open it, the video plays full screen and the rest of the page is hidden.</string>
 </resources>

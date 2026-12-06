@@ -421,4 +421,18 @@
     <string name="profile_ai_subtitle_language_es">西班牙文</string>
     <string name="proxy_network_test">網路測試</string>
     <string name="player_decoder">解碼</string>
+    <string name="web_player_loading">正在接管網頁播放</string>
+    <string name="web_player_failed">網頁影片沒能自動播放</string>
+    <string name="web_player_retry">重試</string>
+    <string name="web_player_back">返回</string>
+    <string name="web_player_error_iframe">播放器嵌在頁面的子框架裡，暫時無法接管</string>
+    <string name="web_player_error_no_video">頁面裡找不到影片元素</string>
+    <string name="web_player_error_timeout">載入逾時，可換網路或稍後重試</string>
+    <string name="config_add_web">新增網頁頻道</string>
+    <string name="add_web_title">新增網頁頻道</string>
+    <string name="add_web_name">頻道名稱</string>
+    <string name="add_web_name_hint">例如：山西衛視</string>
+    <string name="add_web_url">網頁位址</string>
+    <string name="add_web_url_error">請填寫以 http:// 或 https:// 開頭的網頁位址</string>
+    <string name="add_web_hint">貼上網頁直播頁位址，儲存後點播會直接全螢幕播放頁面裡的影片，不再顯示網頁其他內容。</string>
 </resources>

@@ -55,6 +55,7 @@ import com.iptv.player.feature.profile.ProfileScreen
 import com.iptv.player.feature.profile.ProxySettingsScreen
 import com.iptv.player.feature.shua.ShuaShuaScreen
 import com.iptv.player.feature.source.AddSourceScreen
+import com.iptv.player.feature.source.AddWebChannelScreen
 
 @Composable
 fun MainScreen(
@@ -120,9 +121,17 @@ fun MainScreen(
                     )
                 }
 
+                composable(Routes.ADD_WEB) {
+                    AddWebChannelScreen(
+                        onBack = { navController.popBackStack() },
+                        onSaved = { navController.switchTab(Routes.CHANNEL) }
+                    )
+                }
+
                 composable(Routes.CONFIG) {
                     ConfigScreen(
                         onNavigateAddSource = { navController.switchTab(Routes.ADD) },
+                        onNavigateAddWeb = { navController.navigate(Routes.ADD_WEB) },
                         epgAddSignal = epgAddSignal
                     )
                 }
@@ -230,6 +239,10 @@ fun MainScreen(
                 showAddMenu = false
                 epgAddSignal++
                 navController.switchTab(Routes.CONFIG)
+            },
+            onAddWeb = {
+                showAddMenu = false
+                navController.navigate(Routes.ADD_WEB)
             }
         )
     }

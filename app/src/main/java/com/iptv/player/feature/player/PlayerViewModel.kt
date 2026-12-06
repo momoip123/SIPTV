@@ -53,6 +53,7 @@ import com.iptv.player.domain.model.Channel
 import com.iptv.player.domain.model.ChannelLine
 import com.iptv.player.domain.model.DecoderMode
 import com.iptv.player.core.util.CatchupResolver
+import com.iptv.player.core.util.WebChannel
 import com.iptv.player.domain.model.EpgProgram
 import com.iptv.player.domain.model.PlayerSettings
 import com.iptv.player.domain.model.SubtitleStyle
@@ -190,6 +191,10 @@ class PlayerViewModel(
     private val _uiState = MutableStateFlow(PlayerUiState())
     val uiState: StateFlow<PlayerUiState> = _uiState.asStateFlow()
 
+    /** 当前频道是 H5 直播页时，把地址交给 WebPlayerActivity 打开并接管播放 */
+    private val _webPage = MutableStateFlow<WebPageTarget?>(null)
+    val webPage: StateFlow<WebPageTarget?> = _webPage.asStateFlow()
+
     private val _settings = settingsDataStore.playerSettings
     val playerSettings: StateFlow<PlayerSettings> = _settings
         .stateIn(viewModelScope, SharingStarted.Eagerly, PlayerSettings())
@@ -274,6 +279,11 @@ class PlayerViewModel(
     suspend fun sourceUserAgent(sourceId: Long): String? =
         container.sourceRepository.getSource(sourceId)?.userAgent
 
+    /** 网页播放页已经交给 WebPlayerActivity，清掉待处理标记 */
+    fun consumeWebPage() {
+        _webPage.value = null
+    }
+
     fun openChannel(channelId: Long) {
         if (currentChannel?.id == channelId) return
         autoFfmpegFallback = false
@@ -288,6 +298,11 @@ class PlayerViewModel(
                 )
                 return@launch
             } ?: return@launch
+            // .html/.shtml 这类 H5 直播页交给网页播放页，ExoPlayer 解析不了页面地址
+            if (WebChannel.isWebPage(channel.streamUrl)) {
+                _webPage.value = WebPageTarget(channel.id, channel.name, channel.streamUrl)
+                return@launch
+            }
             currentChannel = channel
             _uiState.value = _uiState.value.copy(
                 channel = channel,
@@ -1621,3 +1636,10 @@ class PlayerViewModel(
         super.onCleared()
     }
 }
+
+/** 网页频道：H5 直播页地址 + 频道名，供 WebPlayerActivity 打开 */
+data class WebPageTarget(
+    val channelId: Long,
+    val name: String,
+    val url: String
+)

@@ -71,6 +71,12 @@ interface SourceRepository {
     /** 读取已保存的原始内容（文本导入 / 本地导入 / 网络源下载内容），用于编辑框回显 */
     suspend fun getSourceContent(id: Long): String?
 
+    /**
+     * 新增一个「网页频道」：页面地址直接作为频道地址，播放时交给 WebView 打开并接管画面。
+     * 返回新建的直播源 id。
+     */
+    suspend fun addWebChannel(name: String, url: String): Long
+
     suspend fun rename(id: Long, name: String)
     suspend fun delete(id: Long)
     suspend fun setDefault(id: Long)

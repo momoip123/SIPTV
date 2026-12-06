@@ -27,6 +27,31 @@ class SourceRepositoryImpl(
 
     private val sourceDao get() = db.liveSourceDao()
 
+    override suspend fun addWebChannel(name: String, url: String): Long = db.withTransaction {
+        val now = System.currentTimeMillis()
+        val trimmedName = name.trim().ifBlank { "网页频道" }
+        val sourceId = sourceDao.insert(
+            LiveSourceEntity(
+                name = trimmedName,
+                type = SourceType.WEB.name,
+                url = null,
+                content = null,
+                channelCount = 1,
+                createdAt = now,
+                updatedAt = now
+            )
+        )
+        channelDao.insert(
+            ChannelEntity(
+                sourceId = sourceId,
+                name = trimmedName,
+                streamUrl = url.trim(),
+                orderIndex = 0
+            )
+        )
+        sourceId
+    }
+
     override suspend fun reorderSources(orderedIds: List<Long>) {
         // 一次事务提交全部顺序，避免 Room 逐条推送中间状态造成列表闪动
         db.withTransaction {
