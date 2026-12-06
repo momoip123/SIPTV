@@ -360,6 +360,9 @@
     <string name="player_subtitle_auto_desc">依字幕語言偏好自動選擇，無符合則不顯示</string>
     <string name="player_subtitle_empty_hint">目前直播串流沒有內嵌字幕。可關閉字幕，或匯入外部字幕檔。</string>
     <string name="player_epg_now_hint">點一下節目查看詳情</string>
+    <string name="player_epg_replay">回看</string>
+    <string name="player_epg_replaying">回看中</string>
+    <string name="player_epg_back_live">返回直播</string>
     <string name="player_epg_empty_desc">該頻道暫無可顯示的節目表。請先在「設定」匯入 XMLTV 節目表，匯入後會自動對應，節目表直接顯示在這裡。</string>
     <string name="player_go_config">前往設定 EPG</string>
     <string name="channel_category_central">中央</string>

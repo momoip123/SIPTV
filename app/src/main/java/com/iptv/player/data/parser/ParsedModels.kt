@@ -7,7 +7,13 @@ data class ParsedChannel(
     val logoUrl: String? = null,
     val groupName: String? = null,
     val tvgId: String? = null,
-    val tvgName: String? = null
+    val tvgName: String? = null,
+    /** 回看方式：append（默认，拼在直播地址后）/ default（模板本身就是完整地址） */
+    val catchup: String? = null,
+    /** 回看地址模板，支持 ${(b)yyyyMMddHHmmss} / ${(e)yyyyMMddHHmmss} 占位符 */
+    val catchupSource: String? = null,
+    /** 可回看天数，来自 catchup-days 或 tvg-rec */
+    val catchupDays: Int? = null
 )
 
 /** 解析出的分组信息（按出现顺序） */

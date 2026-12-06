@@ -118,7 +118,10 @@ class ChannelRepositoryImpl(private val db: IptvDatabase) : ChannelRepository {
                 channelId = sibling.id,
                 url = sibling.streamUrl,
                 sourceId = sibling.sourceId,
-                sourceName = sourceName
+                sourceName = sourceName,
+                catchup = sibling.catchup,
+                catchupSource = sibling.catchupSource,
+                catchupDays = sibling.catchupDays
             )
         }
         return entity.toDomain(groupName = groupName, sourceName = sourceName).copy(
@@ -225,7 +228,10 @@ internal fun mergeChannels(channels: List<Channel>): List<Channel> {
                     channelId = line.id,
                     url = line.streamUrl,
                     sourceId = line.sourceId,
-                    sourceName = line.sourceName
+                    sourceName = line.sourceName,
+                    catchup = line.catchup,
+                    catchupSource = line.catchupSource,
+                    catchupDays = line.catchupDays
                 )
             }
         )

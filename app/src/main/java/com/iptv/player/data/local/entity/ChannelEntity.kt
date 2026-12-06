@@ -44,6 +44,12 @@ data class ChannelEntity(
     @ColumnInfo(name = "order_index") val orderIndex: Int = 0,
     /** 用户手动设置的 EPG 频道 ID（优先于 tvg-id） */
     @ColumnInfo(name = "epg_channel_id") val epgChannelId: String? = null,
+    /** 回看方式：append / default，见 CatchupResolver */
+    val catchup: String? = null,
+    /** 回看地址模板（catchup-source），含时间占位符 */
+    @ColumnInfo(name = "catchup_source") val catchupSource: String? = null,
+    /** 可回看天数（catchup-days / tvg-rec） */
+    @ColumnInfo(name = "catchup_days") val catchupDays: Int? = null,
     @ColumnInfo(name = "is_favorite") val isFavorite: Boolean = false,
     @ColumnInfo(name = "created_at") val createdAt: Long = System.currentTimeMillis()
 )

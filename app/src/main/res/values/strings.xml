@@ -456,6 +456,9 @@
     <string name="player_subtitle_auto_desc">按字幕语言偏好自动选择，无匹配则不显示</string>
     <string name="player_subtitle_empty_hint">当前直播流没有内嵌字幕。可关闭字幕，或导入外部字幕文件。</string>
     <string name="player_epg_now_hint">点击节目查看详情</string>
+    <string name="player_epg_replay">回看</string>
+    <string name="player_epg_replaying">回看中</string>
+    <string name="player_epg_back_live">返回直播</string>
     <string name="player_epg_empty_desc">该频道暂无可显示的节目单。请先在「配置」中导入 XMLTV 节目单，导入后会自动匹配，节目单直接显示在这里。</string>
     <string name="player_go_config">去配置 EPG</string>
     <string name="channel_category_central">中央</string>

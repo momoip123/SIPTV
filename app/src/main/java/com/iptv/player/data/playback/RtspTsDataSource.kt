@@ -175,9 +175,13 @@ class RtspTsDataSource(
         session = setup.headers["session"]?.substringBefore(';')?.trim() ?: session
         parseInterleaved(setup.headers["transport"])
 
+        // 回看地址形如 rtsp://.../xxx.smil?playseek=20261205120000-20261205123000，
+        // 时移定位写在 query 里：PLAY 请求必须带上，否则服务器只会从直播当前时刻开始发流。
+        val playseekQuery = url.substringAfter('?', "").takeIf { it.isNotBlank() }
+        val playUrl = if (playseekQuery != null) "$baseUrl?$playseekQuery" else baseUrl
         val play = request(
             method = "PLAY",
-            url = baseUrl,
+            url = playUrl,
             headers = mapOf(
                 "Range" to "npt=0.000-",
                 "User-Agent" to RTSP_USER_AGENT,

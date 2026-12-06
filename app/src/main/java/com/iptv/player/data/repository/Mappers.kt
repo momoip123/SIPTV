@@ -53,7 +53,10 @@ internal fun ChannelEntity.toDomain(
     tvgName = tvgName,
     epgChannelId = epgChannelId,
     isFavorite = isFavorite,
-    orderIndex = orderIndex
+    orderIndex = orderIndex,
+    catchup = catchup,
+    catchupSource = catchupSource,
+    catchupDays = catchupDays
 )
 
 internal fun EpgSourceEntity.toDomain(): EpgSource = EpgSource(

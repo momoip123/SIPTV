@@ -142,7 +142,13 @@ class M3uParser {
                     groupName = pendingGroup
                         ?: pendingAttrs["group-title"].orEmpty().ifBlank { null },
                     tvgId = pendingAttrs["tvg-id"].orEmpty().ifBlank { null },
-                    tvgName = pendingAttrs["tvg-name"].orEmpty().ifBlank { null }
+                    tvgName = pendingAttrs["tvg-name"].orEmpty().ifBlank { null },
+                    catchup = pendingAttrs["catchup"].orEmpty().ifBlank { null },
+                    catchupSource = pendingAttrs["catchup-source"].orEmpty().ifBlank { null },
+                    catchupDays = (pendingAttrs["catchup-days"] ?: pendingAttrs["tvg-rec"])
+                        .orEmpty()
+                        .trim()
+                        .toIntOrNull()
                 )
             }
 

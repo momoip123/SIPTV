@@ -360,6 +360,9 @@
     <string name="player_subtitle_auto_desc">字幕の言語設定に応じて自動選択。一致しない場合は表示しません</string>
     <string name="player_subtitle_empty_hint">このライブストリームには内蔵字幕がありません。字幕をオフにするか、外部字幕ファイルを読み込んでください。</string>
     <string name="player_epg_now_hint">番組をタップして詳細を表示</string>
+    <string name="player_epg_replay">見逃し再生</string>
+    <string name="player_epg_replaying">再生中</string>
+    <string name="player_epg_back_live">ライブに戻る</string>
     <string name="player_epg_empty_desc">このチャンネルの番組表はありません。先に「設定」で XMLTV 番組表をインポートしてください。インポート後は自動で照合され、ここに表示されます。</string>
     <string name="player_go_config">EPG 設定へ</string>
     <string name="channel_category_central">全国</string>

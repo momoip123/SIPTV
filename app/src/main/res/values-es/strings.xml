@@ -360,6 +360,9 @@
     <string name="player_subtitle_auto_desc">Elegido por preferencia de subtítulos, oculto si no coincide</string>
     <string name="player_subtitle_empty_hint">Este stream en directo no tiene subtítulos integrados. Desactívalos o importa un archivo de subtítulos.</string>
     <string name="player_epg_now_hint">Toca un programa para ver detalles</string>
+    <string name="player_epg_replay">Repetición</string>
+    <string name="player_epg_replaying">En repetición</string>
+    <string name="player_epg_back_live">Volver al directo</string>
     <string name="player_epg_empty_desc">No hay guía para este canal. Importa un XMLTV en Ajustes; la coincidencia es automática y la guía aparecerá aquí.</string>
     <string name="player_go_config">Ir a ajustes EPG</string>
     <string name="channel_category_central">Nacional</string>

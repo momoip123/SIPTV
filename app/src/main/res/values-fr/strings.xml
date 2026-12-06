@@ -360,6 +360,9 @@
     <string name="player_subtitle_auto_desc">Choisi selon la langue des sous-titres, masqué sans correspondance</string>
     <string name="player_subtitle_empty_hint">Ce flux direct n\'a pas de sous-titres intégrés. Désactivez-les ou importez un fichier de sous-titres.</string>
     <string name="player_epg_now_hint">Touchez un programme pour les détails</string>
+    <string name="player_epg_replay">Revoir</string>
+    <string name="player_epg_replaying">En lecture</string>
+    <string name="player_epg_back_live">Retour au direct</string>
     <string name="player_epg_empty_desc">Aucun programme pour cette chaîne. Importez un XMLTV dans les réglages ; la correspondance est automatique et le programme s\'affiche ici.</string>
     <string name="player_go_config">Aller aux réglages EPG</string>
     <string name="channel_category_central">National</string>

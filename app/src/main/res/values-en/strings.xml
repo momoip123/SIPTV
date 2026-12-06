@@ -398,6 +398,9 @@
     <string name="player_subtitle_auto_desc">Chosen by subtitle language preference, hidden when no match</string>
     <string name="player_subtitle_empty_hint">This live stream has no embedded subtitles. Turn subtitles off or import a subtitle file.</string>
     <string name="player_epg_now_hint">Tap a program for details</string>
+    <string name="player_epg_replay">Replay</string>
+    <string name="player_epg_replaying">Replaying</string>
+    <string name="player_epg_back_live">Back to live</string>
     <string name="player_epg_empty_desc">No guide for this channel. Import an XMLTV guide in Settings; matching is automatic and the guide shows here.</string>
     <string name="player_go_config">Go to EPG settings</string>
     <string name="channel_category_central">National</string>

@@ -126,6 +126,7 @@ import androidx.media3.ui.PlayerView
 import com.iptv.player.R
 import com.iptv.player.core.designsystem.theme.IptvRadius
 import com.iptv.player.core.media.HdrFormat
+import com.iptv.player.core.util.CatchupResolver
 import com.iptv.player.core.util.StreamProbe
 import com.iptv.player.core.designsystem.theme.BrandBlue
 import com.iptv.player.core.designsystem.theme.BrandBlueDeep
@@ -735,7 +736,9 @@ fun PlayerScreen(
                 EpgListPanel(
                     state = state,
                     modifier = Modifier.weight(1f),
-                    onOpenConfig = onOpenConfig
+                    onOpenConfig = onOpenConfig,
+                    onPlayCatchup = viewModel::playCatchup,
+                    onBackToLive = viewModel::backToLive
                 )
             }
         }
@@ -2068,7 +2071,9 @@ private fun videoInfoLines(info: VideoInfo?, buffering: Boolean, ipFamily: Strin
 private fun EpgListPanel(
     state: PlayerUiState,
     modifier: Modifier = Modifier,
-    onOpenConfig: () -> Unit
+    onOpenConfig: () -> Unit,
+    onPlayCatchup: (EpgProgram) -> Unit = {},
+    onBackToLive: () -> Unit = {}
 ) {
     val listState = rememberLazyListState()
 
@@ -2103,9 +2108,33 @@ private fun EpgListPanel(
                     text = stringResource(R.string.player_epg_title),
                     style = IptvText.sectionTitle,
                     color = Color.White,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f, fill = false)
                 )
-                Spacer(modifier = Modifier.weight(1f))
+                if (state.catchupProgram != null) {
+                    Spacer(modifier = Modifier.weight(1f))
+                    Box(
+                        modifier = Modifier
+                            .height(26.dp)
+                            .clip(RoundedCornerShape(IptvRadius.pill))
+                            .background(Color.White.copy(alpha = 0.12f))
+                            .border(
+                                1.dp,
+                                Color.White.copy(alpha = 0.18f),
+                                RoundedCornerShape(IptvRadius.pill)
+                            )
+                            .clickable(onClick = onBackToLive),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = stringResource(R.string.player_epg_back_live),
+                            style = IptvText.badge,
+                            color = Color.White,
+                            modifier = Modifier.padding(horizontal = 10.dp)
+                        )
+                    }
+                } else {
+                    Spacer(modifier = Modifier.weight(1f))
+                }
             }
 
             if (state.epgPrograms.isEmpty()) {
@@ -2151,11 +2180,18 @@ private fun EpgListPanel(
             } else {
                 LazyColumn(state = listState, modifier = Modifier.fillMaxWidth()) {
                     items(state.epgPrograms, key = { it.id }) { program ->
+                        val isReplaying = program.id == state.catchupProgram?.id
+                        // 已播完、仍在时移窗口内的节目才给回看入口
+                        val canReplay = !isReplaying &&
+                            CatchupResolver.canReplay(state.channel, program.endTime)
                         EpgListRow(
                             program = program,
                             isCurrent = program.id == state.epgNow?.id,
                             isPast = program.endTime <= System.currentTimeMillis() &&
-                                program.id != state.epgNow?.id
+                                program.id != state.epgNow?.id,
+                            canReplay = canReplay,
+                            isReplaying = isReplaying,
+                            onReplay = { onPlayCatchup(program) }
                         )
                     }
                 }
@@ -2168,13 +2204,22 @@ private fun EpgListPanel(
 private fun EpgListRow(
     program: EpgProgram,
     isCurrent: Boolean,
-    isPast: Boolean
+    isPast: Boolean,
+    canReplay: Boolean = false,
+    isReplaying: Boolean = false,
+    onReplay: () -> Unit = {}
 ) {
     val alpha = if (isPast) 0.55f else 1f
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(if (isCurrent) Color(0xFF7B8CFF).copy(alpha = 0.16f) else Color.Transparent)
+            .background(
+                when {
+                    isReplaying -> Color(0xFFFF6B78).copy(alpha = 0.14f)
+                    isCurrent -> Color(0xFF7B8CFF).copy(alpha = 0.16f)
+                    else -> Color.Transparent
+                }
+            )
             .padding(horizontal = 8.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -2196,6 +2241,37 @@ private fun EpgListRow(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
+        if (canReplay || isReplaying) {
+            Spacer(modifier = Modifier.width(8.dp))
+            Box(
+                modifier = Modifier
+                    .height(24.dp)
+                    .clip(RoundedCornerShape(IptvRadius.pill))
+                    .background(
+                        if (isReplaying) Color(0xFFFF6B78).copy(alpha = 0.22f)
+                        else Color.White.copy(alpha = 0.10f)
+                    )
+                    .border(
+                        1.dp,
+                        if (isReplaying) Color(0xFFFF6B78).copy(alpha = 0.55f)
+                        else Color.White.copy(alpha = 0.16f),
+                        RoundedCornerShape(IptvRadius.pill)
+                    )
+                    .then(
+                        if (isReplaying) Modifier else Modifier.clickable(onClick = onReplay)
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = stringResource(
+                        if (isReplaying) R.string.player_epg_replaying else R.string.player_epg_replay
+                    ),
+                    style = IptvText.badge,
+                    color = Color.White,
+                    modifier = Modifier.padding(horizontal = 9.dp)
+                )
+            }
+        }
     }
 }
 

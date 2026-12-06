@@ -37,7 +37,7 @@ import com.iptv.player.data.local.entity.PlaybackHistoryEntity
         PlaybackHistoryEntity::class,
         AppSettingsEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = true
 )
 abstract class IptvDatabase : RoomDatabase() {
@@ -70,9 +70,18 @@ abstract class IptvDatabase : RoomDatabase() {
             }
         }
 
+        /** 2 → 3：频道新增回看参数列 */
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE channel ADD COLUMN catchup TEXT")
+                db.execSQL("ALTER TABLE channel ADD COLUMN catchup_source TEXT")
+                db.execSQL("ALTER TABLE channel ADD COLUMN catchup_days INTEGER")
+            }
+        }
+
         private fun build(context: Context): IptvDatabase =
             Room.databaseBuilder(context, IptvDatabase::class.java, DB_NAME)
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 // 版本升级时禁止破坏性迁移，必须补充 Migration，保证用户数据不丢失
                 .build()
     }

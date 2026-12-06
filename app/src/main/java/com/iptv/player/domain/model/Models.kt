@@ -49,7 +49,10 @@ data class ChannelLine(
     val channelId: Long,
     val url: String,
     val sourceId: Long,
-    val sourceName: String = ""
+    val sourceName: String = "",
+    val catchup: String? = null,
+    val catchupSource: String? = null,
+    val catchupDays: Int? = null
 )
 
 data class Channel(
@@ -67,7 +70,13 @@ data class Channel(
     val isFavorite: Boolean,
     val orderIndex: Int,
     /** 同名频道合并后的全部线路；单地址频道只有一条 */
-    val lines: List<ChannelLine> = emptyList()
+    val lines: List<ChannelLine> = emptyList(),
+    /** 回看方式：append / default，来自 M3U 的 catchup 属性 */
+    val catchup: String? = null,
+    /** 回看地址模板（catchup-source），没有时按 PLTV 默认模板拼 */
+    val catchupSource: String? = null,
+    /** 可回看天数（catchup-days / tvg-rec） */
+    val catchupDays: Int? = null
 ) {
     val lineCount: Int get() = lines.size.coerceAtLeast(if (streamUrl.isNotBlank()) 1 else 0)
 

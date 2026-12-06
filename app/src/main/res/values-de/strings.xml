@@ -360,6 +360,9 @@
     <string name="player_subtitle_auto_desc">Gewählt nach Untertitelsprache, bei keinem Treffer ausgeblendet</string>
     <string name="player_subtitle_empty_hint">Dieser Live-Stream hat keine eingebetteten Untertitel. Untertitel aus oder eine Untertiteldatei importieren.</string>
     <string name="player_epg_now_hint">Sendung antippen für Details</string>
+    <string name="player_epg_replay">Wiederholung</string>
+    <string name="player_epg_replaying">Wiederholung läuft</string>
+    <string name="player_epg_back_live">Zurück zum Live</string>
     <string name="player_epg_empty_desc">Kein Programm für diesen Sender. Importieren Sie ein XMLTV-Programm in den Einstellungen; die Zuordnung erfolgt automatisch.</string>
     <string name="player_go_config">Zu den EPG-Einstellungen</string>
     <string name="channel_category_central">National</string>

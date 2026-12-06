@@ -258,6 +258,9 @@ class SourceRepositoryImpl(
                         groupId = groupId,
                         tvgId = parsed.tvgId ?: matched.tvgId,
                         tvgName = parsed.tvgName ?: matched.tvgName,
+                        catchup = parsed.catchup ?: matched.catchup,
+                        catchupSource = parsed.catchupSource ?: matched.catchupSource,
+                        catchupDays = parsed.catchupDays ?: matched.catchupDays,
                         orderIndex = index
                     )
                 } else {
@@ -269,6 +272,9 @@ class SourceRepositoryImpl(
                         tvgName = parsed.tvgName,
                         logoUrl = parsed.logoUrl,
                         streamUrl = parsed.streamUrl,
+                        catchup = parsed.catchup,
+                        catchupSource = parsed.catchupSource,
+                        catchupDays = parsed.catchupDays,
                         orderIndex = index
                     )
                 }

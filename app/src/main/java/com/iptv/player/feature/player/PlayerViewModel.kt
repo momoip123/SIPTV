@@ -52,6 +52,7 @@ import com.iptv.player.domain.model.AspectRatioMode
 import com.iptv.player.domain.model.Channel
 import com.iptv.player.domain.model.ChannelLine
 import com.iptv.player.domain.model.DecoderMode
+import com.iptv.player.core.util.CatchupResolver
 import com.iptv.player.domain.model.EpgProgram
 import com.iptv.player.domain.model.PlayerSettings
 import com.iptv.player.domain.model.SubtitleStyle
@@ -156,6 +157,8 @@ data class PlayerUiState(
     val epgUpcoming: List<EpgProgram> = emptyList(),
     /** 当前频道全部可展示节目（播放页下方节目单列表用） */
     val epgPrograms: List<EpgProgram> = emptyList(),
+    /** 正在回看的节目；null 表示看的是直播 */
+    val catchupProgram: EpgProgram? = null,
     /** 正在切换轨道：直播切码率会短暂重缓冲，用轻量指示代替全屏遮挡 */
     val isSwitchingTrack: Boolean = false,
     val externalSubtitleName: String? = null,
@@ -281,7 +284,8 @@ class PlayerViewModel(
                 channelLines = channel.lines,
                 currentLineId = channel.id,
                 errorMessage = null,
-                ipFamily = null
+                ipFamily = null,
+                catchupProgram = null
             )
             // 兼容 socks5=host:port&u=rtsp://... 这种内联代理地址：
             // 播放时临时拆成 SOCKS5 配置 + 真正的 RTSP 目标，不要求用户再建代理。
@@ -339,7 +343,8 @@ class PlayerViewModel(
                 currentLineId = channelId,
                 errorMessage = null,
                 ipFamily = null,
-                isBuffering = true
+                isBuffering = true,
+                catchupProgram = null
             )
             observeChannelList(next.sourceId)
             loadEpg(next)
@@ -349,6 +354,49 @@ class PlayerViewModel(
             val proxy = inline?.proxy ?: container.proxies.proxyForSource(next.sourceId)
             startPlayback(playbackChannel, proxy)
             if (_uiState.value.errorMessage == null) startAiSubtitle()
+        }
+    }
+
+    /**
+     * 播放某一期已结束节目的回看。
+     *
+     * 节目单里点击「回看」时调用：按频道的 catchup 标签（或 PLTV 默认模板）
+     * 拼出带 playseek 时间段的地址，只替换媒体源，当前频道与 EPG 保持不变。
+     */
+    fun playCatchup(program: EpgProgram) {
+        val channel = currentChannel ?: return
+        val url = CatchupResolver.urlFor(channel, program.startTime, program.endTime)
+        if (url.isNullOrBlank()) return
+        autoFfmpegFallback = false
+        viewModelScope.launch {
+            saveWatchDuration()
+            _uiState.value = _uiState.value.copy(
+                catchupProgram = program,
+                isBuffering = true,
+                errorMessage = null
+            )
+            val inline = InlineProxyLinkParser.parse(url)
+            val playbackChannel = channel.copy(streamUrl = inline?.targetUrl ?: url)
+            val proxy = inline?.proxy ?: container.proxies.proxyForSource(channel.sourceId)
+            startPlayback(playbackChannel, proxy)
+        }
+    }
+
+    /** 从回看切回直播：用频道原始地址重新起播，EPG 与线路不变 */
+    fun backToLive() {
+        val channel = currentChannel ?: return
+        autoFfmpegFallback = false
+        viewModelScope.launch {
+            saveWatchDuration()
+            _uiState.value = _uiState.value.copy(
+                catchupProgram = null,
+                isBuffering = true,
+                errorMessage = null
+            )
+            val inline = InlineProxyLinkParser.parse(channel.streamUrl)
+            val playbackChannel = inline?.let { channel.copy(streamUrl = it.targetUrl) } ?: channel
+            val proxy = inline?.proxy ?: container.proxies.proxyForSource(channel.sourceId)
+            startPlayback(playbackChannel, proxy)
         }
     }
 
@@ -1450,10 +1498,12 @@ class PlayerViewModel(
                     existing.copy(epgChannelId = epgChannelId)
                 } else existing
             }
+            // 回看窗口内（默认 7 天）的节目都要取，节目单才能给已播节目提供回看
+            val windowDays = CatchupResolver.windowDays(channel.catchupDays)
             epgRepository.observePrograms(
                 epgSourceId = epgSourceId,
                 channelId = epgChannelId,
-                fromTime = System.currentTimeMillis() - 6L * 60 * 60 * 1000
+                fromTime = System.currentTimeMillis() - windowDays * 24L * 60L * 60L * 1000L
             ).collect { programs ->
                 lastEpgPrograms = programs
                 refreshEpgWindow()
