@@ -1396,14 +1396,29 @@ private fun PlayerTopBar(
     onCast: () -> Unit,
     onPlaylist: () -> Unit
 ) {
-    Row(
+    // 用 Box 叠放而不是 Row 排布：左右按钮数量不同（1 个返回 vs 2 个图标），
+    // 用 weight 分剩余空间会让标题整体偏左，这里让标题相对整屏居中。
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .padding(horizontal = 8.dp, vertical = 4.dp)
     ) {
+        Text(
+            text = title,
+            style = IptvText.cardTitle.copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+            // 左右对称留白，避让两侧按钮，同时保持中心点就是屏幕中心
+            modifier = Modifier
+                .align(Alignment.Center)
+                .fillMaxWidth()
+                .padding(horizontal = 48.dp)
+        )
         Box(
             modifier = Modifier
+                .align(Alignment.CenterStart)
                 .size(40.dp)
                 .clip(CircleShape)
                 .clickable(onClick = onBack),
@@ -1416,42 +1431,35 @@ private fun PlayerTopBar(
                 modifier = Modifier.size(22.dp)
             )
         }
-        Text(
-            text = title,
-            style = IptvText.cardTitle.copy(fontWeight = FontWeight.SemiBold),
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.weight(1f)
-        )
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .clip(CircleShape)
-                .clickable(onClick = onCast),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = Icons.Filled.Cast,
-                contentDescription = "投屏",
-                tint = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.size(22.dp)
-            )
-        }
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .clip(CircleShape)
-                .clickable(onClick = onPlaylist),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = Icons.Filled.PlaylistPlay,
-                contentDescription = stringResource(R.string.player_channel_list),
-                tint = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.size(22.dp)
-            )
+        Row(modifier = Modifier.align(Alignment.CenterEnd)) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .clickable(onClick = onCast),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Cast,
+                    contentDescription = "投屏",
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .clickable(onClick = onPlaylist),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.PlaylistPlay,
+                    contentDescription = stringResource(R.string.player_channel_list),
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
         }
     }
 }
