@@ -459,5 +459,4 @@
     <string name="radio_error">再生に失敗しました。タップで再試行</string>
     <string name="radio_stop">停止</string>
     <string name="radio_connecting">接続中…</string>
-    <string name="profile_logo_gallery_hidden">システムのギャラリーには表示されません</string>
 </resources>

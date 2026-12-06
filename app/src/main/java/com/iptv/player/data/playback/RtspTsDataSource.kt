@@ -135,6 +135,8 @@ class RtspTsDataSource(
         val target = parseTarget(url)
         baseUrl = url.substringBefore('?')
         socket = openSocket(target, proxy, settings)
+        // 服务器长时间不发包时不要永久阻塞在 read 上，超时交给播放器出错误页
+        runCatching { socket?.soTimeout = settings.readTimeoutMs }
         input = BufferedInputStream(socket!!.getInputStream())
         output = socket!!.getOutputStream()
 
@@ -242,6 +244,11 @@ class RtspTsDataSource(
             if (lengthLow < 0) return null
             val frameLength = (lengthHigh shl 8) or lengthLow
             if (frameLength <= 0) continue
+            if (frameLength > MAX_INTERLEAVED_FRAME) {
+                // 流错位时长度字段可能是垃圾值：跳过去继续找下一个交错帧，别为它分配内存
+                skipFully(stream, frameLength)
+                continue
+            }
             val frame = ByteArray(frameLength)
             readFully(stream, frame)
             if (channel != videoChannel) continue
@@ -363,6 +370,8 @@ class RtspTsDataSource(
 }
 
 private const val RTSP_USER_AGENT = "IPTVPlayer/1.0"
+/** 单个 RTSP 交错帧的合理上限（TS 包通常是 1316/188/1500 字节级） */
+private const val MAX_INTERLEAVED_FRAME = 2 * 1024 * 1024
 
 private data class RtspTarget(val host: String, val port: Int)
 
@@ -443,6 +452,19 @@ private fun readLine(input: InputStream): String {
         if (b != '\r'.code) bytes.write(b)
     }
     return bytes.toString(Charsets.UTF_8.name())
+}
+
+private fun skipFully(input: InputStream, count: Int) {
+    var remaining = count.toLong()
+    while (remaining > 0) {
+        val skipped = input.skip(remaining)
+        if (skipped > 0) {
+            remaining -= skipped
+        } else {
+            if (input.read() < 0) return
+            remaining--
+        }
+    }
 }
 
 private fun readFully(input: InputStream, target: ByteArray) {

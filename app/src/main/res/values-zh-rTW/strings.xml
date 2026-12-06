@@ -459,5 +459,4 @@
     <string name="radio_error">播放失敗，點擊重試</string>
     <string name="radio_stop">停止播音</string>
     <string name="radio_connecting">正在連線…</string>
-    <string name="profile_logo_gallery_hidden">已設為不在系統相簿顯示</string>
 </resources>

@@ -73,6 +73,8 @@ fun MainScreen(
     var channelScrollSignal by remember { mutableIntStateOf(0) }
     var epgAddSignal by remember { mutableIntStateOf(0) }
     var showAddMenu by remember { mutableStateOf(false) }
+    // 从配置页进的「添加源」：保存后要回到配置页，而不是跳去频道页
+    var addSourceReturnTo by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(requestedTab) {
         val target = requestedTab?.takeIf { it in Routes.topLevel } ?: return@LaunchedEffect
@@ -128,7 +130,11 @@ fun MainScreen(
 
                 composable(Routes.ADD_RADIO) {
                     AddSourceScreen(
-                        onSaved = { navController.switchTab(Routes.RADIO) },
+                        onSaved = {
+                            if (!navController.popBackStack()) {
+                                navController.switchTab(Routes.RADIO)
+                            }
+                        },
                         radio = true,
                         viewModel = viewModel(factory = AppViewModels.addRadioSource)
                     )
@@ -136,13 +142,21 @@ fun MainScreen(
 
                 composable(Routes.ADD) {
                     AddSourceScreen(
-                        onSaved = { navController.switchTab(Routes.CHANNEL) }
+                        onSaved = {
+                            val target = addSourceReturnTo ?: Routes.CHANNEL
+                            addSourceReturnTo = null
+                            navController.switchTab(target)
+                        }
                     )
                 }
 
                 composable(Routes.ADD_AUTO) {
                     AddSourceScreen(
-                        onSaved = { navController.switchTab(Routes.CHANNEL) },
+                        onSaved = {
+                            if (!navController.popBackStack()) {
+                                navController.switchTab(Routes.CONFIG)
+                            }
+                        },
                         autoRefresh = true,
                         viewModel = viewModel(factory = AppViewModels.addAutoSource)
                     )
@@ -157,7 +171,10 @@ fun MainScreen(
 
                 composable(Routes.CONFIG) {
                     ConfigScreen(
-                        onNavigateAddSource = { navController.switchTab(Routes.ADD) },
+                        onNavigateAddSource = {
+                            addSourceReturnTo = Routes.CONFIG
+                            navController.switchTab(Routes.ADD)
+                        },
                         onNavigateAddWeb = { navController.navigate(Routes.ADD_WEB) },
                         onNavigateAddAuto = { navController.navigate(Routes.ADD_AUTO) },
                         onNavigateAddRadio = { navController.navigate(Routes.ADD_RADIO) },
@@ -262,6 +279,7 @@ fun MainScreen(
             onDismiss = { showAddMenu = false },
             onAddSource = {
                 showAddMenu = false
+                addSourceReturnTo = null
                 navController.switchTab(Routes.ADD)
             },
             onAddEpg = {

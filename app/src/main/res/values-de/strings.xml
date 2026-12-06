@@ -459,5 +459,4 @@
     <string name="radio_error">Wiedergabe fehlgeschlagen, zum Wiederholen tippen</string>
     <string name="radio_stop">Stoppen</string>
     <string name="radio_connecting">Verbinden…</string>
-    <string name="profile_logo_gallery_hidden">Wird in der Galerie nicht angezeigt</string>
 </resources>

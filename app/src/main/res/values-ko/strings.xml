@@ -459,5 +459,4 @@
     <string name="radio_error">재생 실패, 탭하여 다시 시도</string>
     <string name="radio_stop">중지</string>
     <string name="radio_connecting">연결 중…</string>
-    <string name="profile_logo_gallery_hidden">시스템 갤러리에 표시되지 않음</string>
 </resources>

@@ -48,23 +48,39 @@ class UdpTsDataSource(
         val host = uri.host ?: throw IOException("UDP 地址缺少主机")
         val port = if (uri.port > 0) uri.port else DEFAULT_PORT
 
-        val created = MulticastSocket(null as InetSocketAddress?)
-        created.reuseAddress = true
-        created.bind(InetSocketAddress(port))
-        created.soTimeout = timeoutMs
-        socket = created
+        try {
+            val created = MulticastSocket(null as InetSocketAddress?)
+            created.reuseAddress = true
+            created.bind(InetSocketAddress(port))
+            created.soTimeout = timeoutMs
+            socket = created
 
-        val group = InetAddress.getByName(host)
-        if (group.isMulticastAddress) {
-            acquireMulticastLock()
-            joinMulticast(created, group, port)
+            val group = InetAddress.getByName(host)
+            if (group.isMulticastAddress) {
+                acquireMulticastLock()
+                joinMulticast(created, group, port)
+            }
+
+            currentUri = uri
+            pending = null
+            pendingOffset = 0
+            transferStarted(dataSpec)
+            return C.LENGTH_UNSET.toLong()
+        } catch (e: IOException) {
+            closeQuietly()
+            throw e
+        } catch (e: RuntimeException) {
+            // 端口被占用、网卡被系统回收、组播地址非法等系统异常都折算成 IO 失败
+            closeQuietly()
+            throw IOException("UDP 打开失败：${e.message ?: e.javaClass.simpleName}", e)
         }
+    }
 
-        currentUri = uri
-        pending = null
-        pendingOffset = 0
-        transferStarted(dataSpec)
-        return C.LENGTH_UNSET.toLong()
+    private fun closeQuietly() {
+        runCatching { socket?.close() }
+        socket = null
+        runCatching { multicastLock?.release() }
+        multicastLock = null
     }
 
     private fun acquireMulticastLock() {
@@ -126,7 +142,7 @@ class UdpTsDataSource(
             val rawLength = packet.length
             if (rawLength <= 0) continue
 
-            val payloadOffset = rtpPayloadOffset(raw, rawLength)
+            val payloadOffset = RtpPayloadOffset.compute(raw, rawLength).coerceIn(0, rawLength)
             val payloadLength = rawLength - payloadOffset
             if (payloadLength <= 0) continue
 
@@ -169,42 +185,60 @@ class UdpTsDataSource(
     private companion object {
         const val MAX_DATAGRAM = 64 * 1024
         const val DEFAULT_PORT = 8001
-        const val RTP_PAYLOAD_TYPE_MPEG_TS = 33 // RFC 3551: MP2T
     }
+}
+
+
+/**
+ * 组播数据报的 RTP 头长度计算。
+ *
+ * 单独抽成纯函数是为了能单测：组播里混着各种长度的小杂包（邻居设备、扫描包），
+ * 这里任何一个越界都会在播放器读取线程抛异常，最终表现为「点 UDP 源闪退」。
+ */
+internal object RtpPayloadOffset {
+
+    const val RTP_HEADER_MIN = 12
+    private const val MAX_HEADER = 12 + 60
+    private val TS_SYNC = 0x47.toByte()
 
     /**
      * 判断这个数据报是否需要剥掉 RTP 头，返回负载起始偏移。
      * - RTP + MPEG-TS：剥掉 12 字节固定头（含 CSRC / 扩展时按长度跳过）
      * - 裸 MPEG-TS：起始就是 0x47 同步字节，不剥
-     * - 其他：按原样交给上层
+     * - 过短/其他：返回 0，交给上层按原样处理
      */
-    private fun rtpPayloadOffset(data: ByteArray, length: Int): Int {
-        if (length < 2) return 0
+    fun compute(data: ByteArray, length: Int): Int {
+        if (length < 2 || data.size < length) return 0
         val version = (data[0].toInt() shr 6) and 0x3
         val payloadType = data[1].toInt() and 0x7f
         val looksRtp = version == 2 && payloadType == RTP_PAYLOAD_TYPE_MPEG_TS
-        if (!looksRtp && data[0].toByte() != TS_SYNC) {
+        if (!looksRtp && data[0] != TS_SYNC) {
             // 非 RTP、也非 TS 同步：看是否为动态 payload type 的 RTP，用同步字节反推头长
             val candidate = standardHeaderLength(data, length)
             if (candidate in 8 until length && data[candidate] == TS_SYNC) return candidate
             return 0
         }
-        if (data[0].toByte() == TS_SYNC) return 0
+        if (data[0] == TS_SYNC) return 0
         val candidate = standardHeaderLength(data, length)
         return if (candidate in 0 until length) candidate else 0
     }
 
     private fun standardHeaderLength(data: ByteArray, length: Int): Int {
+        // 小于一个最小 RTP 头的数据报（组播里的小杂包）整包丢弃。
+        // 以前这里对 length < 13 的包做 coerceIn(12, length - 1)，上界小于下界会抛
+        // IllegalArgumentException，把播放器读取线程直接带崩。
+        if (length <= RTP_HEADER_MIN) return length
         val csrcCount = data[0].toInt() and 0x0F
         val hasExtension = (data[0].toInt() and 0x10) != 0
-        var header = 12 + csrcCount * 4
+        var header = RTP_HEADER_MIN + csrcCount * 4
         if (hasExtension && header + 4 <= length) {
             val words = ((data[header + 2].toInt() and 0xFF) shl 8) or
                 (data[header + 3].toInt() and 0xFF)
             header += 4 + words * 4
         }
-        return header.coerceIn(12, minOf(length - 1, 12 + 60))
+        val maxHeader = minOf(length - 1, MAX_HEADER)
+        return if (maxHeader < RTP_HEADER_MIN) length else header.coerceIn(RTP_HEADER_MIN, maxHeader)
     }
 
-    private val TS_SYNC = 0x47.toByte()
+    private const val RTP_PAYLOAD_TYPE_MPEG_TS = 33 // RFC 3551: MP2T
 }

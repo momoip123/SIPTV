@@ -484,6 +484,21 @@ class PlayerViewModel(
     }
 
     private suspend fun startPlayback(channel: Channel, proxy: ProxyProfile?) {
+        // 协议解析、地址改写、RTSP 探测这些步骤以前没有兜底：
+        // 一旦抛异常就会顺着 viewModelScope 冒到未捕获处理器，直接把播放页带走（表现为点 UDP/RTSP 源闪退）。
+        try {
+            startPlaybackInternal(channel, proxy)
+        } catch (t: Throwable) {
+            Log.e(TAG, "startPlayback crashed channel=${channel.name} url=${channel.streamUrl}", t)
+            _uiState.value = _uiState.value.copy(
+                errorMessage = t.message ?: t.javaClass.simpleName,
+                isBuffering = false,
+                isPlaying = false
+            )
+        }
+    }
+
+    private suspend fun startPlaybackInternal(channel: Channel, proxy: ProxyProfile?) {
         sessionStartMs = System.currentTimeMillis()
         // udpxy 场景：绑定了启用中的 HTTP 代理且源地址是 udp/rtp 时，改写成网关 HTTP 地址
         val route = resolveRoute(channel.streamUrl, proxy)
