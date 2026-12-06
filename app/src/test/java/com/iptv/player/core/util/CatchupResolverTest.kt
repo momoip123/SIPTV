@@ -179,6 +179,19 @@ class CatchupResolverTest {
     }
 
     @Test
+    fun `回看占位符正则里没有孤立的右花括号（Android ICU 会抛 PatternSyntaxException）`() {
+        val pattern = CatchupResolver.placeholderPattern
+        pattern.forEachIndexed { index, ch ->
+            if (ch == '}') {
+                assertTrue(
+                    "index $index 的 } 没有转义：$pattern",
+                    index > 0 && pattern[index - 1] == '\\'
+                )
+            }
+        }
+    }
+
+    @Test
     fun `M3U 解析出 catchup 三个属性`() {
         val raw = "#EXTM3U\n" +
             "#EXTINF:-1 tvg-id=\"cctv1\" catchup=\"append\" catchup-days=\"7\" " +
@@ -202,5 +215,18 @@ class CatchupResolverTest {
         """.trimIndent()
         val parsed = M3uParser().parse(raw).channels.single()
         assertEquals(3, parsed.catchupDays)
+    }
+
+    @Test
+    fun `占位符正则不含 ICU 会拒绝的孤立右花括号`() {
+        // Android 17 的 ICU 正则引擎把顶层未转义的 `}` 判为语法错误，
+        // 这三个正则在 object 初始化时编译，一旦抛错整类初始化失败会让播放页崩溃。
+        val pattern = CatchupResolver.placeholderPattern
+        pattern.forEachIndexed { index, c ->
+            if (c == '}') {
+                assertTrue("index $index 的 } 未转义", index > 0 && pattern[index - 1] == '\\')
+            }
+        }
+        assertTrue(Regex(pattern).containsMatchIn("\${(b)yyyyMMddHHmmss}"))
     }
 }

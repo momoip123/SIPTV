@@ -41,11 +41,22 @@ object CatchupResolver {
         "chinamobile.com", "chinanet", "189.cn", "chinatelecom", "chinaunicom", "cmcc"
     )
 
-    /** ${(b)yyyyMMddHHmmss} / ${(e)HH:mm} 这类时间占位符 */
-    private val PLACEHOLDER = Regex("""\$\{\(([be])\)([^}]*)}""")
+    /**
+     * ${(b)yyyyMMddHHmmss} / ${(e)HH:mm} 这类时间占位符。
+     *
+     * 注意末尾的 `}` 必须写成 `\}`：Android 的 ICU 正则引擎不接受孤立的右花括号，
+     * 会抛 PatternSyntaxException。这三个正则在 object 初始化时编译，
+     * 一旦抛错就变成 ExceptionInInitializerError，直接让播放页崩掉。
+     */
+    private val PLACEHOLDER = Regex("""\$\{\(([be])\)([^\}]*)\}""")
     /** ${start} ${end} ${utc} ${lutc} 这类 Unix 秒占位符（Xtream / 常见 m3u 模板） */
-    private val UNIX_PLACEHOLDER = Regex("""\$\{(starttime|endtime|start|end|utc|lutc)}""", RegexOption.IGNORE_CASE)
-    private val CHANNEL_ID_PLACEHOLDER = Regex("""\$\{channelid}""", RegexOption.IGNORE_CASE)
+    private val UNIX_PLACEHOLDER =
+        Regex("""\$\{(starttime|endtime|start|end|utc|lutc)\}""", RegexOption.IGNORE_CASE)
+    private val CHANNEL_ID_PLACEHOLDER =
+        Regex("""\$\{channelid\}""", RegexOption.IGNORE_CASE)
+
+    /** 仅供单测断言：Android ICU 不接受孤立的右花括号，这里把模式串暴露出来做回归检查 */
+    internal val placeholderPattern: String get() = PLACEHOLDER.pattern
 
     /** 该频道是否支持回看：有 catchup-source，或地址是运营商时移源 */
     fun supports(streamUrl: String?, catchupSource: String?): Boolean {

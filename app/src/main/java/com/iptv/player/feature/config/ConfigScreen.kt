@@ -644,55 +644,6 @@ private fun SourceField(
 }
 
 
-@Composable
-private fun ConfigEmptyCard(text: String, actionLabel: String, onAction: () -> Unit) {
-    IptvCard(
-        modifier = Modifier.height(214.dp),
-        shape = RoundedCornerShape(IptvRadius.card)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .fillMaxHeight()
-                .padding(horizontal = 18.dp, vertical = 26.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(54.dp)
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f))
-                    .border(1.dp, glassBorderColor(), RoundedCornerShape(20.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Add,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(26.dp)
-                )
-            }
-            Spacer(modifier = Modifier.height(12.dp))
-            AutoFitText(
-                text = text,
-                style = IptvText.caption,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            PrimaryButton(
-                text = actionLabel,
-                onClick = onAction,
-                modifier = Modifier.width(180.dp),
-                icon = Icons.Filled.Add,
-                height = 44.dp
-            )
-        }
-    }
-}
-
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun SourceSection(
@@ -774,11 +725,7 @@ private fun SourceSection(
             .pointerInput(Unit) { detectTapGestures(onTap = { openSourceId = null }) }
     ) {
         if (sources.isEmpty()) {
-            ConfigEmptyCard(
-                text = stringResource(R.string.config_sources_empty),
-                actionLabel = stringResource(R.string.config_add_source_action),
-                onAction = onAdd
-            )
+            // 空态不再放大卡片，添加入口在右上角「＋」
         } else {
             sources.forEachIndexed { index, source ->
                 key(source.id) {
@@ -1206,11 +1153,7 @@ private fun EpgSection(
             .pointerInput(Unit) { detectTapGestures(onTap = { openEpgId = null }) }
     ) {
         if (sources.isEmpty()) {
-            ConfigEmptyCard(
-                text = stringResource(R.string.config_epg_empty),
-                actionLabel = stringResource(R.string.config_add_epg_action),
-                onAction = onAdd
-            )
+            // 空态不再放大卡片，添加入口在右上角「＋」
         } else {
             sources.forEachIndexed { index, source ->
                 key(source.id) {

@@ -30,7 +30,8 @@ import com.iptv.player.core.designsystem.theme.IptvText
 
 /**
  * 添加类型选择弹窗：iOS 液态白玻璃底板——半透冷白 + 高光渐变 + 细白边 + 柔和投影，
- * 背后窗口做系统级高斯模糊，尺寸只包住两个操作项。
+ * 背后窗口做系统级高斯模糊。只保留「添加直播源」「添加 EPG 源」两项，
+ * 收音机源的入口在收音机页自己的按钮上，不走这里。
  */
 @Composable
 fun AddSourceTypeDialog(
@@ -73,18 +74,6 @@ fun AddSourceTypeDialog(
             PillAction(
                 label = stringResource(R.string.config_add_source),
                 onClick = onAddSource
-            )
-            PillAction(
-                label = stringResource(R.string.config_add_auto),
-                onClick = onAddAuto
-            )
-            PillAction(
-                label = stringResource(R.string.config_add_radio),
-                onClick = onAddRadio
-            )
-            PillAction(
-                label = stringResource(R.string.config_add_web),
-                onClick = onAddWeb
             )
             PillAction(
                 label = stringResource(R.string.config_epg_add),

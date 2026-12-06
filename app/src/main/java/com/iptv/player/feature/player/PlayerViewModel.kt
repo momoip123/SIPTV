@@ -1622,6 +1622,17 @@ class PlayerViewModel(
     }
 
     private suspend fun loadEpgBlock(channel: Channel) {
+        // 节目单只是增强信息：任何异常（含第三方工具类的初始化失败）都不该把播放页带走
+        try {
+            loadEpgBlockOrThrow(channel)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (t: Throwable) {
+            Log.e("SIPTV-Playback", "loadEpgBlock failed channel=${channel.name}", t)
+        }
+    }
+
+    private suspend fun loadEpgBlockOrThrow(channel: Channel) {
         run {
             val epgSourceId = epgRepository.resolveEpgSourceId(channel.sourceId) ?: return
             // 兜底匹配：M3U 的 tvg-id 往往为空或与 XMLTV 命名体系不一致，
