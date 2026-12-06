@@ -147,6 +147,7 @@ dependencies {
     implementation(libs.androidx.media3.ui)
     implementation(libs.androidx.media3.datasource.okhttp)
     implementation(libs.androidx.media3.common)
+    implementation(libs.androidx.media3.session)
     // Media3 FFmpeg 软解扩展（nextlib 预编译库，含 arm64-v8a / armeabi-v7a / x86_64）
     implementation("io.github.anilbeesetti:nextlib-media3ext:1.7.1-0.9.0")
 

@@ -457,4 +457,6 @@
     <string name="radio_paused">En pause</string>
     <string name="radio_buffering">Mise en mémoire…</string>
     <string name="radio_error">Échec de lecture, touchez pour réessayer</string>
+    <string name="radio_stop">Arrêter</string>
+    <string name="radio_connecting">Connexion…</string>
 </resources>

@@ -457,4 +457,6 @@
     <string name="radio_paused">Angehalten</string>
     <string name="radio_buffering">Puffern…</string>
     <string name="radio_error">Wiedergabe fehlgeschlagen, zum Wiederholen tippen</string>
+    <string name="radio_stop">Stoppen</string>
+    <string name="radio_connecting">Verbinden…</string>
 </resources>

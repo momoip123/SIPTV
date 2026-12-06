@@ -507,4 +507,6 @@
     <string name="radio_paused">Paused</string>
     <string name="radio_buffering">Buffering…</string>
     <string name="radio_error">Playback failed, tap to retry</string>
+    <string name="radio_stop">Stop</string>
+    <string name="radio_connecting">Connecting…</string>
 </resources>

@@ -457,4 +457,6 @@
     <string name="radio_paused">En pausa</string>
     <string name="radio_buffering">Cargando…</string>
     <string name="radio_error">Error de reproducción, toca para reintentar</string>
+    <string name="radio_stop">Detener</string>
+    <string name="radio_connecting">Conectando…</string>
 </resources>

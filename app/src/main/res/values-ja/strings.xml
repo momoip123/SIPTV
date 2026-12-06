@@ -457,4 +457,6 @@
     <string name="radio_paused">一時停止中</string>
     <string name="radio_buffering">バッファリング中…</string>
     <string name="radio_error">再生に失敗しました。タップで再試行</string>
+    <string name="radio_stop">停止</string>
+    <string name="radio_connecting">接続中…</string>
 </resources>

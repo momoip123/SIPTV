@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -48,7 +49,8 @@ fun RadioPlayerScreen(
     state: RadioPlayerState,
     onBack: () -> Unit,
     onTogglePlayPause: () -> Unit,
-    onRetry: () -> Unit
+    onRetry: () -> Unit,
+    onStop: () -> Unit
 ) {
     val failed = state.error != null
 
@@ -81,6 +83,13 @@ fun RadioPlayerScreen(
                     style = IptvText.body16,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                Spacer(modifier = Modifier.weight(1f))
+                // 退出页面不会停止播音，这里给一个显式的「停止」入口
+                IptvIconButton(
+                    icon = Icons.Filled.Stop,
+                    contentDescription = stringResource(R.string.radio_stop),
+                    onClick = onStop
+                )
             }
 
             Spacer(modifier = Modifier.weight(1f))
@@ -103,11 +112,12 @@ fun RadioPlayerScreen(
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = when {
-                    failed -> stringResource(R.string.radio_error)
-                    state.isBuffering -> stringResource(R.string.radio_buffering)
-                    state.isPlaying -> stringResource(R.string.radio_playing)
-                    else -> stringResource(R.string.radio_paused)
+                text = when (state.phase) {
+                    RadioPlaybackPhase.ERROR -> stringResource(R.string.radio_error)
+                    RadioPlaybackPhase.BUFFERING -> stringResource(R.string.radio_buffering)
+                    RadioPlaybackPhase.PLAYING -> stringResource(R.string.radio_playing)
+                    RadioPlaybackPhase.PAUSED -> stringResource(R.string.radio_paused)
+                    RadioPlaybackPhase.IDLE -> stringResource(R.string.radio_connecting)
                 },
                 style = IptvText.caption,
                 color = if (failed) Color(0xFFFF8A80)
@@ -132,7 +142,9 @@ fun RadioPlayerScreen(
                     .clickable(onClick = if (failed) onRetry else onTogglePlayPause),
                 contentAlignment = Alignment.Center
             ) {
-                if (state.isBuffering && !failed) {
+                val busy = state.phase == RadioPlaybackPhase.BUFFERING ||
+                    state.phase == RadioPlaybackPhase.IDLE
+                if (busy && !failed) {
                     CircularProgressIndicator(
                         color = Color.White,
                         strokeWidth = 2.5.dp,
