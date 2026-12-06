@@ -165,6 +165,9 @@ data class PlayerUiState(
     val epgPrograms: List<EpgProgram> = emptyList(),
     /** 正在回看的节目；null 表示看的是直播 */
     val catchupProgram: EpgProgram? = null,
+    /** 回看窗口的起点/终点（毫秒时间戳）：拖进度条换时间点后窗口起点会随之变化 */
+    val catchupWindowStart: Long? = null,
+    val catchupWindowEnd: Long? = null,
     /** 正在切换轨道：直播切码率会短暂重缓冲，用轻量指示代替全屏遮挡 */
     val isSwitchingTrack: Boolean = false,
     val externalSubtitleName: String? = null,
@@ -181,6 +184,10 @@ data class PlayerUiState(
     val aiSubtitleConfig: AiSubtitleConfig = AiSubtitleConfig()
 ) {
     val nextProgram: EpgProgram? get() = epgUpcoming.firstOrNull()
+
+    /** 当前频道是否支持回看：决定播放页要不要显示时间轴进度条 */
+    val catchupAvailable: Boolean
+        get() = CatchupResolver.supports(channel?.streamUrl, channel?.catchupSource)
 }
 
 class PlayerViewModel(
@@ -194,6 +201,14 @@ class PlayerViewModel(
 
     private val _uiState = MutableStateFlow(PlayerUiState())
     val uiState: StateFlow<PlayerUiState> = _uiState.asStateFlow()
+
+    /**
+     * 播放位置单独成流：进度条每秒都要刷新，塞进 uiState 会让整个播放页每秒重组一次。
+     */
+    private val _positionMs = MutableStateFlow(0L)
+    val positionMs: StateFlow<Long> = _positionMs.asStateFlow()
+    private val _durationMs = MutableStateFlow(0L)
+    val durationMs: StateFlow<Long> = _durationMs.asStateFlow()
 
     /** 当前频道是 H5 直播页时，把地址交给 WebPlayerActivity 打开并接管播放 */
     private val _webPage = MutableStateFlow<WebPageTarget?>(null)
@@ -322,8 +337,12 @@ class PlayerViewModel(
                 currentLineId = channel.id,
                 errorMessage = null,
                 ipFamily = null,
-                catchupProgram = null
+                catchupProgram = null,
+                catchupWindowStart = null,
+                catchupWindowEnd = null
             )
+            _positionMs.value = 0L
+            _durationMs.value = 0L
             // 兼容 socks5=host:port&u=rtsp://... 这种内联代理地址：
             // 播放时临时拆成 SOCKS5 配置 + 真正的 RTSP 目标，不要求用户再建代理。
             val inline = InlineProxyLinkParser.parse(channel.streamUrl)
@@ -389,7 +408,9 @@ class PlayerViewModel(
                 errorMessage = null,
                 ipFamily = null,
                 isBuffering = true,
-                catchupProgram = null
+                catchupProgram = null,
+                catchupWindowStart = null,
+                catchupWindowEnd = null
             )
             observeChannelList()
             loadEpg(next)
@@ -409,14 +430,29 @@ class PlayerViewModel(
      * 拼出带 playseek 时间段的地址，只替换媒体源，当前频道与 EPG 保持不变。
      */
     fun playCatchup(program: EpgProgram) {
+        startCatchupAt(program, program.startTime)
+    }
+
+    /**
+     * 从节目的某个时间点开始回看。
+     *
+     * 时移服务器接受任意起止时间，所以拖进度条时直接把目标时刻当作流的起点，
+     * 不依赖播放器的 seek（很多运营商时移流是"文件式"，seek 并不可靠）。
+     */
+    private fun startCatchupAt(program: EpgProgram, fromMs: Long) {
         val channel = currentChannel ?: return
-        val url = CatchupResolver.urlFor(channel, program.startTime, program.endTime)
+        val from = fromMs.coerceIn(program.startTime, (program.endTime - 1_000L).coerceAtLeast(program.startTime))
+        val url = CatchupResolver.urlFor(channel, from, program.endTime)
         if (url.isNullOrBlank()) return
         autoFfmpegFallback = false
         viewModelScope.launch {
             saveWatchDuration()
+            _positionMs.value = 0L
+            _durationMs.value = 0L
             _uiState.value = _uiState.value.copy(
                 catchupProgram = program,
+                catchupWindowStart = from,
+                catchupWindowEnd = program.endTime,
                 isBuffering = true,
                 errorMessage = null
             )
@@ -427,14 +463,51 @@ class PlayerViewModel(
         }
     }
 
+    /**
+     * 时间轴拖动落点。
+     *
+     * - 落在回看窗口内：直接 seek，不重新起流（同一条时移流内跳转最快）
+     * - 落在直播区间（最近 20 秒内）：切回直播
+     * - 落在其他已播节目：按该时刻重新拼一条回看流
+     */
+    fun seekTimeline(targetMs: Long) {
+        val state = _uiState.value
+        val channel = currentChannel ?: return
+        if (!CatchupResolver.supports(channel)) return
+        val windowStart = state.catchupWindowStart
+        val windowEnd = state.catchupWindowEnd
+        if (windowStart != null && windowEnd != null && targetMs in windowStart until windowEnd) {
+            val offset = (targetMs - windowStart).coerceAtLeast(0L)
+            _exoPlayer.value?.let { player ->
+                runCatching { player.seekTo(offset) }
+                _positionMs.value = offset
+            }
+            return
+        }
+        val now = System.currentTimeMillis()
+        if (targetMs >= now - 20_000L) {
+            backToLive()
+            return
+        }
+        val programs = state.epgPrograms
+        val program = programs.firstOrNull { it.startTime <= targetMs && it.endTime > targetMs }
+            ?: programs.lastOrNull { it.endTime <= targetMs && it.endTime > 0L }
+            ?: return
+        startCatchupAt(program, targetMs)
+    }
+
     /** 从回看切回直播：用频道原始地址重新起播，EPG 与线路不变 */
     fun backToLive() {
         val channel = currentChannel ?: return
         autoFfmpegFallback = false
         viewModelScope.launch {
             saveWatchDuration()
+            _positionMs.value = 0L
+            _durationMs.value = 0L
             _uiState.value = _uiState.value.copy(
                 catchupProgram = null,
+                catchupWindowStart = null,
+                catchupWindowEnd = null,
                 isBuffering = true,
                 errorMessage = null
             )
@@ -706,7 +779,13 @@ class PlayerViewModel(
 
             while (true) {
                 delay(STATS_SAMPLE_MS)
-                _exoPlayer.value ?: continue
+                val activePlayer = _exoPlayer.value ?: continue
+                // 进度条需要秒级位置；duration 对直播是 TIME_UNSET(负值)，统一按 0 处理
+                val currentPosition = runCatching { activePlayer.currentPosition }.getOrDefault(0L)
+                val currentDuration = runCatching { activePlayer.duration }.getOrDefault(0L)
+                if (_positionMs.value != currentPosition) _positionMs.value = currentPosition
+                val normalizedDuration = if (currentDuration > 0L) currentDuration else 0L
+                if (_durationMs.value != normalizedDuration) _durationMs.value = normalizedDuration
                 val now = SystemClock.elapsedRealtime()
                 val span = now - winStart
                 if (span < STATS_WINDOW_MS) continue
