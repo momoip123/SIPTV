@@ -360,6 +360,8 @@
     <string name="player_subtitle_auto_desc">Choisi selon la langue des sous-titres, masqué sans correspondance</string>
     <string name="player_subtitle_empty_hint">Ce flux direct n\'a pas de sous-titres intégrés. Désactivez-les ou importez un fichier de sous-titres.</string>
     <string name="player_epg_now_hint">Touchez un programme pour les détails</string>
+    <string name="config_epg_importing">Importation</string>
+    <string name="config_progress_percent">%1$d%%</string>
     <string name="player_epg_replay">Revoir</string>
     <string name="player_epg_replaying">En lecture</string>
     <string name="player_epg_back_live">Retour au direct</string>

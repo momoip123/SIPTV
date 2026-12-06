@@ -104,11 +104,18 @@ interface EpgRepository {
     fun observePrograms(epgSourceId: Long, channelId: String, fromTime: Long = 0L): Flow<List<EpgProgram>>
     fun observeEpgChannels(epgSourceId: Long): Flow<List<EpgChannel>>
 
+    /**
+     * 新增 EPG 源。
+     *
+     * 源会先落库（配置页立即显示这张卡片），随后下载解析；
+     * [onProgress] 回传 (源 id, 进度百分比 0..100)，用于行内展示“加载到多少”。
+     */
     suspend fun addSource(
         name: String,
         url: String,
         connectTimeoutMs: Int = 15_000,
-        readTimeoutMs: Int = 30_000
+        readTimeoutMs: Int = 30_000,
+        onProgress: (sourceId: Long, percent: Int) -> Unit = { _, _ -> }
     ): ImportResult
 
     suspend fun updateSource(id: Long, name: String, url: String)

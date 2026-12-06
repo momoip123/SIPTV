@@ -48,8 +48,8 @@ class EpgRepositoryImpl(
     private val liveSourceDao get() = db.liveSourceDao()
 
     private companion object {
-        /** 只保留最近一天到未来一周的节目，避免长期占用磁盘 */
-        const val KEEP_PAST_MS = 24L * 60 * 60 * 1000
+        /** 保留最近一周（覆盖默认 7 天回看窗口）到未来一周的节目，避免长期占用磁盘 */
+        const val KEEP_PAST_MS = 7L * 24 * 60 * 60 * 1000
         const val KEEP_FUTURE_MS = 7L * 60 * 60 * 24 * 1000
         const val INSERT_CHUNK = 1500
     }
@@ -72,25 +72,68 @@ class EpgRepositoryImpl(
         name: String,
         url: String,
         connectTimeoutMs: Int,
-        readTimeoutMs: Int
+        readTimeoutMs: Int,
+        onProgress: (sourceId: Long, percent: Int) -> Unit
     ): ImportResult = withContext(Dispatchers.IO) {
         val trimmedName = name.trim()
         val trimmedUrl = url.trim()
         if (trimmedName.isEmpty()) return@withContext ImportResult.Failure("名称不能为空")
         if (!trimmedUrl.startsWith("http", true)) return@withContext ImportResult.Failure("链接必须以 http:// 或 https:// 开头")
 
+        // 先落一条空源：配置页立即出现这张卡片，随后按下载字节回报百分比，
+        // 而不是等整份节目单下完、解析完才突然出现。
+        val sourceId = epgSourceDao.insert(
+            EpgSourceEntity(
+                name = trimmedName,
+                url = trimmedUrl,
+                isDefault = epgSourceDao.findDefault() == null
+            )
+        )
+        onProgress(sourceId, 0)
+
         val epgFile = File(
             SIPTVStorage.dir(context, SIPTVStorage.EPG),
             SIPTVStorage.epgFile(trimmedName)
         )
+        var downloaded = 0L
+        var lastPercent = 0
         val parsed = try {
-            downloader.openStream(trimmedUrl, connectTimeoutMs, readTimeoutMs).use { input ->
+            val (input, contentLength) =
+                downloader.openStreamWithLength(trimmedUrl, connectTimeoutMs, readTimeoutMs)
+            input.use { rawInput ->
+                val progressInput = object : FilterInputStream(rawInput) {
+                    override fun read(): Int {
+                        val b = super.read()
+                        if (b >= 0) report(1L)
+                        return b
+                    }
+
+                    override fun read(b: ByteArray, off: Int, len: Int): Int {
+                        val read = super.read(b, off, len)
+                        if (read > 0) report(read.toLong())
+                        return read
+                    }
+
+                    private fun report(count: Long) {
+                        downloaded += count
+                        if (contentLength > 0) {
+                            // 解压后字节可能超过压缩长度，下载阶段最多报到 99%
+                            val percent = ((downloaded * 100) / contentLength)
+                                .toInt()
+                                .coerceIn(0, 99)
+                            if (percent > lastPercent) {
+                                lastPercent = percent
+                                onProgress(sourceId, percent)
+                            }
+                        }
+                    }
+                }
                 val output = runCatching { epgFile.outputStream() }.getOrNull()
                 try {
                     if (output != null) {
-                        parser.parse(TeeInputStream(input, output))
+                        parser.parse(TeeInputStream(progressInput, output))
                     } else {
-                        parser.parse(input)
+                        parser.parse(progressInput)
                     }
                 } finally {
                     output?.close()
@@ -98,38 +141,39 @@ class EpgRepositoryImpl(
             }
         } catch (e: SourceDownloader.DownloadException) {
             val message = if (e.message == "timeout") "请求超时，请检查网络或链接" else (e.message ?: "下载失败")
-            return@withContext ImportResult.Failure(message)
+            return@withContext failAndRemove(sourceId, message)
         } catch (e: IOException) {
-            return@withContext ImportResult.Failure("下载中断：${e.message ?: "网络不稳定，请重试"}")
+            return@withContext failAndRemove(sourceId, "下载中断：${e.message ?: "网络不稳定，请重试"}")
         } catch (e: OutOfMemoryError) {
-            return@withContext ImportResult.Failure("EPG 数据过大，设备内存不足，请换用更精简的 EPG 源")
+            return@withContext failAndRemove(sourceId, "EPG 数据过大，设备内存不足，请换用更精简的 EPG 源")
         } catch (e: Exception) {
-            return@withContext ImportResult.Failure("EPG 解析失败：${e.message ?: "格式不受支持"}")
+            return@withContext failAndRemove(sourceId, "EPG 解析失败：${e.message ?: "格式不受支持"}")
         }
 
         if (parsed.channels.isEmpty() && parsed.programs.isEmpty()) {
-            return@withContext ImportResult.Failure("没有解析到任何频道或节目，请确认是 XMLTV 格式")
+            return@withContext failAndRemove(sourceId, "没有解析到任何频道或节目，请确认是 XMLTV 格式")
         }
 
         val outcome = runCatching {
             db.withTransaction {
-                val isFirst = epgSourceDao.findDefault() == null
-                val id = epgSourceDao.insert(
-                    EpgSourceEntity(
-                        name = trimmedName,
-                        url = trimmedUrl,
-                        isDefault = isFirst
-                    )
-                )
-                storeParsed(id, parsed)
-                ImportResult.Success(id, parsed.channels.size, parsed.programs.size)
+                storeParsed(sourceId, parsed)
+                ImportResult.Success(sourceId, parsed.channels.size, parsed.programs.size)
             }
         }
         val result = outcome.getOrElse { e ->
-            ImportResult.Failure(e.message ?: "保存 EPG 失败")
+            failAndRemove(sourceId, e.message ?: "保存 EPG 失败")
         }
-        if (result is ImportResult.Success) autoMapAllChannels()
+        if (result is ImportResult.Success) {
+            onProgress(sourceId, 100)
+            autoMapAllChannels()
+        }
         result
+    }
+
+    /** 导入失败：删掉预先插入的空源，避免配置页留下一条空卡片 */
+    private suspend fun failAndRemove(sourceId: Long, message: String): ImportResult {
+        runCatching { epgSourceDao.deleteById(sourceId) }
+        return ImportResult.Failure(message)
     }
 
     override suspend fun updateSource(id: Long, name: String, url: String) {

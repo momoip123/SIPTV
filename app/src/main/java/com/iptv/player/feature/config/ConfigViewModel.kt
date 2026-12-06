@@ -50,7 +50,9 @@ data class ConfigUiState(
     /** 频道源测速结果，key 为源 id */
     val channelLatency: Map<Long, LatencyState> = emptyMap(),
     /** 节目单源测速结果，key 为源 id */
-    val epgLatency: Map<Long, LatencyState> = emptyMap()
+    val epgLatency: Map<Long, LatencyState> = emptyMap(),
+    /** 节目单导入进度，key 为源 id，value 为 0..100 的百分比 */
+    val epgProgress: Map<Long, Int> = emptyMap()
 )
 
 sealed interface ConfigEvent {
@@ -87,7 +89,8 @@ class ConfigViewModel(
     private data class BusyState(
         val sourceId: Long? = null,
         val epgId: Long? = null,
-        val latency: Map<String, LatencyState> = emptyMap()
+        val latency: Map<String, LatencyState> = emptyMap(),
+        val epgProgress: Map<Long, Int> = emptyMap()
     )
 
     /** 排序后的乐观顺序：松手立刻按新顺序重组，等 Room 推送同序数据后再释放，避免先弹回原位再跳过去 */
@@ -131,7 +134,8 @@ class ConfigViewModel(
                 .mapKeys { it.key.removePrefix("channel:").toLong() },
             epgLatency = busyState.latency
                 .filterKeys { it.startsWith("epg:") }
-                .mapKeys { it.key.removePrefix("epg:").toLong() }
+                .mapKeys { it.key.removePrefix("epg:").toLong() },
+            epgProgress = busyState.epgProgress
         )
     }.stateIn(
         scope = viewModelScope,
@@ -302,14 +306,21 @@ class ConfigViewModel(
         if (name.isBlank() || url.isBlank()) return
         viewModelScope.launch {
             busy.value = busy.value.copy(epgId = -1L)
-            when (val result = epgRepository.addSource(name, url)) {
+            // 源立即入库，配置页马上出现卡片；下载过程中行内显示百分比
+            val result = epgRepository.addSource(name = name, url = url) { id, percent ->
+                busy.value = busy.value.copy(
+                    epgId = id,
+                    epgProgress = busy.value.epgProgress + (id to percent)
+                )
+            }
+            when (result) {
                 is ImportResult.Success -> _events.emit(
                     ConfigEvent.EpgUpdated(result.channelCount, result.groupCount)
                 )
                 is ImportResult.Duplicate -> _events.emit(ConfigEvent.Duplicate)
                 is ImportResult.Failure -> _events.emit(ConfigEvent.EpgFailed(result.message))
             }
-            busy.value = busy.value.copy(epgId = null)
+            busy.value = busy.value.copy(epgId = null, epgProgress = emptyMap())
         }
     }
 

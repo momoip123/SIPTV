@@ -360,6 +360,8 @@
     <string name="player_subtitle_auto_desc">자막 언어 설정에 따라 자동 선택, 일치하지 않으면 표시하지 않습니다</string>
     <string name="player_subtitle_empty_hint">이 라이브 스트림에는 내장 자막이 없습니다. 자막을 끄거나 외부 자막 파일을 가져오세요.</string>
     <string name="player_epg_now_hint">프로그램을 탭하여 상세 보기</string>
+    <string name="config_epg_importing">불러오는 중</string>
+    <string name="config_progress_percent">%1$d%%</string>
     <string name="player_epg_replay">다시보기</string>
     <string name="player_epg_replaying">다시보기 중</string>
     <string name="player_epg_back_live">라이브로</string>

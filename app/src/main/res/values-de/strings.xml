@@ -360,6 +360,8 @@
     <string name="player_subtitle_auto_desc">Gewählt nach Untertitelsprache, bei keinem Treffer ausgeblendet</string>
     <string name="player_subtitle_empty_hint">Dieser Live-Stream hat keine eingebetteten Untertitel. Untertitel aus oder eine Untertiteldatei importieren.</string>
     <string name="player_epg_now_hint">Sendung antippen für Details</string>
+    <string name="config_epg_importing">Importiere</string>
+    <string name="config_progress_percent">%1$d%%</string>
     <string name="player_epg_replay">Wiederholung</string>
     <string name="player_epg_replaying">Wiederholung läuft</string>
     <string name="player_epg_back_live">Zurück zum Live</string>

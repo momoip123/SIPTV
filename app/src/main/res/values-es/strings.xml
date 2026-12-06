@@ -360,6 +360,8 @@
     <string name="player_subtitle_auto_desc">Elegido por preferencia de subtítulos, oculto si no coincide</string>
     <string name="player_subtitle_empty_hint">Este stream en directo no tiene subtítulos integrados. Desactívalos o importa un archivo de subtítulos.</string>
     <string name="player_epg_now_hint">Toca un programa para ver detalles</string>
+    <string name="config_epg_importing">Importando</string>
+    <string name="config_progress_percent">%1$d%%</string>
     <string name="player_epg_replay">Repetición</string>
     <string name="player_epg_replaying">En repetición</string>
     <string name="player_epg_back_live">Volver al directo</string>

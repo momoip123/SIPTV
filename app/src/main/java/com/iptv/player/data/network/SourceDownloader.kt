@@ -65,7 +65,20 @@ class SourceDownloader {
         connectTimeoutMs: Int = 15_000,
         readTimeoutMs: Int = 30_000,
         userAgent: String? = null
-    ): InputStream = withContext(Dispatchers.IO) {
+    ): InputStream = openStreamWithLength(url, connectTimeoutMs, readTimeoutMs, userAgent).first
+
+    /**
+     * 同 [openStream]，额外返回服务器声明的 Content-Length（未知时为 -1），
+     * 供 EPG 导入显示下载百分比。
+     *
+     * 注意：长度是压缩后的字节数，解压后读到的字节可能更多，调用方需要自行 clamp。
+     */
+    suspend fun openStreamWithLength(
+        url: String,
+        connectTimeoutMs: Int = 15_000,
+        readTimeoutMs: Int = 30_000,
+        userAgent: String? = null
+    ): Pair<InputStream, Long> = withContext(Dispatchers.IO) {
         var attempt = 0
         var firstError: DownloadException? = null
         while (true) {
@@ -98,7 +111,7 @@ class SourceDownloader {
         connectTimeoutMs: Int,
         readTimeoutMs: Int,
         userAgent: String?
-    ): InputStream {
+    ): Pair<InputStream, Long> {
         val request = buildGetRequest(url, userAgent)
         val response = try {
             clientWith(connectTimeoutMs, readTimeoutMs).newCall(request).execute()
@@ -122,7 +135,7 @@ class SourceDownloader {
         // 传输层可能已经 gzip 压缩过一次，文件本身又可能是 .gz，这里按魔数逐层展开
         var stream: InputStream = body.byteStream()
         stream = unwrapGzipLayers(stream, maxLayers = 2)
-        return LimitedInputStream(stream, MAX_STREAM_BYTES)
+        return LimitedInputStream(stream, MAX_STREAM_BYTES) to body.contentLength()
     }
 
     suspend fun downloadText(

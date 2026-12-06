@@ -29,8 +29,8 @@ import com.iptv.player.core.designsystem.theme.IptvSpacing
 import com.iptv.player.core.designsystem.theme.IptvText
 
 /**
- * 添加类型选择弹窗：整体一块深色玻璃底板（高斯模糊 + 细白边 + 投影），
- * 尺寸只包住两个操作项，避免背后频道卡文字透出。
+ * 添加类型选择弹窗：iOS 液态白玻璃底板——半透冷白 + 高光渐变 + 细白边 + 柔和投影，
+ * 背后窗口做系统级高斯模糊，尺寸只包住两个操作项。
  */
 @Composable
 fun AddSourceTypeDialog(
@@ -47,20 +47,20 @@ fun AddSourceTypeDialog(
                 .fillMaxWidth()
                 .padding(horizontal = 26.dp, vertical = 16.dp)
                 .shadow(
-                    elevation = 26.dp,
-                    shape = RoundedCornerShape(22.dp),
-                    ambientColor = Color(0x66000000),
-                    spotColor = Color(0x66000000)
+                    elevation = 30.dp,
+                    shape = RoundedCornerShape(24.dp),
+                    ambientColor = Color(0x40000000),
+                    spotColor = Color(0x40000000)
                 )
-                .clip(RoundedCornerShape(22.dp))
-                // 深色玻璃底板：模糊过的背景透上来一点，文字仍然压得住
-                .background(Color(0xD91B1B22))
+                .clip(RoundedCornerShape(24.dp))
+                // 液态白玻璃：冷白半透底 + 顶部高光，模糊后的背景透上来呈磨砂质感
+                .background(Color(0xCCF4F5F9))
                 .background(
                     Brush.verticalGradient(
-                        listOf(Color(0x1FFFFFFF), Color(0x0AFFFFFF))
+                        listOf(Color(0xD9FFFFFF), Color(0x4DFFFFFF))
                     )
                 )
-                .border(1.dp, Color(0x3DFFFFFF), RoundedCornerShape(22.dp))
+                .border(1.dp, Color(0xA6FFFFFF), RoundedCornerShape(24.dp))
                 .padding(10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
@@ -77,6 +77,9 @@ fun AddSourceTypeDialog(
     }
 }
 
+/** 液态白底上的深色文字，保证对比度 */
+private val DialoTextColor = Color(0xFF1B1C20)
+
 @Composable
 private fun PillAction(
     label: String,
@@ -86,8 +89,8 @@ private fun PillAction(
         modifier = Modifier.height(68.dp),
         onClick = onClick,
         shape = RoundedCornerShape(16.dp),
-        container = Color(0x16FFFFFF),
-        borderColor = Color(0x2EFFFFFF)
+        container = Color(0x0F1B1C20),
+        borderColor = Color(0x141B1C20)
     ) {
         Row(
             modifier = Modifier
@@ -99,7 +102,7 @@ private fun PillAction(
             AutoFitText(
                 text = label,
                 style = IptvText.body15.copy(fontWeight = FontWeight.SemiBold),
-                color = MaterialTheme.colorScheme.onSurface,
+                color = DialoTextColor,
                 maxLines = 1,
                 modifier = Modifier.weight(1f)
             )

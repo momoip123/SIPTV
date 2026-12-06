@@ -456,6 +456,8 @@
     <string name="player_subtitle_auto_desc">按字幕语言偏好自动选择，无匹配则不显示</string>
     <string name="player_subtitle_empty_hint">当前直播流没有内嵌字幕。可关闭字幕，或导入外部字幕文件。</string>
     <string name="player_epg_now_hint">点击节目查看详情</string>
+    <string name="config_epg_importing">正在导入</string>
+    <string name="config_progress_percent">%1$d%%</string>
     <string name="player_epg_replay">回看</string>
     <string name="player_epg_replaying">回看中</string>
     <string name="player_epg_back_live">返回直播</string>

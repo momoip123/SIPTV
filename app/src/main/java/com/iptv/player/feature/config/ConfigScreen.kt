@@ -260,6 +260,7 @@ fun ConfigScreen(
                 ConfigSection.EPG -> EpgSection(
                     sources = state.epgSources,
                     busyEpgId = state.busyEpgId,
+                    progress = state.epgProgress,
                     latency = state.epgLatency,
                     onAdd = { showAddMenu = true },
                     onRefresh = viewModel::refreshEpg,
@@ -273,11 +274,12 @@ fun ConfigScreen(
             Spacer(modifier = Modifier.height(IptvSpacing.contentBottomInset))
         }
 
+        // 底部悬浮导航栏高 66dp + 上下 10dp 内边距，通知必须抬到它上面，不能被挡住
         SnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(IptvSpacing.lg)
+                .padding(start = IptvSpacing.lg, end = IptvSpacing.lg, bottom = 102.dp)
         )
     }
 
@@ -1056,6 +1058,7 @@ private fun CompactIconAction(
 private fun EpgSection(
     sources: List<EpgSource>,
     busyEpgId: Long?,
+    progress: Map<Long, Int> = emptyMap(),
     latency: Map<Long, LatencyState>,
     onAdd: () -> Unit,
     onRefresh: (EpgSource) -> Unit,
@@ -1242,6 +1245,18 @@ private fun EpgSection(
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
                                     if (busyEpgId == source.id) {
+                                    val percent = progress[source.id]
+                                    if (percent != null) {
+                                        Text(
+                                            text = stringResource(
+                                                R.string.config_progress_percent,
+                                                percent
+                                            ),
+                                            style = IptvText.badge,
+                                            color = Color.White
+                                        )
+                                        Spacer(modifier = Modifier.width(5.dp))
+                                    }
                                     CircularProgressIndicator(
                                         modifier = Modifier.size(12.dp),
                                         strokeWidth = 1.5.dp,
@@ -1258,14 +1273,30 @@ private fun EpgSection(
                                 )
                             }
                             Spacer(modifier = Modifier.height(3.dp))
-                            AutoFitText(
-                                text = stringResource(R.string.config_epg_programs, source.programCount) +
+                            val importing = busyEpgId == source.id
+                            val percent = progress[source.id]
+                            val subtitle = if (importing) {
+                                buildString {
+                                    append(stringResource(R.string.config_epg_importing))
+                                    if (percent != null) {
+                                        append(" · ")
+                                        append(
+                                            stringResource(R.string.config_progress_percent, percent)
+                                        )
+                                    }
+                                }
+                            } else {
+                                stringResource(R.string.config_epg_programs, source.programCount) +
                                     " · " + stringResource(
                                         R.string.config_epg_updated,
                                         TimeFormat.shortDateTime(source.updatedAt)
-                                    ),
+                                    )
+                            }
+                            AutoFitText(
+                                text = subtitle,
                                 style = IptvText.caption.copy(fontSize = 12.sp),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = if (importing) Color.White.copy(alpha = 0.86f)
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1
                             )
                         }

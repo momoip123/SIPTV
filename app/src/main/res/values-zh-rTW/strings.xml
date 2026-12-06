@@ -360,6 +360,8 @@
     <string name="player_subtitle_auto_desc">依字幕語言偏好自動選擇，無符合則不顯示</string>
     <string name="player_subtitle_empty_hint">目前直播串流沒有內嵌字幕。可關閉字幕，或匯入外部字幕檔。</string>
     <string name="player_epg_now_hint">點一下節目查看詳情</string>
+    <string name="config_epg_importing">正在匯入</string>
+    <string name="config_progress_percent">%1$d%%</string>
     <string name="player_epg_replay">回看</string>
     <string name="player_epg_replaying">回看中</string>
     <string name="player_epg_back_live">返回直播</string>

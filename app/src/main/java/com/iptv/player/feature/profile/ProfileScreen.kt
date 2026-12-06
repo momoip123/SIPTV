@@ -264,11 +264,12 @@ fun ProfileScreen(
             Spacer(modifier = Modifier.height(IptvSpacing.contentBottomInset))
         }
 
+        // 底部悬浮导航栏高 66dp + 上下 10dp 内边距，通知抬到它上面才不会重叠
         SnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(IptvSpacing.lg)
+                .padding(start = IptvSpacing.lg, end = IptvSpacing.lg, bottom = 102.dp)
         )
     }
 
