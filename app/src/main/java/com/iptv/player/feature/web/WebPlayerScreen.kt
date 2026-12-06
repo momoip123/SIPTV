@@ -17,10 +17,13 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -29,9 +32,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Fullscreen
+import androidx.compose.material.icons.rounded.FullscreenExit
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -51,9 +58,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.iptv.player.R
+import com.iptv.player.core.designsystem.theme.IptvSpacing
+import com.iptv.player.ui.components.AutoFitText
+import com.iptv.player.ui.components.iptvPageGradient
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import com.iptv.player.R
 import kotlinx.coroutines.delay
 import org.json.JSONObject
 
@@ -71,6 +81,8 @@ private enum class WebPlayState { Loading, Playing, Failed, Unavailable }
 fun WebPlayerScreen(
     url: String,
     title: String,
+    isFullscreen: Boolean = false,
+    onToggleFullscreen: () -> Unit = {},
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
@@ -118,220 +130,323 @@ fun WebPlayerScreen(
         }
     }
 
-    Box(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black)
+            .iptvPageGradient()
     ) {
-        AndroidView(
-            modifier = Modifier.fillMaxSize(),
-            factory = { ctx ->
-                // 系统 WebView 缺失/被禁用时这里会抛异常，直接给提示页，不进死循环
-                val created = runCatching {
-                    WebView(ctx).apply {
-                        runCatching { setBackgroundColor(AndroidColor.BLACK) }
-                        runCatching { configureWebSettings(settings) }
-                        runCatching {
-                            addJavascriptInterface(
-                                object {
-                                    @JavascriptInterface
-                                    fun onState(code: String, detail: String) {
-                                        mainHandler.post {
-                                            when (code) {
-                                                "playing" -> {
-                                                    everPlayed = true
-                                                    refreshing = false
-                                                    state = WebPlayState.Playing
-                                                    errorCode = null
-                                                }
-                                                "refreshing" -> refreshing = true
-                                                "error" -> {
-                                                    refreshing = false
-                                                    state = WebPlayState.Failed
-                                                    errorCode = detail
-                                                }
-                                            }
-                                        }
-                                    }
-                                },
-                                "SiptvBridge"
-                            )
-                        }
-                        runCatching {
-                            webViewClient = object : WebViewClient() {
-                                override fun onPageFinished(view: WebView?, url: String?) {
-                                    super.onPageFinished(view, url)
-                                    runCatching { view?.injectPlayerScripts() }
-                                }
+        // 竖屏和普通播放页一个样子：顶部标题栏 + 16:9 画面，不再强制横屏铺满
+        val portrait = maxWidth < maxHeight
 
-                                override fun onReceivedError(
-                                    view: WebView?,
-                                    request: android.webkit.WebResourceRequest?,
-                                    error: android.webkit.WebResourceError?
-                                ) {
-                                    super.onReceivedError(view, request, error)
-                                    // 只处理主文档失败，子资源失败交给脚本自愈
-                                    if (request?.isForMainFrame != true) return
-                                    mainHandler.post {
-                                        if (everPlayed) return@post
-                                        state = WebPlayState.Failed
-                                        errorCode = "load-failed"
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }.getOrNull()
-
-                if (created == null) {
-                    webViewRef[0] = null
-                    // 组合期不能直接改状态，推到下一帧
-                    mainHandler.post { state = WebPlayState.Unavailable }
-                    View(ctx)
-                } else {
-                    webViewRef[0] = created
-                    mainHandler.post { webViewReady = true }
-                    created
-                }
-            }
-        )
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .statusBarsPadding()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            GlassRoundButton(icon = Icons.Rounded.ArrowBack, onClick = onBack)
-            GlassRoundButton(
-                icon = Icons.Rounded.Refresh,
-                onClick = { reloadToken += 1 }
+        if (portrait) {
+            WebPortraitTopBar(
+                title = title,
+                onBack = onBack,
+                onToggleFullscreen = onToggleFullscreen,
+                onReload = { reloadToken += 1 },
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .statusBarsPadding()
             )
         }
 
-        AnimatedVisibility(
-            visible = refreshing && state != WebPlayState.Failed,
-            enter = fadeIn(),
-            exit = fadeOut(),
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .statusBarsPadding()
-                .padding(top = 16.dp)
+        // 画面容器：竖屏是 16:9 卡片，横屏铺满。modifier 变化不会重建 WebView
+        Box(
+            modifier = if (portrait) {
+                Modifier
+                    .align(Alignment.TopStart)
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(
+                        top = 56.dp,
+                        start = IptvSpacing.screenHorizontal,
+                        end = IptvSpacing.screenHorizontal
+                    )
+                    .aspectRatio(16f / 9f)
+            } else {
+                Modifier.fillMaxSize()
+            }
         ) {
-            Row(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .background(Color(0xCC000000))
-                    .border(1.dp, Color(0x26FFFFFF), RoundedCornerShape(50))
-                    .padding(horizontal = 14.dp, vertical = 7.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                CircularProgressIndicator(
-                    color = Color.White,
-                    strokeWidth = 1.5.dp,
-                    modifier = Modifier.size(12.dp)
-                )
-                Text(
-                    text = stringResource(R.string.web_player_refreshing),
-                    color = Color(0xE6FFFFFF),
-                    fontSize = 12.sp
-                )
-            }
-        }
-
-        if (state == WebPlayState.Loading) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color(0xA6000000)),
-                contentAlignment = Alignment.Center
+                    .background(Color.Black)
             ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    CircularProgressIndicator(
-                        color = Color.White,
-                        strokeWidth = 2.dp,
-                        modifier = Modifier.size(32.dp)
-                    )
-                    Text(
-                        text = stringResource(R.string.web_player_loading),
-                        color = Color(0xE6FFFFFF),
-                        fontSize = 13.sp
-                    )
+            AndroidView(
+                modifier = Modifier.fillMaxSize(),
+                factory = { ctx ->
+                    // 系统 WebView 缺失/被禁用时这里会抛异常，直接给提示页，不进死循环
+                    val created = runCatching {
+                        WebView(ctx).apply {
+                            runCatching { setBackgroundColor(AndroidColor.BLACK) }
+                            runCatching { configureWebSettings(settings) }
+                            runCatching {
+                                addJavascriptInterface(
+                                    object {
+                                        @JavascriptInterface
+                                        fun onState(code: String, detail: String) {
+                                            mainHandler.post {
+                                                when (code) {
+                                                    "playing" -> {
+                                                        everPlayed = true
+                                                        refreshing = false
+                                                        state = WebPlayState.Playing
+                                                        errorCode = null
+                                                    }
+                                                    "refreshing" -> refreshing = true
+                                                    "error" -> {
+                                                        refreshing = false
+                                                        state = WebPlayState.Failed
+                                                        errorCode = detail
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "SiptvBridge"
+                                )
+                            }
+                            runCatching {
+                                webViewClient = object : WebViewClient() {
+                                    override fun onPageFinished(view: WebView?, url: String?) {
+                                        super.onPageFinished(view, url)
+                                        runCatching { view?.injectPlayerScripts() }
+                                    }
+
+                                    override fun onReceivedError(
+                                        view: WebView?,
+                                        request: android.webkit.WebResourceRequest?,
+                                        error: android.webkit.WebResourceError?
+                                    ) {
+                                        super.onReceivedError(view, request, error)
+                                        // 只处理主文档失败，子资源失败交给脚本自愈
+                                        if (request?.isForMainFrame != true) return
+                                        mainHandler.post {
+                                            if (everPlayed) return@post
+                                            state = WebPlayState.Failed
+                                            errorCode = "load-failed"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }.getOrNull()
+
+                    if (created == null) {
+                        webViewRef[0] = null
+                        // 组合期不能直接改状态，推到下一帧
+                        mainHandler.post { state = WebPlayState.Unavailable }
+                        View(ctx)
+                    } else {
+                        webViewRef[0] = created
+                        mainHandler.post { webViewReady = true }
+                        created
+                    }
                 }
-            }
-        }
+            )
 
-        if (state == WebPlayState.Failed || state == WebPlayState.Unavailable) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color(0xF2000000)),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(
+                AnimatedVisibility(
+                    visible = refreshing && state != WebPlayState.Failed,
+                    enter = fadeIn(),
+                    exit = fadeOut(),
                     modifier = Modifier
-                        .widthIn(max = 340.dp)
-                        .padding(horizontal = 28.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                        .align(Alignment.TopCenter)
+                        .padding(top = 10.dp)
                 ) {
-                    if (title.isNotBlank()) {
-                        Text(
-                            text = title,
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(Color(0xCC000000))
+                            .border(1.dp, Color(0x26FFFFFF), RoundedCornerShape(50))
+                            .padding(horizontal = 14.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        CircularProgressIndicator(
                             color = Color.White,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            textAlign = TextAlign.Center
+                            strokeWidth = 1.5.dp,
+                            modifier = Modifier.size(12.dp)
+                        )
+                        Text(
+                            text = stringResource(R.string.web_player_refreshing),
+                            color = Color(0xE6FFFFFF),
+                            fontSize = 12.sp
                         )
                     }
-                    Text(
-                        text = stringResource(
-                            if (state == WebPlayState.Unavailable) {
-                                R.string.web_player_unavailable
-                            } else {
-                                R.string.web_player_failed
-                            }
-                        ),
-                        color = Color(0xB3FFFFFF),
-                        fontSize = 13.sp,
-                        textAlign = TextAlign.Center
-                    )
-                    Text(
-                        text = stringResource(
-                            if (state == WebPlayState.Unavailable) {
-                                R.string.web_player_unavailable_hint
-                            } else {
-                                reasonRes(errorCode)
-                            }
-                        ),
-                        color = Color(0x80FFFFFF),
-                        fontSize = 12.sp,
-                        textAlign = TextAlign.Center
-                    )
-                    Row(
-                        modifier = Modifier.padding(top = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                }
+
+                if (state == WebPlayState.Loading) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Color(0xA6000000)),
+                        contentAlignment = Alignment.Center
                     ) {
-                        if (state != WebPlayState.Unavailable) {
-                            PillButton(
-                                label = stringResource(R.string.web_player_retry),
-                                filled = true,
-                                onClick = { reloadToken += 1 }
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            CircularProgressIndicator(
+                                color = Color.White,
+                                strokeWidth = 2.dp,
+                                modifier = Modifier.size(32.dp)
+                            )
+                            Text(
+                                text = stringResource(R.string.web_player_loading),
+                                color = Color(0xE6FFFFFF),
+                                fontSize = 13.sp
                             )
                         }
-                        PillButton(
-                            label = stringResource(R.string.web_player_back),
-                            filled = state == WebPlayState.Unavailable,
-                            onClick = onBack
-                        )
                     }
                 }
+
+                if (state == WebPlayState.Failed || state == WebPlayState.Unavailable) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Color(0xF2000000)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .widthIn(max = 340.dp)
+                                .padding(horizontal = 28.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            if (title.isNotBlank()) {
+                                Text(
+                                    text = title,
+                                    color = Color.White,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                            Text(
+                                text = stringResource(
+                                    if (state == WebPlayState.Unavailable) {
+                                        R.string.web_player_unavailable
+                                    } else {
+                                        R.string.web_player_failed
+                                    }
+                                ),
+                                color = Color(0xB3FFFFFF),
+                                fontSize = 13.sp,
+                                textAlign = TextAlign.Center
+                            )
+                            Text(
+                                text = stringResource(
+                                    if (state == WebPlayState.Unavailable) {
+                                        R.string.web_player_unavailable_hint
+                                    } else {
+                                        reasonRes(errorCode)
+                                    }
+                                ),
+                                color = Color(0x80FFFFFF),
+                                fontSize = 12.sp,
+                                textAlign = TextAlign.Center
+                            )
+                            Row(
+                                modifier = Modifier.padding(top = 8.dp),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                if (state != WebPlayState.Unavailable) {
+                                    PillButton(
+                                        label = stringResource(R.string.web_player_retry),
+                                        filled = true,
+                                        onClick = { reloadToken += 1 }
+                                    )
+                                }
+                                PillButton(
+                                    label = stringResource(R.string.web_player_back),
+                                    filled = state == WebPlayState.Unavailable,
+                                    onClick = onBack
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 横屏/全屏时保留悬浮按钮，竖屏用顶部标题栏里的按钮
+        if (!portrait) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                GlassRoundButton(icon = Icons.Rounded.ArrowBack, onClick = onBack)
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    GlassRoundButton(
+                        icon = if (isFullscreen) Icons.Rounded.FullscreenExit
+                        else Icons.Rounded.Fullscreen,
+                        onClick = onToggleFullscreen
+                    )
+                    GlassRoundButton(
+                        icon = Icons.Rounded.Refresh,
+                        onClick = { reloadToken += 1 }
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** 竖屏顶部栏：与普通播放页一致——左返回、中标题、右全屏/刷新 */
+@Composable
+private fun WebPortraitTopBar(
+    title: String,
+    onBack: () -> Unit,
+    onToggleFullscreen: () -> Unit,
+    onReload: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier.height(56.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        AutoFitText(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onBackground,
+            maxLines = 1,
+            modifier = Modifier
+                .padding(horizontal = 64.dp)
+                .align(Alignment.Center)
+        )
+        IconButton(
+            onClick = onBack,
+            modifier = Modifier.align(Alignment.CenterStart)
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.ArrowBack,
+                contentDescription = stringResource(R.string.web_player_back),
+                tint = MaterialTheme.colorScheme.onBackground
+            )
+        }
+        Row(
+            modifier = Modifier.align(Alignment.CenterEnd),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = onToggleFullscreen) {
+                Icon(
+                    imageVector = Icons.Rounded.Fullscreen,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onBackground
+                )
+            }
+            IconButton(onClick = onReload) {
+                Icon(
+                    imageVector = Icons.Rounded.Refresh,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onBackground
+                )
             }
         }
     }
