@@ -2,6 +2,7 @@ package com.iptv.player.data.repository
 
 import androidx.room.withTransaction
 import com.iptv.player.data.local.IptvDatabase
+import com.iptv.player.core.util.ChannelGroupGuesser
 import com.iptv.player.data.local.entity.ChannelEntity
 import com.iptv.player.data.local.entity.FavoriteEntity
 import com.iptv.player.data.local.entity.PlaybackHistoryEntity
@@ -297,7 +298,11 @@ internal fun mergeChannels(channels: List<Channel>): List<Channel> {
 
     return buckets.map { bucket ->
         val first = bucket.rep
-        first.copy(
+        // 同一个频道在不同源里可能只有一部分写了分组：合并后沿用第一个有分组的名字，
+        // 否则会把本来归在「央视」「卫视」里的频道降级成无分组
+        val grouped = bucket.members.firstOrNull { !it.groupName.isNullOrBlank() }
+        val merged = first.copy(
+            groupName = grouped?.groupName ?: first.groupName,
             isFavorite = bucket.members.any { it.isFavorite },
             // 同一个地址被多个源重复收录时只留一条，避免出现两条一模一样的线路
             lines = bucket.members
@@ -314,6 +319,12 @@ internal fun mergeChannels(channels: List<Channel>): List<Channel> {
                 }
                 .distinctBy { it.url }
         )
+        // 整个源都没写分组时，按频道名补一个分类，避免这些频道只能挤在「全部」里
+        if (merged.groupName.isNullOrBlank()) {
+            merged.copy(groupName = ChannelGroupGuesser.guess(merged.name))
+        } else {
+            merged
+        }
     }
 }
 

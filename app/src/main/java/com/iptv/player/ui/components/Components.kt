@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -362,6 +363,7 @@ fun GlassAlertDialog(
     properties: DialogProperties = DialogProperties()
 ) {
     val shape = RoundedCornerShape(24.dp)
+    val dialogProperties = properties
     // 有系统级背景模糊时用纯玻璃；低版本没有模糊，补一层薄暗底保证文字可读
     val canBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     // 表单类弹窗（输入框多）用近实底深色面板，避免文字和背景糊在一起
@@ -373,12 +375,21 @@ fun GlassAlertDialog(
     }
     AlertDialog(
         onDismissRequest = onDismissRequest,
+        // decorFitsSystemWindows=false 才能拿到输入法 inset；否则键盘会直接盖住表单
+        properties = DialogProperties(
+            dismissOnBackPress = dialogProperties.dismissOnBackPress,
+            dismissOnClickOutside = dialogProperties.dismissOnClickOutside,
+            securePolicy = dialogProperties.securePolicy,
+            usePlatformDefaultWidth = dialogProperties.usePlatformDefaultWidth,
+            decorFitsSystemWindows = false
+        ),
         confirmButton = {
             // 必须在 Dialog 内容槽里执行，才能拿到弹窗自己的 Window
             DialogWindowBlur(radiusDp = 64)
             confirmButton()
         },
         modifier = modifier
+            .imePadding()
             .shadow(
                 elevation = 28.dp,
                 shape = shape,
@@ -402,8 +413,7 @@ fun GlassAlertDialog(
         text = text,
         shape = shape,
         containerColor = Color.Transparent,
-        tonalElevation = 0.dp,
-        properties = properties
+        tonalElevation = 0.dp
     )
 }
 
@@ -428,7 +438,8 @@ fun IptvFixedTopBarPage(
         )
         // 标题下方需要常驻的板块（如配置分段、我的资料卡）
         pinnedContent()
-        Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
+        // imePadding：键盘弹出时把滚动区整体上推，否则底部输入框会被输入法挡住
+        Box(modifier = Modifier.fillMaxWidth().weight(1f).imePadding()) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
