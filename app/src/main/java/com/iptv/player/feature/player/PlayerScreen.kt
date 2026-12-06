@@ -54,6 +54,8 @@ import androidx.compose.material.icons.filled.Brightness6
 import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material.icons.filled.HighQuality
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Replay10
+import androidx.compose.material.icons.filled.Forward10
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material.icons.filled.SkipPrevious
@@ -572,6 +574,35 @@ fun PlayerScreen(
                     onPlayerViewReady = { playerViewRef.value = it }
                 )
 
+                // 回看源（节目单里有回看入口）才显示：竖屏在画面底部叠一条时间轴
+                val showCatchupBar = state.catchupAvailable && state.epgPrograms.isNotEmpty()
+                if (showCatchupBar && !isLandscape) {
+                    EpgTimelineBar(
+                        state = state,
+                        positionMs = playbackPosition,
+                        onSeek = viewModel::seekTimeline,
+                        modifier = Modifier.align(Alignment.BottomCenter)
+                    )
+                }
+                if (showCatchupBar) {
+                    SeekNudgeButton(
+                        icon = Icons.Filled.Replay10,
+                        label = "10s",
+                        onClick = { viewModel.skipBy(-10_000L) },
+                        modifier = Modifier
+                            .align(Alignment.CenterStart)
+                            .padding(start = if (isLandscape) 20.dp else 4.dp)
+                    )
+                    SeekNudgeButton(
+                        icon = Icons.Filled.Forward10,
+                        label = "10s",
+                        onClick = { viewModel.skipBy(10_000L) },
+                        modifier = Modifier
+                            .align(Alignment.CenterEnd)
+                            .padding(end = if (isLandscape) 20.dp else 4.dp)
+                    )
+                }
+
                 if (state.aiSubtitleEnabled) state.aiSubtitle?.let { line ->
                     AiSubtitleOverlay(
                         line = line,
@@ -732,13 +763,6 @@ fun PlayerScreen(
 
             if (!isLandscape) {
                 Spacer(modifier = Modifier.height(12.dp))
-                EpgTimelineBar(
-                    state = state,
-                    positionMs = playbackPosition,
-                    standalone = true,
-                    onSeek = viewModel::seekTimeline
-                )
-                Spacer(modifier = Modifier.height(8.dp))
                 PortraitControlBar(
                     state = state,
                     recording = recording,
@@ -1868,6 +1892,10 @@ private data class TimelineSegment(val start: Long, val end: Long, val title: St
 private fun formatClock(millis: Long): String =
     SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(millis))
 
+/** 进度条上方的「22:00 12/06」：时刻 + 日期，和节目单里的时间口径一致 */
+private fun formatClockDate(millis: Long): String =
+    SimpleDateFormat("HH:mm MM/dd", Locale.getDefault()).format(Date(millis))
+
 private fun startOfToday(): Long {
     val calendar = Calendar.getInstance()
     calendar.set(Calendar.HOUR_OF_DAY, 0)
@@ -1878,25 +1906,23 @@ private fun startOfToday(): Long {
 }
 
 /**
- * 播放时间轴。
+ * 播放时间轴（参考主流 IPTV 播放器：节目信息在轨道上方，轨道横贯整宽）。
  *
- * - 看直播时：显示「当天」的节目分段，指针跟着真实时间走；
- * - 看回看时：显示当前这段回看的区间，指针跟着播放位置走。
+ * - 看直播：窗口是当天 00:00-24:00，指针跟着真实时间走；
+ * - 看回看：窗口固定为整期节目，指针 = 流起点 + 播放位置。
  *
- * 拖动/点击松手后把落点时间交给 [onSeek]：落在直播区间就拉回直播，
- * 落在别的已播节目就按那个时刻重新拼一条回看流，所以两种模式下都能随意拖拽。
+ * 拖动松手后把落点交给 [onSeek]，由上层按目标时刻重新拼 playseek 地址起播；
+ * 这里不使用 seek——运营商时移流是 live window，seek 会被拉回直播边缘。
  */
 @Composable
 private fun EpgTimelineBar(
     state: PlayerUiState,
     positionMs: Long,
-    standalone: Boolean,
     onSeek: (Long) -> Unit,
     modifier: Modifier = Modifier
 ) {
     if (!state.catchupAvailable) return
 
-    // 直播模式下指针要自己走：每秒取一次系统时间
     var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -1918,10 +1944,13 @@ private fun EpgTimelineBar(
     if (windowEnd <= windowStart) return
     val span = (windowEnd - windowStart).toFloat()
 
-    val playhead = if (catchup != null) windowStart + positionMs else nowMs
+    val streamStart = if (catchup != null) (state.catchupStreamStart ?: windowStart) else nowMs
+    val playhead = (if (catchup != null) streamStart + positionMs else nowMs)
+        .coerceIn(windowStart, windowEnd)
+
     var dragging by remember { mutableStateOf(false) }
     var dragTime by remember { mutableLongStateOf(0L) }
-    val shownTime = if (dragging) dragTime else playhead.coerceIn(windowStart, windowEnd)
+    val shownTime = if (dragging) dragTime else playhead
 
     val segments = remember(state.epgPrograms, windowStart, windowEnd) {
         state.epgPrograms.mapNotNull { program ->
@@ -1932,61 +1961,72 @@ private fun EpgTimelineBar(
         }
     }
 
-    val activeSegment: TimelineSegment? = if (dragging) {
-        segments.firstOrNull { shownTime >= it.start && shownTime < it.end }
+    val programs = state.epgPrograms.sortedBy { it.startTime }
+    // 拖动时按落点时间找节目；不拖动时回看用当前节目、直播用正在播的节目
+    val currentProgram = if (dragging) {
+        programs.firstOrNull { it.startTime <= shownTime && it.endTime > shownTime }
     } else if (catchup != null) {
-        segments.firstOrNull { catchup.startTime >= it.start - 1 && catchup.startTime < it.end }
+        catchup
     } else {
-        segments.firstOrNull { shownTime >= it.start && shownTime < it.end }
-    }
+        programs.firstOrNull { it.startTime <= nowMs && it.endTime > nowMs }
+    } ?: catchup
 
-    val headline = when {
-        dragging -> activeSegment?.title.orEmpty()
-        catchup != null -> catchup.title
-        else -> state.epgNow?.title.orEmpty()
-    }
-    val timeLabel = when {
-        activeSegment != null -> "${formatClock(activeSegment.start)} - ${formatClock(activeSegment.end)}"
-        else -> formatClock(shownTime)
+    val nextProgram = currentProgram?.let { current ->
+        programs.firstOrNull { it.startTime >= current.endTime }
     }
 
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .then(
-                if (standalone) {
-                    Modifier
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0x99000000))
-                        .padding(horizontal = 12.dp, vertical = 8.dp)
-                } else {
-                    Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                }
+            .background(
+                Brush.verticalGradient(
+                    listOf(Color(0x00000000), Color(0x99000000), Color(0xD9000000))
+                )
             )
+            .padding(start = 10.dp, end = 10.dp, top = 10.dp, bottom = 6.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = headline,
-                color = Color.White,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Medium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = timeLabel,
-                color = Color.White.copy(alpha = 0.72f),
-                fontSize = 11.sp,
-                maxLines = 1
-            )
+        Row(verticalAlignment = Alignment.Bottom) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = formatClockDate(shownTime),
+                    color = Color.White,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1
+                )
+                Text(
+                    text = currentProgram?.title.orEmpty(),
+                    color = Color.White.copy(alpha = 0.82f),
+                    fontSize = 11.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            if (nextProgram != null) {
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        text = formatClockDate(nextProgram.startTime),
+                        color = Color.White.copy(alpha = 0.9f),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1
+                    )
+                    Text(
+                        text = nextProgram.title,
+                        color = Color.White.copy(alpha = 0.7f),
+                        fontSize = 11.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
         }
-        Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(4.dp))
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(18.dp)
+                .height(20.dp)
                 .pointerInput(windowStart, windowEnd) {
                     val width = size.width.toFloat().coerceAtLeast(1f)
                     detectHorizontalDragGestures(
@@ -2014,52 +2054,73 @@ private fun EpgTimelineBar(
                     }
                 }
         ) {
-            val trackHeight = 4.dp.toPx()
+            val trackHeight = 3.dp.toPx()
             val trackTop = (size.height - trackHeight) / 2f
             val radius = CornerRadius(trackHeight / 2f, trackHeight / 2f)
+            val playheadFraction = ((shownTime - windowStart).toFloat() / span).coerceIn(0f, 1f)
+
             drawRoundRect(
-                color = Color.White.copy(alpha = 0.18f),
+                color = Color.White.copy(alpha = 0.28f),
                 topLeft = Offset(0f, trackTop),
                 size = Size(size.width, trackHeight),
                 cornerRadius = radius
             )
-            val playheadFraction = ((shownTime - windowStart).toFloat() / span).coerceIn(0f, 1f)
-            segments.forEach { segment ->
-                val left = ((segment.start - windowStart).toFloat() / span) * size.width
-                val right = ((segment.end - windowStart).toFloat() / span) * size.width
-                val segmentWidth = (right - left).coerceAtLeast(1f)
-                val isActive = segment.start <= shownTime && segment.end > shownTime
-                val alpha = when {
-                    isActive -> 0.92f
-                    segment.end <= shownTime -> 0.42f
-                    else -> 0.26f
-                }
-                drawRoundRect(
-                    color = Color.White.copy(alpha = alpha),
-                    topLeft = Offset(left, trackTop),
-                    size = Size(segmentWidth, trackHeight),
-                    cornerRadius = radius
-                )
-            }
+            // 已播出的部分用红色，和参考图一致
             drawRoundRect(
-                color = Color.White.copy(alpha = 0.55f),
+                color = Color(0xFFE53935),
                 topLeft = Offset(0f, trackTop),
                 size = Size(size.width * playheadFraction, trackHeight),
                 cornerRadius = radius
             )
+            // 节目分界刻度
+            segments.drop(1).forEach { segment ->
+                val x = ((segment.start - windowStart).toFloat() / span) * size.width
+                drawRoundRect(
+                    color = Color.White.copy(alpha = 0.75f),
+                    topLeft = Offset(x - 0.5.dp.toPx(), trackTop),
+                    size = Size(1.dp.toPx(), trackHeight),
+                    cornerRadius = CornerRadius(0.5.dp.toPx(), 0.5.dp.toPx())
+                )
+            }
             val pointerX = (size.width * playheadFraction).coerceIn(0f, size.width)
-            drawRoundRect(
-                color = Color.White,
-                topLeft = Offset(pointerX - 1.dp.toPx(), 0f),
-                size = Size(2.dp.toPx(), size.height),
-                cornerRadius = CornerRadius(1.dp.toPx(), 1.dp.toPx())
-            )
             drawCircle(
                 color = Color.White,
-                radius = 3.5.dp.toPx(),
+                radius = 5.dp.toPx(),
                 center = Offset(pointerX, trackTop + trackHeight / 2f)
             )
         }
+    }
+}
+
+/** 左右两侧的快退 / 快进按钮（±10 秒），只在源支持回看时出现 */
+@Composable
+private fun SeekNudgeButton(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .size(50.dp)
+            .clip(CircleShape)
+            .background(Color(0x59000000))
+            .clickable(onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            tint = Color.White,
+            modifier = Modifier.size(22.dp)
+        )
+        Text(
+            text = label,
+            color = Color.White.copy(alpha = 0.85f),
+            fontSize = 9.sp,
+            lineHeight = 10.sp
+        )
     }
 }
 
@@ -2084,15 +2145,15 @@ private fun PlayerBottomOverlay(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(Brush.verticalGradient(listOf(Color(0x00000000), Color(0xCC000000))))
+            .background(Brush.verticalGradient(listOf(Color(0x00000000), Color(0x99000000))))
     ) {
-        // 回看时间轴叠在按钮行上方；不支持回看的源不显示
-        EpgTimelineBar(
-            state = state,
-            positionMs = positionMs,
-            standalone = false,
-            onSeek = onSeekTimeline
-        )
+        if (state.catchupAvailable && state.epgPrograms.isNotEmpty()) {
+            EpgTimelineBar(
+                state = state,
+                positionMs = positionMs,
+                onSeek = onSeekTimeline
+            )
+        }
     Row(
         modifier = Modifier
             .fillMaxWidth()

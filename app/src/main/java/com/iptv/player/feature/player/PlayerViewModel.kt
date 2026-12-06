@@ -165,9 +165,11 @@ data class PlayerUiState(
     val epgPrograms: List<EpgProgram> = emptyList(),
     /** 正在回看的节目；null 表示看的是直播 */
     val catchupProgram: EpgProgram? = null,
-    /** 回看窗口的起点/终点（毫秒时间戳）：拖进度条换时间点后窗口起点会随之变化 */
+    /** 回看窗口（整期节目）的起止时间；窗口固定不随拖动变化，进度条才不会跳动 */
     val catchupWindowStart: Long? = null,
     val catchupWindowEnd: Long? = null,
+    /** 当前这条回看流的实际起点：拖到 22:10 后它是 22:10，指针=流起点+播放位置 */
+    val catchupStreamStart: Long? = null,
     /** 正在切换轨道：直播切码率会短暂重缓冲，用轻量指示代替全屏遮挡 */
     val isSwitchingTrack: Boolean = false,
     val externalSubtitleName: String? = null,
@@ -339,7 +341,8 @@ class PlayerViewModel(
                 ipFamily = null,
                 catchupProgram = null,
                 catchupWindowStart = null,
-                catchupWindowEnd = null
+                catchupWindowEnd = null,
+                catchupStreamStart = null
             )
             _positionMs.value = 0L
             _durationMs.value = 0L
@@ -410,7 +413,8 @@ class PlayerViewModel(
                 isBuffering = true,
                 catchupProgram = null,
                 catchupWindowStart = null,
-                catchupWindowEnd = null
+                catchupWindowEnd = null,
+                catchupStreamStart = null
             )
             observeChannelList()
             loadEpg(next)
@@ -451,8 +455,10 @@ class PlayerViewModel(
             _durationMs.value = 0L
             _uiState.value = _uiState.value.copy(
                 catchupProgram = program,
-                catchupWindowStart = from,
+                // 窗口固定为整期节目，流的起点单独记：这样换时间点起播时进度条不会重排
+                catchupWindowStart = program.startTime,
                 catchupWindowEnd = program.endTime,
+                catchupStreamStart = from,
                 isBuffering = true,
                 errorMessage = null
             )
@@ -466,34 +472,54 @@ class PlayerViewModel(
     /**
      * 时间轴拖动落点。
      *
-     * - 落在回看窗口内：直接 seek，不重新起流（同一条时移流内跳转最快）
-     * - 落在直播区间（最近 20 秒内）：切回直播
-     * - 落在其他已播节目：按该时刻重新拼一条回看流
+     * 注意这里不再用 player.seekTo：运营商时移流本质是「从某个时刻开始的直播流」，
+     * 窗口是 live window，seek 会被拉回直播边缘（表现为拖完又跳回原处）。
+     * 时移服务器接受任意起点，所以直接按目标时刻重新拼一条 playseek 地址最可靠。
      */
     fun seekTimeline(targetMs: Long) {
         val state = _uiState.value
         val channel = currentChannel ?: return
         if (!CatchupResolver.supports(channel)) return
-        val windowStart = state.catchupWindowStart
-        val windowEnd = state.catchupWindowEnd
-        if (windowStart != null && windowEnd != null && targetMs in windowStart until windowEnd) {
-            val offset = (targetMs - windowStart).coerceAtLeast(0L)
-            _exoPlayer.value?.let { player ->
-                runCatching { player.seekTo(offset) }
-                _positionMs.value = offset
-            }
-            return
-        }
         val now = System.currentTimeMillis()
-        if (targetMs >= now - 20_000L) {
+        if (targetMs >= now - 15_000L) {
             backToLive()
             return
         }
-        val programs = state.epgPrograms
-        val program = programs.firstOrNull { it.startTime <= targetMs && it.endTime > targetMs }
-            ?: programs.lastOrNull { it.endTime <= targetMs && it.endTime > 0L }
+        val program = state.epgPrograms.firstOrNull { it.startTime <= targetMs && it.endTime > targetMs }
+            ?: state.epgPrograms.lastOrNull { it.endTime <= targetMs && it.endTime > 0L }
             ?: return
         startCatchupAt(program, targetMs)
+    }
+
+    /**
+     * 回看时快退/快进（左右两侧按钮，±10 秒）。
+     *
+     * 直播状态下只有「快退」有意义：它把播放位置带到 10 秒前并进入回看；
+     * 快进在直播状态原地不动（已经在直播边缘）。
+     */
+    fun skipBy(deltaMs: Long) {
+        val state = _uiState.value
+        val channel = currentChannel ?: return
+        if (!CatchupResolver.supports(channel)) return
+        val now = System.currentTimeMillis()
+        val program = state.catchupProgram
+        if (program == null) {
+            if (deltaMs >= 0) return
+            val currentProgram = state.epgPrograms
+                .firstOrNull { it.startTime <= now && it.endTime > now }
+                ?: return
+            val target = (now + deltaMs).coerceAtLeast(currentProgram.startTime)
+            startCatchupAt(currentProgram, target)
+            return
+        }
+        val streamStart = state.catchupStreamStart ?: program.startTime
+        val target = (streamStart + _positionMs.value + deltaMs)
+            .coerceIn(program.startTime, (program.endTime - 1_000L).coerceAtLeast(program.startTime))
+        if (target >= now - 15_000L) {
+            backToLive()
+            return
+        }
+        startCatchupAt(program, target)
     }
 
     /** 从回看切回直播：用频道原始地址重新起播，EPG 与线路不变 */
@@ -508,6 +534,7 @@ class PlayerViewModel(
                 catchupProgram = null,
                 catchupWindowStart = null,
                 catchupWindowEnd = null,
+                catchupStreamStart = null,
                 isBuffering = true,
                 errorMessage = null
             )
