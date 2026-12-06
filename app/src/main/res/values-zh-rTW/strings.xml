@@ -439,4 +439,7 @@
     <string name="web_player_unavailable">系統 WebView 無法使用，無法播放網頁頻道</string>
     <string name="web_player_unavailable_hint">請更新系統中的「Android System WebView」後再試</string>
     <string name="web_player_error_load">網頁開啟失敗，請檢查網路或位址</string>
+    <string name="config_add_auto">自動更新 M3U</string>
+    <string name="add_auto_title">自動更新 M3U</string>
+    <string name="add_auto_desc">只儲存這個列表位址。頻道播放失敗時會自動重新下載列表，依頻道名稱換成新位址，收藏與歷史都不會遺失。</string>
 </resources>

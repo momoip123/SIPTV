@@ -439,4 +439,7 @@
     <string name="web_player_unavailable">システム WebView が利用できないため、この Web チャンネルを再生できません</string>
     <string name="web_player_unavailable_hint">システムの「Android System WebView」を更新してから再試行してください</string>
     <string name="web_player_error_load">ページを開けませんでした。ネットワークかアドレスを確認してください</string>
+    <string name="config_add_auto">M3U 自動更新</string>
+    <string name="add_auto_title">M3U 自動更新</string>
+    <string name="add_auto_desc">このリストの URL だけを保存します。チャンネルの再生に失敗すると、リストを再取得してチャンネル名で新しいアドレスに差し替えます。お気に入りと履歴は保持されます。</string>
 </resources>

@@ -439,4 +439,7 @@
     <string name="web_player_unavailable">WebView système indisponible, impossible de lire cette chaîne web</string>
     <string name="web_player_unavailable_hint">Mettez à jour « Android System WebView » puis réessayez</string>
     <string name="web_player_error_load">La page n\'a pas pu s\'ouvrir. Vérifiez le réseau ou l\'adresse</string>
+    <string name="config_add_auto">Mise à jour auto M3U</string>
+    <string name="add_auto_title">Mise à jour auto M3U</string>
+    <string name="add_auto_desc">Seule l\'URL de la liste est conservée. En cas d\'échec d\'une chaîne, l\'appli retélécharge la liste et remplace l\'adresse par nom de chaîne, sans perdre favoris ni historique.</string>
 </resources>

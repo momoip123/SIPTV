@@ -9,6 +9,7 @@ import com.iptv.player.data.network.SourceDownloader
 import com.iptv.player.data.parser.M3uParser
 import com.iptv.player.data.parser.ParseException
 import com.iptv.player.di.AppContainer
+import com.iptv.player.domain.model.SourceType
 import com.iptv.player.domain.repository.ImportResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -51,20 +52,28 @@ data class AddSourceUiState(
     val savedCount: Int = 0
 )
 
-class AddSourceViewModel(private val container: AppContainer) : ViewModel() {
+class AddSourceViewModel(
+    private val container: AppContainer,
+    /** 「自动更新 M3U」模式：只用链接导入，保存后该源会开启失效自愈 */
+    private val autoRefresh: Boolean = false
+) : ViewModel() {
 
     private val context: Context = container.context
     private val repository = container.sourceRepository
     private val downloader: SourceDownloader = container.downloader
     private val parser = M3uParser()
 
-    private val _uiState = MutableStateFlow(AddSourceUiState())
+    private val _uiState = MutableStateFlow(
+        AddSourceUiState(tab = if (autoRefresh) ImportTab.URL else ImportTab.FILE)
+    )
     val uiState: StateFlow<AddSourceUiState> = _uiState.asStateFlow()
 
     private val _events = MutableSharedFlow<AddSourceEvent>()
     val events: SharedFlow<AddSourceEvent> = _events.asSharedFlow()
 
     fun onTabChange(tab: ImportTab) {
+        // 自动更新模式只走链接导入，不允许切到文本/文件
+        if (autoRefresh) return
         _uiState.update { it.copy(tab = tab) }
     }
 
@@ -259,13 +268,14 @@ class AddSourceViewModel(private val container: AppContainer) : ViewModel() {
                         emit(AddSourceEvent.EmptyInput)
                         return@launch
                     }
+                    val type = if (autoRefresh) SourceType.AUTO_M3U else SourceType.URL
                     if (state.content.isNotBlank()) {
                         repository.importFromUrlWithContent(
-                            state.name, url, state.content, state.userAgent
+                            state.name, url, state.content, state.userAgent, type
                         )
                     } else {
                         repository.importFromUrl(
-                            state.name, url, userAgent = state.userAgent
+                            state.name, url, userAgent = state.userAgent, type = type
                         )
                     }
                 }
@@ -287,7 +297,7 @@ class AddSourceViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     fun reset() {
-        _uiState.value = AddSourceUiState()
+        _uiState.value = AddSourceUiState(tab = if (autoRefresh) ImportTab.URL else ImportTab.FILE)
     }
 
     private fun displayName(uri: Uri): String {

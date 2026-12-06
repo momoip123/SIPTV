@@ -9,6 +9,7 @@ import com.iptv.player.data.local.entity.ChannelGroupEntity
 import com.iptv.player.data.local.entity.LiveSourceEntity
 import com.iptv.player.data.network.SourceDownloader
 import com.iptv.player.data.parser.M3uParser
+import com.iptv.player.core.util.AutoSourceMatcher
 import com.iptv.player.data.parser.ParseException
 import com.iptv.player.data.parser.ParsedPlaylist
 import com.iptv.player.domain.model.LiveSource
@@ -125,7 +126,8 @@ class SourceRepositoryImpl(
         url: String,
         connectTimeoutMs: Int,
         readTimeoutMs: Int,
-        userAgent: String?
+        userAgent: String?,
+        type: SourceType
     ): ImportResult {
         val trimmedUrl = url.trim()
         if (trimmedUrl.isEmpty()) return ImportResult.Failure("链接不能为空")
@@ -152,7 +154,7 @@ class SourceRepositoryImpl(
         val displayName = name.trim().ifEmpty { trimmedUrl.substringAfterLast('/').ifBlank { "网络直播源" } }
         return createSource(
             name = displayName,
-            type = SourceType.URL,
+            type = type,
             url = trimmedUrl,
             fileName = null,
             content = content,
@@ -165,7 +167,8 @@ class SourceRepositoryImpl(
         name: String,
         url: String,
         content: String,
-        userAgent: String?
+        userAgent: String?,
+        type: SourceType
     ): ImportResult {
         val trimmedUrl = url.trim()
         if (trimmedUrl.isEmpty()) return ImportResult.Failure("链接不能为空")
@@ -181,13 +184,48 @@ class SourceRepositoryImpl(
         val displayName = name.trim().ifEmpty { trimmedUrl.substringAfterLast('/').ifBlank { "网络直播源" } }
         return createSource(
             name = displayName,
-            type = SourceType.URL,
+            type = type,
             url = trimmedUrl,
             fileName = null,
             content = content,
             playlist = playlist,
             userAgent = userAgent
         )
+    }
+
+    /** 自动更新型源：重新下载列表并按频道名替换地址 */
+    override suspend fun refreshAutoSource(
+        id: Long,
+        connectTimeoutMs: Int,
+        readTimeoutMs: Int
+    ): ImportResult {
+        val source = sourceDao.getById(id) ?: return ImportResult.Failure("节目源不存在")
+        if (source.type != SourceType.AUTO_M3U.name) {
+            return ImportResult.Failure("该节目源不是自动更新类型")
+        }
+        val url = source.url ?: return ImportResult.Failure("该节目源没有可用链接")
+        val content = try {
+            downloader.downloadText(url, connectTimeoutMs, readTimeoutMs, source.userAgent)
+        } catch (e: SourceDownloader.DownloadException) {
+            val message = if (e.message == "timeout") "请求超时" else (e.message ?: "下载失败")
+            return ImportResult.Failure(message)
+        }
+        if (content.isBlank()) return ImportResult.Failure("列表内容为空")
+        val playlist = try {
+            parser.parse(content)
+        } catch (e: ParseException) {
+            return ImportResult.Failure(e.message ?: "解析失败")
+        }
+        return runCatching {
+            persistPlaylist(id, playlist, matchByName = true)
+            sourceDao.update(
+                source.copy(
+                    content = content,
+                    updatedAt = System.currentTimeMillis()
+                )
+            )
+            ImportResult.Success(id, channelDao.countBySource(id), playlist.groups.size)
+        }.getOrElse { e -> ImportResult.Failure(e.message ?: "刷新失败") }
     }
 
     private suspend fun createSource(
@@ -240,7 +278,11 @@ class SourceRepositoryImpl(
      * - 首次导入时写入全部频道
      * - 刷新时按媒体地址匹配：已有频道保留收藏与 EPG 映射，只更新名称/分组；新地址新增；消失的地址删除
      */
-    private suspend fun persistPlaylist(sourceId: Long, playlist: ParsedPlaylist) {
+    private suspend fun persistPlaylist(
+        sourceId: Long,
+        playlist: ParsedPlaylist,
+        matchByName: Boolean = false
+    ) {
         db.withTransaction {
             val existingGroups = groupDao.getBySource(sourceId)
             val groupByName = existingGroups.associateBy { it.name }.toMutableMap()
@@ -269,16 +311,26 @@ class SourceRepositoryImpl(
                 }
             }
 
-            val existingChannels = channelDao.getBySource(sourceId).associateBy { it.streamUrl }
+            val existingList = channelDao.getBySource(sourceId)
+            // 自动更新源：地址会变，先按地址、再按频道名配对，保住频道 id（收藏/历史/EPG 都挂在 id 上）
+            val matchedIds = AutoSourceMatcher.match(
+                existing = existingList.map { AutoSourceMatcher.Candidate(it.id, it.name, it.streamUrl) },
+                incoming = playlist.channels.map { AutoSourceMatcher.Candidate(-1L, it.name, it.streamUrl) },
+                allowNameFallback = matchByName
+            )
+            val existingById = existingList.associateBy { it.id }
+            val usedIds = mutableSetOf<Long>()
             val updates = mutableListOf<ChannelEntity>()
             val inserts = mutableListOf<ChannelEntity>()
 
             playlist.channels.forEachIndexed { index, parsed ->
                 val groupId = parsed.groupName?.let { groupByName[it]?.id }
-                val matched = existingChannels[parsed.streamUrl]
+                val matched = matchedIds[index]?.let { existingById[it] }
                 if (matched != null) {
+                    usedIds += matched.id
                     updates += matched.copy(
                         name = parsed.name,
+                        streamUrl = parsed.streamUrl,
                         logoUrl = parsed.logoUrl ?: matched.logoUrl,
                         groupId = groupId,
                         tvgId = parsed.tvgId ?: matched.tvgId,
@@ -305,9 +357,9 @@ class SourceRepositoryImpl(
                 }
             }
 
-            val obsoleteIds = existingChannels.entries
-                .filter { entry -> playlist.channels.none { it.streamUrl == entry.key } }
-                .map { it.value.id }
+            val obsoleteIds = existingList
+                .filter { it.id !in usedIds && playlist.channels.none { p -> p.streamUrl == it.streamUrl } }
+                .map { it.id }
             if (obsoleteIds.isNotEmpty()) channelDao.deleteByIds(obsoleteIds)
             if (updates.isNotEmpty()) channelDao.updateAll(updates)
             if (inserts.isNotEmpty()) channelDao.insertAll(inserts)
@@ -337,7 +389,7 @@ class SourceRepositoryImpl(
     ): ImportResult {
         val source = sourceDao.getById(id) ?: return ImportResult.Failure("节目源不存在")
         val content: String = when (source.type) {
-            SourceType.URL.name -> {
+            SourceType.URL.name, SourceType.AUTO_M3U.name -> {
                 val url = source.url ?: return ImportResult.Failure("该源没有可用链接")
                 try {
                     downloader.downloadText(url, connectTimeoutMs, readTimeoutMs, source.userAgent)
@@ -357,7 +409,7 @@ class SourceRepositoryImpl(
         }
 
         return runCatching {
-            persistPlaylist(id, playlist)
+            persistPlaylist(id, playlist, matchByName = source.type == SourceType.AUTO_M3U.name)
             sourceDao.update(
                 source.copy(
                     content = content,

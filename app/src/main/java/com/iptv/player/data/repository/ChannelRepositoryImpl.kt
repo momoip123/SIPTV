@@ -107,6 +107,14 @@ class ChannelRepositoryImpl(private val db: IptvDatabase) : ChannelRepository {
 
     override fun observeHistoryCount(): Flow<Int> = historyDao.observeCount()
 
+    override suspend fun findChannelByName(sourceId: Long, name: String): Channel? {
+        val target = normalizeChannelName(name)
+        if (target.isEmpty()) return null
+        val list = channelDao.getBySource(sourceId)
+        val hit = list.firstOrNull { normalizeChannelName(it.name) == target } ?: return null
+        return getChannel(hit.id)
+    }
+
     override suspend fun getChannel(id: Long): Channel? {
         val entity = channelDao.getById(id) ?: return null
         val groupName = entity.groupId?.let { groupDao.getById(it)?.name }

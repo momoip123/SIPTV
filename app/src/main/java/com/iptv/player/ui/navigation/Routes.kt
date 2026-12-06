@@ -4,6 +4,7 @@ package com.iptv.player.ui.navigation
 object Routes {
     const val CHANNEL = "channel"
     const val ADD = "add"
+    const val ADD_AUTO = "add/auto"
     const val ADD_WEB = "add/web"
     const val CONFIG = "config"
     const val PROFILE = "profile"

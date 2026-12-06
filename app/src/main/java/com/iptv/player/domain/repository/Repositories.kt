@@ -8,6 +8,7 @@ import com.iptv.player.domain.model.EpgSource
 import com.iptv.player.domain.model.FavoriteItem
 import com.iptv.player.domain.model.LiveSource
 import com.iptv.player.domain.model.PlaybackRecord
+import com.iptv.player.domain.model.SourceType
 import kotlinx.coroutines.flow.Flow
 
 /** 导入结果 */
@@ -39,7 +40,8 @@ interface SourceRepository {
         url: String,
         connectTimeoutMs: Int = 8000,
         readTimeoutMs: Int = 8000,
-        userAgent: String? = null
+        userAgent: String? = null,
+        type: SourceType = SourceType.URL
     ): ImportResult
 
     /** 使用已经下载好的内容导入网络源，避免重复下载 */
@@ -47,13 +49,24 @@ interface SourceRepository {
         name: String,
         url: String,
         content: String,
-        userAgent: String? = null
+        userAgent: String? = null,
+        type: SourceType = SourceType.URL
     ): ImportResult
 
     suspend fun refreshSource(
         id: Long,
         connectTimeoutMs: Int = 15_000,
         readTimeoutMs: Int = 30_000
+    ): ImportResult
+
+    /**
+     * 「自动更新 M3U」源专用刷新：重新下载列表，按频道名把地址替换成新的，
+     * 频道 id 保持不变，所以收藏、历史、EPG 映射都不会丢。
+     */
+    suspend fun refreshAutoSource(
+        id: Long,
+        connectTimeoutMs: Int = 10_000,
+        readTimeoutMs: Int = 15_000
     ): ImportResult
 
     /**
@@ -97,6 +110,9 @@ interface ChannelRepository {
     fun observeHistoryCount(): Flow<Int>
 
     suspend fun getChannel(id: Long): Channel?
+
+    /** 在同一节目源里按频道名找回最新的一条（自动更新 M3U 自愈用） */
+    suspend fun findChannelByName(sourceId: Long, name: String): Channel?
     suspend fun toggleFavorite(channelId: Long)
     suspend fun removeFavorite(channelId: Long)
     suspend fun recordPlayback(channel: Channel, watchDurationMs: Long)

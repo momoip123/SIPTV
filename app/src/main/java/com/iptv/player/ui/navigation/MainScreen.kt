@@ -38,6 +38,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.iptv.player.R
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.iptv.player.di.AppViewModels
 import com.iptv.player.ui.components.AddSourceTypeDialog
 import com.iptv.player.feature.channel.ChannelScreen
 import com.iptv.player.feature.config.ConfigScreen
@@ -121,6 +123,14 @@ fun MainScreen(
                     )
                 }
 
+                composable(Routes.ADD_AUTO) {
+                    AddSourceScreen(
+                        onSaved = { navController.switchTab(Routes.CHANNEL) },
+                        autoRefresh = true,
+                        viewModel = viewModel(factory = AppViewModels.addAutoSource)
+                    )
+                }
+
                 composable(Routes.ADD_WEB) {
                     AddWebChannelScreen(
                         onBack = { navController.popBackStack() },
@@ -132,6 +142,7 @@ fun MainScreen(
                     ConfigScreen(
                         onNavigateAddSource = { navController.switchTab(Routes.ADD) },
                         onNavigateAddWeb = { navController.navigate(Routes.ADD_WEB) },
+                        onNavigateAddAuto = { navController.navigate(Routes.ADD_AUTO) },
                         epgAddSignal = epgAddSignal
                     )
                 }
@@ -243,6 +254,10 @@ fun MainScreen(
             onAddWeb = {
                 showAddMenu = false
                 navController.navigate(Routes.ADD_WEB)
+            },
+            onAddAuto = {
+                showAddMenu = false
+                navController.navigate(Routes.ADD_AUTO)
             }
         )
     }

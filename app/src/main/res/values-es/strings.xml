@@ -439,4 +439,7 @@
     <string name="web_player_unavailable">WebView del sistema no disponible, no se puede reproducir este canal web</string>
     <string name="web_player_unavailable_hint">Actualiza "Android System WebView" en el sistema e inténtalo de nuevo</string>
     <string name="web_player_error_load">No se pudo abrir la página. Revisa la red o la dirección</string>
+    <string name="config_add_auto">Actualizar M3U automáticamente</string>
+    <string name="add_auto_title">Actualizar M3U automáticamente</string>
+    <string name="add_auto_desc">Solo se guarda la URL de la lista. Si un canal falla, la app vuelve a descargar la lista y sustituye la dirección por nombre de canal, sin perder favoritos ni historial.</string>
 </resources>

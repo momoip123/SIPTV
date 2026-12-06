@@ -547,4 +547,7 @@
     <string name="web_player_unavailable">系统 WebView 不可用，无法播放网页频道</string>
     <string name="web_player_unavailable_hint">请更新系统中的「Android System WebView」后重试</string>
     <string name="web_player_error_load">网页打开失败，请检查网络或地址</string>
+    <string name="config_add_auto">自动更新 M3U</string>
+    <string name="add_auto_title">自动更新 M3U</string>
+    <string name="add_auto_desc">只保存这个列表地址。频道播放失败时会自动重新下载列表，按频道名换成新地址，收藏和历史都不会丢。</string>
 </resources>

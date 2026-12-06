@@ -439,4 +439,7 @@
     <string name="web_player_unavailable">시스템 WebView를 사용할 수 없어 이 웹 채널을 재생할 수 없습니다</string>
     <string name="web_player_unavailable_hint">시스템의 "Android System WebView"를 업데이트한 후 다시 시도하세요</string>
     <string name="web_player_error_load">페이지를 열지 못했습니다. 네트워크나 주소를 확인하세요</string>
+    <string name="config_add_auto">M3U 자동 업데이트</string>
+    <string name="add_auto_title">M3U 자동 업데이트</string>
+    <string name="add_auto_desc">목록 주소만 저장합니다. 채널 재생이 실패하면 목록을 다시 받아 채널 이름으로 새 주소로 바꿉니다. 즐겨찾기와 시청 기록은 유지됩니다.</string>
 </resources>

@@ -42,6 +42,10 @@ object AppViewModels {
         AddSourceViewModel(it)
     }
 
+    val addAutoSource: ViewModelProvider.Factory = containerFactory {
+        AddSourceViewModel(it, autoRefresh = true)
+    }
+
     val addWebChannel: ViewModelProvider.Factory = containerFactory {
         AddWebChannelViewModel(it.sourceRepository)
     }

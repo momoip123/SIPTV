@@ -489,4 +489,7 @@
     <string name="web_player_unavailable">System WebView is unavailable, cannot play this web channel</string>
     <string name="web_player_unavailable_hint">Update "Android System WebView" in your system and try again</string>
     <string name="web_player_error_load">The page failed to open. Check the network or the address</string>
+    <string name="config_add_auto">Auto-update M3U</string>
+    <string name="add_auto_title">Auto-update M3U</string>
+    <string name="add_auto_desc">Only the playlist URL is stored. If a channel fails, the app re-downloads the list and swaps in the new address by channel name, keeping favorites and history.</string>
 </resources>

@@ -161,6 +161,8 @@ fun ConfigScreen(
     onNavigateAddSource: () -> Unit,
     /** 添加类型弹窗里选「网页频道」后跳到填写页 */
     onNavigateAddWeb: () -> Unit = {},
+    /** 添加类型弹窗里选「自动更新 M3U」后跳到填写页 */
+    onNavigateAddAuto: () -> Unit = {},
     /** 频道页加号选「添加 EPG 源」时递增，用于直接切到节目单板块并打开添加框 */
     epgAddSignal: Int = 0,
 
@@ -413,6 +415,10 @@ fun ConfigScreen(
             onAddWeb = {
                 showAddMenu = false
                 onNavigateAddWeb()
+            },
+            onAddAuto = {
+                showAddMenu = false
+                onNavigateAddAuto()
             }
         )
     }
@@ -1085,6 +1091,7 @@ private fun sourceTypeLabel(type: com.iptv.player.domain.model.SourceType): Stri
     com.iptv.player.domain.model.SourceType.TEXT -> "文本"
     com.iptv.player.domain.model.SourceType.URL -> "网络源"
     com.iptv.player.domain.model.SourceType.WEB -> "网页频道"
+    com.iptv.player.domain.model.SourceType.AUTO_M3U -> "自动更新 M3U"
 }
 
 /** 19dp 纯图标操作按钮，无额外内边距，贴合截图密度 */

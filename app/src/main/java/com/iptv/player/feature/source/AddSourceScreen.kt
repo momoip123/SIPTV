@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FullscreenExit
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.TextSnippet
 import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material3.CircularProgressIndicator
@@ -95,6 +96,8 @@ import kotlinx.coroutines.launch
 @Composable
 fun AddSourceScreen(
     onSaved: () -> Unit,
+    /** true = 「自动更新 M3U」入口：只支持链接导入，保存后该源开启失效自愈 */
+    autoRefresh: Boolean = false,
     viewModel: AddSourceViewModel = viewModel(factory = AppViewModels.addSource)
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -158,11 +161,17 @@ fun AddSourceScreen(
             title = stringResource(R.string.add_title),
             subtitle = stringResource(R.string.add_desc)
         ) {
-            ImportTabRow(
-                selected = state.tab,
-                onSelect = viewModel::onTabChange,
-                modifier = Modifier.padding(horizontal = IptvSpacing.screenHorizontal)
-            )
+            if (autoRefresh) {
+                AutoRefreshNotice(
+                    modifier = Modifier.padding(horizontal = IptvSpacing.screenHorizontal)
+                )
+            } else {
+                ImportTabRow(
+                    selected = state.tab,
+                    onSelect = viewModel::onTabChange,
+                    modifier = Modifier.padding(horizontal = IptvSpacing.screenHorizontal)
+                )
+            }
 
             Spacer(modifier = Modifier.height(IptvSpacing.lg))
 
@@ -294,6 +303,35 @@ fun AddSourceScreen(
                 viewModel.parse()
             }
         )
+    }
+}
+
+/** 「自动更新 M3U」说明卡：讲清只有这个类型才会失效自愈 */
+@Composable
+private fun AutoRefreshNotice(modifier: Modifier = Modifier) {
+    IptvCard(modifier = modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(IptvSpacing.lg)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Filled.Refresh,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.size(IptvSpacing.sm))
+                Text(
+                    text = stringResource(R.string.add_auto_title),
+                    style = IptvText.body15,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+            Spacer(modifier = Modifier.height(IptvSpacing.sm))
+            Text(
+                text = stringResource(R.string.add_auto_desc),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }
 

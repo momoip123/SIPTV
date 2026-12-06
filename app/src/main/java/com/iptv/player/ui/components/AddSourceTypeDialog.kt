@@ -37,7 +37,9 @@ fun AddSourceTypeDialog(
     onDismiss: () -> Unit,
     onAddSource: () -> Unit,
     onAddEpg: () -> Unit,
-    onAddWeb: () -> Unit
+    onAddWeb: () -> Unit,
+    /** 「自动更新 M3U」：只有这一类源会开启失效自愈 */
+    onAddAuto: () -> Unit = {}
 ) {
     Dialog(
         onDismissRequest = onDismiss,
@@ -69,6 +71,10 @@ fun AddSourceTypeDialog(
             PillAction(
                 label = stringResource(R.string.config_add_source),
                 onClick = onAddSource
+            )
+            PillAction(
+                label = stringResource(R.string.config_add_auto),
+                onClick = onAddAuto
             )
             PillAction(
                 label = stringResource(R.string.config_add_web),

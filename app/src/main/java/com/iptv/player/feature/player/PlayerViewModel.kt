@@ -56,9 +56,11 @@ import com.iptv.player.core.util.CatchupResolver
 import com.iptv.player.core.util.WebChannel
 import com.iptv.player.domain.model.EpgProgram
 import com.iptv.player.domain.model.PlayerSettings
+import com.iptv.player.domain.model.SourceType
 import com.iptv.player.domain.model.SubtitleStyle
 import com.iptv.player.domain.repository.ChannelRepository
 import com.iptv.player.domain.repository.EpgRepository
+import com.iptv.player.domain.repository.ImportResult
 import java.io.File
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
@@ -224,6 +226,9 @@ class PlayerViewModel(
     private var currentRtspMpegTs = false
     /** 「自动」模式下硬解运行期失败后，本频道已切到 FFmpeg，避免重复回退 */
     private var autoFfmpegFallback = false
+
+    /** 自动更新源的刷新只跑一份，避免错误回调连续触发时并发下载 */
+    private var autoSourceRefreshing = false
     private var externalSubtitleUri: String? = null
     private var externalSubtitleMime: String? = null
     private var externalSubtitleLabel: String? = null
@@ -966,6 +971,21 @@ class PlayerViewModel(
                     viewModelScope.launch { startPlayback(fallbackChannel, fallbackProxy) }
                 }
             }
+
+            // 「自动更新 M3U」源：地址失效（404 / 连不上 / 播放清单损坏）时重新拉一次列表换新地址
+            if (!isDecoderFailure) {
+                val code = error.errorCode
+                val addressFailed =
+                    code == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
+                        code == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT ||
+                        code == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS ||
+                        code == PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND ||
+                        code == PlaybackException.ERROR_CODE_IO_UNSPECIFIED ||
+                        code == PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED ||
+                        code == PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED ||
+                        code == PlaybackException.ERROR_CODE_PARSING_MANIFEST_UNSUPPORTED
+                if (addressFailed) maybeRefreshAutoSource()
+            }
         }
     }
 
@@ -1328,6 +1348,62 @@ class PlayerViewModel(
         }
         val next = list[(index + offset + list.size) % list.size]
         openChannel(next.id)
+    }
+
+    /**
+     * 「自动更新 M3U」源的自愈：重新下载该源的列表，按频道 id / 频道名找回新地址再重播。
+     * 只有这类源会触发，普通源保持原样。
+     */
+    private fun maybeRefreshAutoSource() {
+        val channel = currentChannel ?: return
+        if (autoSourceRefreshing) return
+        autoSourceRefreshing = true
+        viewModelScope.launch {
+            try {
+                val source = runCatching { container.sourceRepository.getSource(channel.sourceId) }
+                    .getOrNull()
+                if (source == null || source.type != SourceType.AUTO_M3U) return@launch
+                Log.i(TAG, "auto source refresh for ${channel.name}")
+                _uiState.value = _uiState.value.copy(isBuffering = true)
+                val result = container.sourceRepository.refreshAutoSource(channel.sourceId)
+                if (result !is ImportResult.Success) {
+                    Log.w(TAG, "auto source refresh failed: ${result}")
+                    return@launch
+                }
+                // 列表刷新时按名匹配保留了频道 id，优先按 id 取回更新后的地址
+                val byId = runCatching { channelRepository.getChannel(channel.id) }.getOrNull()
+                val updated = when {
+                    byId != null && byId.streamUrl != channel.streamUrl -> byId
+                    else -> runCatching {
+                        channelRepository.findChannelByName(channel.sourceId, channel.name)
+                    }.getOrNull()
+                }
+                if (updated == null || updated.streamUrl == channel.streamUrl) {
+                    Log.w(TAG, "auto source refresh: no new address for ${channel.name}")
+                    return@launch
+                }
+                Log.i(TAG, "auto source refresh: ${channel.name} -> ${updated.streamUrl}")
+                currentChannel = updated
+                _uiState.value = _uiState.value.copy(
+                    channel = updated,
+                    channelLines = updated.lines,
+                    currentLineId = updated.id,
+                    errorMessage = null,
+                    isBuffering = true
+                )
+                _exoPlayer.value?.stop()
+                val inline = InlineProxyLinkParser.parse(updated.streamUrl)
+                val playbackChannel =
+                    inline?.let { updated.copy(streamUrl = it.targetUrl) } ?: updated
+                val proxy = inline?.proxy ?: container.proxies.proxyForSource(updated.sourceId)
+                startPlayback(playbackChannel, proxy)
+                if (_uiState.value.errorMessage == null) startAiSubtitle()
+            } catch (e: Exception) {
+                Log.e(TAG, "auto source refresh crashed for ${channel.name}", e)
+            } finally {
+                autoSourceRefreshing = false
+            }
+        }
     }
 
     fun retry() {
