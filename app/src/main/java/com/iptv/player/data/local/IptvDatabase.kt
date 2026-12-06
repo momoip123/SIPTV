@@ -73,10 +73,33 @@ abstract class IptvDatabase : RoomDatabase() {
         /** 2 → 3：频道新增回看参数列 */
         private val MIGRATION_2_3 = object : Migration(2, 3) {
             override fun migrate(db: SupportSQLiteDatabase) {
-                db.execSQL("ALTER TABLE channel ADD COLUMN catchup TEXT")
-                db.execSQL("ALTER TABLE channel ADD COLUMN catchup_source TEXT")
-                db.execSQL("ALTER TABLE channel ADD COLUMN catchup_days INTEGER")
+                addColumnIfMissing(db, "channel", "catchup", "TEXT")
+                addColumnIfMissing(db, "channel", "catchup_source", "TEXT")
+                addColumnIfMissing(db, "channel", "catchup_days", "INTEGER")
             }
+        }
+
+        /** 幂等加列：升级中断或用户装过带该列的构建时不会因重复列导致迁移失败 */
+        private fun addColumnIfMissing(
+            db: SupportSQLiteDatabase,
+            table: String,
+            column: String,
+            type: String
+        ) {
+            val exists = runCatching {
+                db.query("PRAGMA table_info($table)").use { cursor ->
+                    val nameIndex = cursor.getColumnIndex("name")
+                    var found = false
+                    while (cursor.moveToNext()) {
+                        if (nameIndex >= 0 && cursor.getString(nameIndex) == column) {
+                            found = true
+                            break
+                        }
+                    }
+                    found
+                }
+            }.getOrDefault(false)
+            if (!exists) db.execSQL("ALTER TABLE $table ADD COLUMN $column $type")
         }
 
         private fun build(context: Context): IptvDatabase =

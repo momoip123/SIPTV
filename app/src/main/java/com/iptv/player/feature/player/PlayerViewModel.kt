@@ -61,6 +61,7 @@ import com.iptv.player.domain.repository.EpgRepository
 import java.io.File
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import java.net.Inet4Address
 import java.net.Inet6Address
@@ -277,7 +278,16 @@ class PlayerViewModel(
         if (currentChannel?.id == channelId) return
         autoFfmpegFallback = false
         viewModelScope.launch {
-            val channel = channelRepository.getChannel(channelId) ?: return@launch
+            val channel = try {
+                channelRepository.getChannel(channelId)
+            } catch (e: Exception) {
+                // 数据库异常（例如升级迁移失败、索引损坏）不能直接抛到主线程把 App 杀掉
+                Log.e(TAG, "openChannel: read channel failed id=$channelId", e)
+                _uiState.value = _uiState.value.copy(
+                    errorMessage = e.message ?: "读取频道失败"
+                )
+                return@launch
+            } ?: return@launch
             currentChannel = channel
             _uiState.value = _uiState.value.copy(
                 channel = channel,
@@ -333,7 +343,15 @@ class PlayerViewModel(
         autoFfmpegFallback = false
         val knownLine = _uiState.value.channelLines.firstOrNull { it.channelId == channelId }
         viewModelScope.launch {
-            val next = channelRepository.getChannel(channelId) ?: return@launch
+            val next = try {
+                channelRepository.getChannel(channelId)
+            } catch (e: Exception) {
+                Log.e(TAG, "switchLine: read channel failed id=$channelId", e)
+                _uiState.value = _uiState.value.copy(
+                    errorMessage = e.message ?: "读取频道失败"
+                )
+                return@launch
+            } ?: return@launch
             currentChannel = next
             _uiState.value = _uiState.value.copy(
                 channel = next,
@@ -1482,7 +1500,19 @@ class PlayerViewModel(
         lastEpgPrograms = emptyList()
         _uiState.value = _uiState.value.copy(epgNow = null, epgUpcoming = emptyList(), epgPrograms = emptyList())
         epgJob = viewModelScope.launch {
-            val epgSourceId = epgRepository.resolveEpgSourceId(channel.sourceId) ?: return@launch
+            try {
+                loadEpgBlock(channel)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "loadEpg failed channel=${channel.id}", e)
+            }
+        }
+    }
+
+    private suspend fun loadEpgBlock(channel: Channel) {
+        run {
+            val epgSourceId = epgRepository.resolveEpgSourceId(channel.sourceId) ?: return
             // 兜底匹配：M3U 的 tvg-id 往往为空或与 XMLTV 命名体系不一致，
             // 这里在播放时按名称再做一次匹配并把结果写回数据库，下次进页面就是直接命中
             val epgChannelId = epgRepository.ensureMapped(
@@ -1492,7 +1522,7 @@ class PlayerViewModel(
                 tvgId = channel.tvgId,
                 tvgName = channel.tvgName,
                 epgChannelId = channel.epgChannelId
-            ) ?: return@launch
+            ) ?: return
             channelListCache = channelListCache.map { existing ->
                 if (existing.id == channel.id && existing.epgChannelId == null) {
                     existing.copy(epgChannelId = epgChannelId)
