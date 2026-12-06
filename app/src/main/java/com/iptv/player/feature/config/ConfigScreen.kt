@@ -3,6 +3,7 @@ package com.iptv.player.feature.config
 import android.content.Context
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -13,6 +14,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.zIndex
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.semantics.contentDescription
@@ -691,6 +693,10 @@ private fun SourceSection(
 ) {
     var draggingId by remember { mutableStateOf<Long?>(null) }
     var dragOffset by remember { mutableFloatStateOf(0f) }
+    /** 拖动开始时卡片所在的 index，用来抵消松手后列表重排产生的位移 */
+    var originIndex by remember { mutableIntStateOf(-1) }
+    /** 已松手、正在等列表按落点重排 */
+    var settling by remember { mutableStateOf(false) }
     val latestSources = rememberUpdatedState(sources)
     val itemHeightPx = with(LocalDensity.current) { 60.dp.toPx() }
     val fromIndex = sources.indexOfFirst { it.id == draggingId }
@@ -700,6 +706,12 @@ private fun SourceSection(
         -1
     }
     val haptic = LocalHapticFeedback.current
+    val resetDrag: () -> Unit = {
+        draggingId = null
+        dragOffset = 0f
+        originIndex = -1
+        settling = false
+    }
     val onDragDelta: (Float) -> Unit = { dy ->
         val list = latestSources.value
         val from = list.indexOfFirst { it.id == draggingId }
@@ -714,14 +726,32 @@ private fun SourceSection(
         val from = list.indexOfFirst { it.id == draggingId }
         if (from >= 0) {
             val to = dragTargetIndex(from, dragOffset, itemHeightPx, list.lastIndex)
-            if (to != from) onMove(from, to)
+            if (to != from) {
+                // 先提交新顺序，等列表真的刷新到落点后再清位移，
+                // 否则会出现「松手弹回原位、再跳到新位置」的闪动
+                settling = true
+                onMove(from, to)
+            } else {
+                resetDrag()
+            }
+        } else {
+            resetDrag()
         }
-        draggingId = null
-        dragOffset = 0f
     }
-    val cancelDrag = {
-        draggingId = null
-        dragOffset = 0f
+    val cancelDrag = { resetDrag() }
+
+    // 列表已按落点重排：新 index 与拖动起点不同，这时清位移正好无缝衔接
+    LaunchedEffect(draggingId, sources) {
+        val id = draggingId ?: return@LaunchedEffect
+        if (!settling) return@LaunchedEffect
+        val index = sources.indexOfFirst { it.id == id }
+        if (index >= 0 && index != originIndex) resetDrag()
+    }
+    // 兜底：顺序没有变化或提交失败时，松手 600ms 后也复位，避免卡片卡在拖动态
+    LaunchedEffect(settling) {
+        if (!settling) return@LaunchedEffect
+        kotlinx.coroutines.delay(600)
+        if (settling) resetDrag()
     }
     var openSourceId by remember { mutableStateOf<Long?>(null) }
     Column(
@@ -752,7 +782,10 @@ private fun SourceSection(
                 val shiftTarget = reorderOffsetForIndex(index, fromIndex, targetIndex, itemHeightPx)
                 val shiftY by animateFloatAsState(
                     targetValue = shiftTarget,
-                    animationSpec = tween(durationMillis = 140),
+                    animationSpec = spring(
+                        dampingRatio = 0.82f,
+                        stiffness = 720f
+                    ),
                     label = "reorderShift"
                 )
 
@@ -763,10 +796,19 @@ private fun SourceSection(
                         .padding(bottom = 8.dp)
                         .longPressReorder(
                             id = source.id,
+                            index = index,
+                            originIndex = { originIndex },
+                            itemHeightPx = itemHeightPx,
                             draggingId = { draggingId },
                             offset = { dragOffset },
                             displacement = { shiftY },
-                            onStart = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); draggingId = source.id; dragOffset = 0f },
+                            onStart = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                draggingId = source.id
+                                originIndex = index
+                                dragOffset = 0f
+                                settling = false
+                            },
                             onDelta = onDragDelta,
                             onFinish = finishDrag,
                             onCancel = cancelDrag
@@ -924,6 +966,9 @@ private fun SourceSection(
 /** 长按后上下拖动排序：拖动卡片跟随手指，其他卡片自动让位，松手后落库。 */
 private fun Modifier.longPressReorder(
     id: Long,
+    index: Int,
+    originIndex: () -> Int,
+    itemHeightPx: Float,
     draggingId: () -> Long?,
     offset: () -> Float,
     displacement: () -> Float,
@@ -935,7 +980,17 @@ private fun Modifier.longPressReorder(
     .zIndex(if (draggingId() == id) 1f else 0f)
     .graphicsLayer {
         val dragging = draggingId() == id
-        translationY = if (dragging) offset() else displacement()
+        val origin = originIndex()
+        // 松手后列表顺序会立刻变化（index 变成落点），这里减掉“已经排好的格数”，
+        // 卡片视觉位置保持不变，不会出现先弹回原位再跳到新位置。
+        translationY = if (dragging && origin >= 0) {
+            offset() - (index - origin) * itemHeightPx
+        } else {
+            displacement()
+        }
+        val scale = if (dragging) 1.02f else 1f
+        scaleX = scale
+        scaleY = scale
     }
     .pointerInput(id) {
         detectDragGesturesAfterLongPress(
@@ -1069,6 +1124,10 @@ private fun EpgSection(
 ) {
     var draggingId by remember { mutableStateOf<Long?>(null) }
     var dragOffset by remember { mutableFloatStateOf(0f) }
+    /** 拖动开始时卡片所在的 index，用来抵消松手后列表重排产生的位移 */
+    var originIndex by remember { mutableIntStateOf(-1) }
+    /** 已松手、正在等列表按落点重排 */
+    var settling by remember { mutableStateOf(false) }
     val latestEpg = rememberUpdatedState(sources)
     val itemHeightPx = with(LocalDensity.current) { 60.dp.toPx() }
     val fromIndex = sources.indexOfFirst { it.id == draggingId }
@@ -1078,6 +1137,12 @@ private fun EpgSection(
         -1
     }
     val haptic = LocalHapticFeedback.current
+    val resetDrag: () -> Unit = {
+        draggingId = null
+        dragOffset = 0f
+        originIndex = -1
+        settling = false
+    }
     val onDragDelta: (Float) -> Unit = { dy ->
         val list = latestEpg.value
         val from = list.indexOfFirst { it.id == draggingId }
@@ -1092,14 +1157,32 @@ private fun EpgSection(
         val from = list.indexOfFirst { it.id == draggingId }
         if (from >= 0) {
             val to = dragTargetIndex(from, dragOffset, itemHeightPx, list.lastIndex)
-            if (to != from) onMove(from, to)
+            if (to != from) {
+                // 先提交新顺序，等列表真的刷新到落点后再清位移，
+                // 否则会出现「松手弹回原位、再跳到新位置」的闪动
+                settling = true
+                onMove(from, to)
+            } else {
+                resetDrag()
+            }
+        } else {
+            resetDrag()
         }
-        draggingId = null
-        dragOffset = 0f
     }
-    val cancelDrag = {
-        draggingId = null
-        dragOffset = 0f
+    val cancelDrag = { resetDrag() }
+
+    // 列表已按落点重排：新 index 与拖动起点不同，这时清位移正好无缝衔接
+    LaunchedEffect(draggingId, sources) {
+        val id = draggingId ?: return@LaunchedEffect
+        if (!settling) return@LaunchedEffect
+        val index = sources.indexOfFirst { it.id == id }
+        if (index >= 0 && index != originIndex) resetDrag()
+    }
+    // 兜底：顺序没有变化或提交失败时，松手 600ms 后也复位，避免卡片卡在拖动态
+    LaunchedEffect(settling) {
+        if (!settling) return@LaunchedEffect
+        kotlinx.coroutines.delay(600)
+        if (settling) resetDrag()
     }
     var openEpgId by remember { mutableStateOf<Long?>(null) }
     Column(
@@ -1129,7 +1212,10 @@ private fun EpgSection(
                 val shiftTarget = reorderOffsetForIndex(index, fromIndex, targetIndex, itemHeightPx)
                 val shiftY by animateFloatAsState(
                     targetValue = shiftTarget,
-                    animationSpec = tween(durationMillis = 140),
+                    animationSpec = spring(
+                        dampingRatio = 0.82f,
+                        stiffness = 720f
+                    ),
                     label = "reorderShift"
                 )
 
@@ -1139,10 +1225,19 @@ private fun EpgSection(
                         .padding(bottom = 8.dp)
                         .longPressReorder(
                             id = source.id,
+                            index = index,
+                            originIndex = { originIndex },
+                            itemHeightPx = itemHeightPx,
                             draggingId = { draggingId },
                             offset = { dragOffset },
                             displacement = { shiftY },
-                            onStart = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); draggingId = source.id; dragOffset = 0f },
+                            onStart = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                draggingId = source.id
+                                originIndex = index
+                                dragOffset = 0f
+                                settling = false
+                            },
                             onDelta = onDragDelta,
                             onFinish = finishDrag,
                             onCancel = cancelDrag
