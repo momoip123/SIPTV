@@ -544,4 +544,7 @@
     <string name="add_web_url_error">请填写以 http:// 或 https:// 开头的网页地址</string>
     <string name="add_web_hint">粘贴网页直播页地址，保存后点播会直接全屏播放页面里的视频，不再显示网页其他内容。</string>
     <string name="web_player_refreshing">正在自动刷新播放地址…</string>
+    <string name="web_player_unavailable">系统 WebView 不可用，无法播放网页频道</string>
+    <string name="web_player_unavailable_hint">请更新系统中的「Android System WebView」后重试</string>
+    <string name="web_player_error_load">网页打开失败，请检查网络或地址</string>
 </resources>

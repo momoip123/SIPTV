@@ -436,4 +436,7 @@
     <string name="add_web_url_error">請填寫以 http:// 或 https:// 開頭的網頁位址</string>
     <string name="add_web_hint">貼上網頁直播頁位址，儲存後點播會直接全螢幕播放頁面裡的影片，不再顯示網頁其他內容。</string>
     <string name="web_player_refreshing">正在自動重新整理播放位址…</string>
+    <string name="web_player_unavailable">系統 WebView 無法使用，無法播放網頁頻道</string>
+    <string name="web_player_unavailable_hint">請更新系統中的「Android System WebView」後再試</string>
+    <string name="web_player_error_load">網頁開啟失敗，請檢查網路或位址</string>
 </resources>

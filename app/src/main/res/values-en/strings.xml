@@ -486,4 +486,7 @@
     <string name="add_web_url_error">Enter a page address starting with http:// or https://</string>
     <string name="add_web_hint">Paste a live page URL. When you open it, the video plays full screen and the rest of the page is hidden.</string>
     <string name="web_player_refreshing">Refreshing the stream address…</string>
+    <string name="web_player_unavailable">System WebView is unavailable, cannot play this web channel</string>
+    <string name="web_player_unavailable_hint">Update "Android System WebView" in your system and try again</string>
+    <string name="web_player_error_load">The page failed to open. Check the network or the address</string>
 </resources>

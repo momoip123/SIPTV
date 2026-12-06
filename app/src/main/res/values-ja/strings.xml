@@ -436,4 +436,7 @@
     <string name="add_web_url_error">http:// または https:// で始まる URL を入力してください</string>
     <string name="add_web_hint">ライブページの URL を貼り付けてください。再生時は動画が全画面表示され、ページの他の要素は隠れます。</string>
     <string name="web_player_refreshing">配信アドレスを更新しています…</string>
+    <string name="web_player_unavailable">システム WebView が利用できないため、この Web チャンネルを再生できません</string>
+    <string name="web_player_unavailable_hint">システムの「Android System WebView」を更新してから再試行してください</string>
+    <string name="web_player_error_load">ページを開けませんでした。ネットワークかアドレスを確認してください</string>
 </resources>

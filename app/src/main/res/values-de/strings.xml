@@ -436,4 +436,7 @@
     <string name="add_web_url_error">Adresse eingeben, die mit http:// oder https:// beginnt</string>
     <string name="add_web_hint">Live-Seite einfügen. Beim Öffnen läuft das Video im Vollbild, der Rest der Seite wird ausgeblendet.</string>
     <string name="web_player_refreshing">Stream-Adresse wird aktualisiert…</string>
+    <string name="web_player_unavailable">System-WebView nicht verfügbar, Webkanal kann nicht abgespielt werden</string>
+    <string name="web_player_unavailable_hint">Bitte "Android System WebView" im System aktualisieren und erneut versuchen</string>
+    <string name="web_player_error_load">Seite konnte nicht geöffnet werden. Netzwerk oder Adresse prüfen</string>
 </resources>

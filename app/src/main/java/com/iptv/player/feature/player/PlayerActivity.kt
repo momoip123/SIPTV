@@ -51,14 +51,21 @@ class PlayerActivity : ComponentActivity() {
                 val webPage by playerViewModel.webPage.collectAsState()
                 LaunchedEffect(webPage) {
                     val target = webPage ?: return@LaunchedEffect
-                    startActivity(
-                        Intent(this@PlayerActivity, WebPlayerActivity::class.java).apply {
-                            putExtra(WebPlayerActivity.EXTRA_URL, target.url)
-                            putExtra(WebPlayerActivity.EXTRA_TITLE, target.name)
-                        }
-                    )
+                    val opened = runCatching {
+                        startActivity(
+                            Intent(this@PlayerActivity, WebPlayerActivity::class.java).apply {
+                                putExtra(WebPlayerActivity.EXTRA_URL, target.url)
+                                putExtra(WebPlayerActivity.EXTRA_TITLE, target.name)
+                            }
+                        )
+                    }.isSuccess
                     playerViewModel.consumeWebPage()
-                    finish()
+                    if (opened) {
+                        finish()
+                    } else {
+                        // 打不开网页播放页时退回到播放页的错误提示，而不是直接把 App 带走
+                        playerViewModel.reportExternalError("网页播放页启动失败")
+                    }
                 }
                 PlayerScreen(
                     viewModel = playerViewModel,

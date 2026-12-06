@@ -279,6 +279,11 @@ class PlayerViewModel(
     suspend fun sourceUserAgent(sourceId: Long): String? =
         container.sourceRepository.getSource(sourceId)?.userAgent
 
+    /** 播放页外部流程（例如启动网页播放页）失败时，把原因交给播放页展示 */
+    fun reportExternalError(message: String) {
+        _uiState.value = _uiState.value.copy(errorMessage = message)
+    }
+
     /** 网页播放页已经交给 WebPlayerActivity，清掉待处理标记 */
     fun consumeWebPage() {
         _webPage.value = null

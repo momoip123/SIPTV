@@ -436,4 +436,7 @@
     <string name="add_web_url_error">Saisissez une adresse commençant par http:// ou https://</string>
     <string name="add_web_hint">Collez l\'URL d\'une page en direct. À l\'ouverture, la vidéo s\'affiche en plein écran et le reste de la page est masqué.</string>
     <string name="web_player_refreshing">Actualisation de l\'adresse du flux…</string>
+    <string name="web_player_unavailable">WebView système indisponible, impossible de lire cette chaîne web</string>
+    <string name="web_player_unavailable_hint">Mettez à jour « Android System WebView » puis réessayez</string>
+    <string name="web_player_error_load">La page n\'a pas pu s\'ouvrir. Vérifiez le réseau ou l\'adresse</string>
 </resources>

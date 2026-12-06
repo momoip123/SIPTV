@@ -4,11 +4,14 @@ import android.annotation.SuppressLint
 import android.graphics.Color as AndroidColor
 import android.os.Handler
 import android.os.Looper
-import android.view.ViewGroup
+import android.view.View
 import android.webkit.JavascriptInterface
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -52,12 +55,16 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.iptv.player.R
 import kotlinx.coroutines.delay
+import org.json.JSONObject
 
-/** 网页播放页的三种状态：接管中、播放中、没能自动播 */
-private enum class WebPlayState { Loading, Playing, Failed }
+/** 网页播放页的状态：接管中、播放中、没能自动播、系统 WebView 不可用 */
+private enum class WebPlayState { Loading, Playing, Failed, Unavailable }
 
 /**
  * 网页频道播放页：WebView 加载 H5 直播页，注入脚本把画面铺满全屏并自动起播。
+ *
+ * WebView 的创建、配置、脚本注入全部做了防御：任何一步失败都只是显示提示页，
+ * 不会把进程带崩。
  */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
@@ -73,68 +80,21 @@ fun WebPlayerScreen(
     // 自动重新取流时的轻提示：已出过画面的情况下不遮画面，只在顶部提示
     var refreshing by remember { mutableStateOf(false) }
     var everPlayed by remember { mutableStateOf(false) }
+
     val mainHandler = remember { Handler(Looper.getMainLooper()) }
+    // 用普通数组持有 WebView：factory 阶段不能直接写 Compose 状态，否则会在组合期改快照
+    val webViewRef = remember { arrayOfNulls<WebView>(1) }
+    var webViewReady by remember { mutableStateOf(false) }
 
-    val webView = remember {
-        WebView(context).apply {
-            layoutParams = ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT
-            )
-            setBackgroundColor(AndroidColor.BLACK)
-            settings.apply {
-                javaScriptEnabled = true
-                domStorageEnabled = true
-                databaseEnabled = true
-                // 直播页自己要起播，不能等用户手势
-                mediaPlaybackRequiresUserGesture = false
-                mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
-                cacheMode = WebSettings.LOAD_DEFAULT
-                useWideViewPort = true
-                loadWithOverviewMode = true
-                // 部分站点会拒绝带 wv 标记的 UA
-                userAgentString = userAgentString.replace("; wv", "")
-            }
-            addJavascriptInterface(
-                object {
-                    @JavascriptInterface
-                    fun onState(code: String, detail: String) {
-                        mainHandler.post {
-                            when (code) {
-                                "playing" -> {
-                                    everPlayed = true
-                                    refreshing = false
-                                    state = WebPlayState.Playing
-                                    errorCode = null
-                                }
-                                "refreshing" -> {
-                                    refreshing = true
-                                }
-                                "error" -> {
-                                    refreshing = false
-                                    state = WebPlayState.Failed
-                                    errorCode = detail
-                                }
-                            }
-                        }
-                    }
-                },
-                "SiptvBridge"
-            )
-            webViewClient = object : WebViewClient() {
-                override fun onPageFinished(view: WebView?, url: String?) {
-                    super.onPageFinished(view, url)
-                    view?.injectWebPlayer()
-                }
-            }
-        }
-    }
-
-    LaunchedEffect(reloadToken) {
+    LaunchedEffect(webViewReady, reloadToken) {
+        val webView = webViewRef[0] ?: return@LaunchedEffect
         state = WebPlayState.Loading
         errorCode = null
         refreshing = false
-        webView.loadUrl(url)
+        runCatching { webView.loadUrl(url) }.onFailure {
+            state = WebPlayState.Failed
+            errorCode = "load-failed"
+        }
         // 16 秒还没出过画面就认为这个页面接管失败，别一直转圈；
         // 已经播过的交给注入脚本自愈，不再打断观看
         delay(16_000)
@@ -146,11 +106,15 @@ fun WebPlayerScreen(
 
     DisposableEffect(Unit) {
         onDispose {
+            val webView = webViewRef[0] ?: return@onDispose
             runCatching {
-                webView.stopLoading()
-                webView.loadUrl("about:blank")
-                webView.destroy()
+                (webView.parent as? android.view.ViewGroup)?.removeView(webView)
             }
+            runCatching { webView.stopLoading() }
+            runCatching { webView.loadUrl("about:blank") }
+            runCatching { webView.removeJavascriptInterface("SiptvBridge") }
+            runCatching { webView.destroy() }
+            webViewRef[0] = null
         }
     }
 
@@ -159,7 +123,78 @@ fun WebPlayerScreen(
             .fillMaxSize()
             .background(Color.Black)
     ) {
-        AndroidView(factory = { webView }, modifier = Modifier.fillMaxSize())
+        AndroidView(
+            modifier = Modifier.fillMaxSize(),
+            factory = { ctx ->
+                // 系统 WebView 缺失/被禁用时这里会抛异常，直接给提示页，不进死循环
+                val created = runCatching {
+                    WebView(ctx).apply {
+                        runCatching { setBackgroundColor(AndroidColor.BLACK) }
+                        runCatching { configureWebSettings(settings) }
+                        runCatching {
+                            addJavascriptInterface(
+                                object {
+                                    @JavascriptInterface
+                                    fun onState(code: String, detail: String) {
+                                        mainHandler.post {
+                                            when (code) {
+                                                "playing" -> {
+                                                    everPlayed = true
+                                                    refreshing = false
+                                                    state = WebPlayState.Playing
+                                                    errorCode = null
+                                                }
+                                                "refreshing" -> refreshing = true
+                                                "error" -> {
+                                                    refreshing = false
+                                                    state = WebPlayState.Failed
+                                                    errorCode = detail
+                                                }
+                                            }
+                                        }
+                                    }
+                                },
+                                "SiptvBridge"
+                            )
+                        }
+                        runCatching {
+                            webViewClient = object : WebViewClient() {
+                                override fun onPageFinished(view: WebView?, url: String?) {
+                                    super.onPageFinished(view, url)
+                                    runCatching { view?.injectPlayerScripts() }
+                                }
+
+                                override fun onReceivedError(
+                                    view: WebView?,
+                                    request: android.webkit.WebResourceRequest?,
+                                    error: android.webkit.WebResourceError?
+                                ) {
+                                    super.onReceivedError(view, request, error)
+                                    // 只处理主文档失败，子资源失败交给脚本自愈
+                                    if (request?.isForMainFrame != true) return
+                                    mainHandler.post {
+                                        if (everPlayed) return@post
+                                        state = WebPlayState.Failed
+                                        errorCode = "load-failed"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }.getOrNull()
+
+                if (created == null) {
+                    webViewRef[0] = null
+                    // 组合期不能直接改状态，推到下一帧
+                    mainHandler.post { state = WebPlayState.Unavailable }
+                    View(ctx)
+                } else {
+                    webViewRef[0] = created
+                    mainHandler.post { webViewReady = true }
+                    created
+                }
+            }
+        )
 
         Row(
             modifier = Modifier
@@ -176,10 +211,10 @@ fun WebPlayerScreen(
             )
         }
 
-        androidx.compose.animation.AnimatedVisibility(
-            visible = refreshing,
-            enter = androidx.compose.animation.fadeIn(),
-            exit = androidx.compose.animation.fadeOut(),
+        AnimatedVisibility(
+            visible = refreshing && state != WebPlayState.Failed,
+            enter = fadeIn(),
+            exit = fadeOut(),
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .statusBarsPadding()
@@ -232,7 +267,7 @@ fun WebPlayerScreen(
             }
         }
 
-        if (state == WebPlayState.Failed) {
+        if (state == WebPlayState.Failed || state == WebPlayState.Unavailable) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -256,13 +291,25 @@ fun WebPlayerScreen(
                         )
                     }
                     Text(
-                        text = stringResource(R.string.web_player_failed),
+                        text = stringResource(
+                            if (state == WebPlayState.Unavailable) {
+                                R.string.web_player_unavailable
+                            } else {
+                                R.string.web_player_failed
+                            }
+                        ),
                         color = Color(0xB3FFFFFF),
                         fontSize = 13.sp,
                         textAlign = TextAlign.Center
                     )
                     Text(
-                        text = stringResource(reasonRes(errorCode)),
+                        text = stringResource(
+                            if (state == WebPlayState.Unavailable) {
+                                R.string.web_player_unavailable_hint
+                            } else {
+                                reasonRes(errorCode)
+                            }
+                        ),
                         color = Color(0x80FFFFFF),
                         fontSize = 12.sp,
                         textAlign = TextAlign.Center
@@ -271,14 +318,16 @@ fun WebPlayerScreen(
                         modifier = Modifier.padding(top = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        PillButton(
-                            label = stringResource(R.string.web_player_retry),
-                            filled = true,
-                            onClick = { reloadToken += 1 }
-                        )
+                        if (state != WebPlayState.Unavailable) {
+                            PillButton(
+                                label = stringResource(R.string.web_player_retry),
+                                filled = true,
+                                onClick = { reloadToken += 1 }
+                            )
+                        }
                         PillButton(
                             label = stringResource(R.string.web_player_back),
-                            filled = false,
+                            filled = state == WebPlayState.Unavailable,
                             onClick = onBack
                         )
                     }
@@ -291,20 +340,61 @@ fun WebPlayerScreen(
 private fun reasonRes(code: String?): Int = when (code) {
     "iframe" -> R.string.web_player_error_iframe
     "no-video" -> R.string.web_player_error_no_video
+    "load-failed" -> R.string.web_player_error_load
     else -> R.string.web_player_error_timeout
 }
 
-/** 把 hls.js 与接管脚本注入当前页面；脚本自带幂等保护，重复注入无副作用 */
-private fun WebView.injectWebPlayer() {
+/** WebView 设置逐项兜底：不同 ROM 的 WebView 实现差异较大，单项失败不能影响整体 */
+private fun configureWebSettings(settings: WebSettings) {
+    runCatching {
+        settings.javaScriptEnabled = true
+        settings.domStorageEnabled = true
+        settings.databaseEnabled = true
+        // 直播页自己要起播，不能等用户手势
+        settings.mediaPlaybackRequiresUserGesture = false
+        settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+        settings.cacheMode = WebSettings.LOAD_DEFAULT
+        settings.useWideViewPort = true
+        settings.loadWithOverviewMode = true
+        settings.userAgentString = settings.userAgentString.replace("; wv", "")
+    }
+}
+
+/**
+ * 注入 hls.js 与接管脚本。
+ *
+ * hls.js 约 290KB，一次性 evaluateJavascript 在部分机型上会失败，因此分块塞进
+ * 页面缓存再用 eval 拼接执行；页面若禁用 eval，接管脚本会退化为页面自带播放器。
+ */
+private fun WebView.injectPlayerScripts() {
     val assets = context.assets
-    val hls = runCatching {
-        assets.open("web/hls.light.min.js").bufferedReader().use { it.readText() }
-    }.getOrNull()
-    val bridge = runCatching {
-        assets.open("web/web_player.js").bufferedReader().use { it.readText() }
-    }.getOrNull()
-    if (hls != null) evaluateJavascript(hls, null)
-    if (bridge != null) evaluateJavascript(bridge, null)
+    runCatching {
+        val hls = assets.open("web/hls.light.min.js").bufferedReader().use { it.readText() }
+        evalInChunks(hls)
+    }
+    runCatching {
+        val bridge = assets.open("web/web_player.js").bufferedReader().use { it.readText() }
+        evaluateJavascript(bridge, null)
+    }
+}
+
+private fun WebView.evalInChunks(script: String, chunkSize: Int = 24_000) {
+    if (script.length <= chunkSize) {
+        evaluateJavascript(script, null)
+        return
+    }
+    evaluateJavascript("window.__siptvChunks=[];", null)
+    var index = 0
+    while (index < script.length) {
+        val end = minOf(index + chunkSize, script.length)
+        val part = script.substring(index, end)
+        evaluateJavascript("window.__siptvChunks.push(${JSONObject.quote(part)});", null)
+        index = end
+    }
+    evaluateJavascript(
+        "(function(){var p=window.__siptvChunks||[];window.__siptvChunks=null;(0,eval)(p.join(''));})();",
+        null
+    )
 }
 
 @Composable
