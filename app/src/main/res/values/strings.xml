@@ -521,6 +521,8 @@
     <string name="proxy_delete_title">删除代理</string>
     <string name="proxy_delete_desc">确定删除“%1$s”？</string>
     <string name="proxy_error">请输入正确的地址和端口</string>
+    <string name="proxy_need_source">至少勾选一个节目源，否则代理不会生效</string>
+    <string name="proxy_select_all">全部</string>
     <string name="player_record_audio_failed">录制已保存，但音频合成失败</string>
     <string name="channel_refresh_frames">刷新画面</string>
     <string name="profile_ai_subtitle_language_yue">粤语</string>

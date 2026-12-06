@@ -412,6 +412,8 @@
     <string name="proxy_delete_title">刪除代理</string>
     <string name="proxy_delete_desc">確定刪除「%1$s」？</string>
     <string name="proxy_error">請輸入正確的位址和連接埠</string>
+    <string name="proxy_need_source">至少勾選一個節目源，否則代理不會生效</string>
+    <string name="proxy_select_all">全部</string>
     <string name="player_record_audio_failed">錄影已儲存，但音訊合併失敗</string>
     <string name="channel_refresh_frames">重新整理畫面</string>
     <string name="profile_ai_subtitle_language_yue">粵語</string>

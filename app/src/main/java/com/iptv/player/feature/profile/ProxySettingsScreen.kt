@@ -368,6 +368,7 @@ private fun ProxyEditorDialog(
     var testing by remember { mutableStateOf(false) }
     var testResult by remember { mutableStateOf<ProxyTestResult?>(null) }
     val invalidMessage = stringResource(R.string.proxy_error)
+    val needSourceMessage = stringResource(R.string.proxy_need_source)
     val scope = rememberCoroutineScope()
 
     fun buildDraft(): ProxyProfile? {
@@ -487,11 +488,30 @@ private fun ProxyEditorDialog(
                         )
                 }
                 Spacer(modifier = Modifier.height(12.dp))
-                Text(
-                    text = stringResource(R.string.proxy_select_sources),
-                    style = IptvText.caption.copy(fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = stringResource(R.string.proxy_select_sources),
+                        style = IptvText.caption.copy(fontWeight = FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (sources.isNotEmpty()) {
+                        val allSelected = selectedSources.containsAll(sources.map { it.first })
+                        // 省得一个个点：一键把这个代理挂到当前所有节目源上
+                        PillOptionButton(
+                            text = stringResource(R.string.proxy_select_all),
+                            selected = allSelected,
+                            onClick = {
+                                selectedSources = if (allSelected) {
+                                    selectedSources - sources.map { it.first }.toSet()
+                                } else {
+                                    selectedSources + sources.map { it.first }
+                                }
+                                error = null
+                            }
+                        )
+                    }
+                }
                 Spacer(modifier = Modifier.height(6.dp))
                 if (sources.isEmpty()) {
                     Text(
@@ -546,6 +566,10 @@ private fun ProxyEditorDialog(
                     val draft = buildDraft()
                     if (draft == null) {
                         error = invalidMessage
+                        return@PillDialogButton
+                    }
+                    if (draft.sourceIds.isEmpty() && sources.isNotEmpty()) {
+                        error = needSourceMessage
                         return@PillDialogButton
                     }
                     onSave(draft)

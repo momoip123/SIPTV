@@ -463,6 +463,8 @@
     <string name="proxy_delete_title">Delete proxy</string>
     <string name="proxy_delete_desc">Delete "%1$s"?</string>
     <string name="proxy_error">Enter a valid host and port</string>
+    <string name="proxy_need_source">Select at least one channel source, otherwise the proxy will not be used</string>
+    <string name="proxy_select_all">All</string>
     <string name="player_record_audio_failed">Recording saved, but audio merge failed</string>
     <string name="channel_refresh_frames">Refresh frames</string>
     <string name="profile_ai_subtitle_language_yue">Cantonese</string>

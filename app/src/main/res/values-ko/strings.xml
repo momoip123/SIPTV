@@ -412,6 +412,8 @@
     <string name="proxy_delete_title">프록시 삭제</string>
     <string name="proxy_delete_desc">"%1$s"을(를) 삭제할까요?</string>
     <string name="proxy_error">올바른 호스트와 포트를 입력하세요</string>
+    <string name="proxy_need_source">채널 소스를 하나 이상 선택하세요. 선택하지 않으면 프록시가 적용되지 않습니다</string>
+    <string name="proxy_select_all">전체</string>
     <string name="player_record_audio_failed">녹화는 저장되었지만 오디오 병합에 실패했습니다</string>
     <string name="channel_refresh_frames">화면 새로고침</string>
     <string name="profile_ai_subtitle_language_yue">광둥어</string>

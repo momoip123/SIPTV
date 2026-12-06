@@ -46,6 +46,7 @@ import com.iptv.player.data.proxy.ProxyProfile
 import com.iptv.player.data.proxy.ProxyProtocolPolicy
 import com.iptv.player.data.proxy.ProxyType
 import com.iptv.player.data.proxy.Socks5SocketFactory
+import com.iptv.player.data.proxy.describe
 import com.iptv.player.di.AppContainer
 import com.iptv.player.domain.model.AiSubtitleConfig
 import com.iptv.player.domain.model.AspectRatioMode
@@ -959,8 +960,28 @@ class PlayerViewModel(
                     "original=${currentRoute?.originalUrl} resolved=${currentRoute?.url}",
                 error
             )
+            // ExoPlayer 只会给一个笼统的 IO 错误码；代理失败的真实原因在 cause 链里，
+            // 这里挖出来直接展示（“代理认证失败”“代理无法访问目标主机”等），并落一份日志
+            val proxyFailure = generateSequence<Throwable>(error.cause) { it.cause }
+                .filterIsInstance<com.iptv.player.data.proxy.ProxyConnectException>()
+                .firstOrNull()
+            if (proxyFailure != null) {
+                com.iptv.player.core.util.CrashLogger.record(
+                    context,
+                    "proxy-error",
+                    proxyFailure
+                )
+                Log.e(
+                    TAG,
+                    "proxy failure reason=${proxyFailure.reason} proxy=${currentProxy?.displayAddress} " +
+                        "target=${currentRoute?.url}",
+                    proxyFailure
+                )
+            }
             _uiState.value = _uiState.value.copy(
-                errorMessage = "${error.errorCodeName} (${error.errorCode})",
+                errorMessage = proxyFailure?.let {
+                    "代理：${it.reason.describe(it.message)}"
+                } ?: "${error.errorCodeName} (${error.errorCode})",
                 isBuffering = false,
                 isPlaying = false
             )
