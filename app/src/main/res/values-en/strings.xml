@@ -485,4 +485,5 @@
     <string name="add_web_url">Page URL</string>
     <string name="add_web_url_error">Enter a page address starting with http:// or https://</string>
     <string name="add_web_hint">Paste a live page URL. When you open it, the video plays full screen and the rest of the page is hidden.</string>
+    <string name="web_player_refreshing">Refreshing the stream address…</string>
 </resources>

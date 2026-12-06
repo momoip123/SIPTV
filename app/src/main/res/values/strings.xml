@@ -543,4 +543,5 @@
     <string name="add_web_url">网页地址</string>
     <string name="add_web_url_error">请填写以 http:// 或 https:// 开头的网页地址</string>
     <string name="add_web_hint">粘贴网页直播页地址，保存后点播会直接全屏播放页面里的视频，不再显示网页其他内容。</string>
+    <string name="web_player_refreshing">正在自动刷新播放地址…</string>
 </resources>

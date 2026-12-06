@@ -70,6 +70,9 @@ fun WebPlayerScreen(
     var state by remember { mutableStateOf(WebPlayState.Loading) }
     var errorCode by remember { mutableStateOf<String?>(null) }
     var reloadToken by remember { mutableIntStateOf(0) }
+    // 自动重新取流时的轻提示：已出过画面的情况下不遮画面，只在顶部提示
+    var refreshing by remember { mutableStateOf(false) }
+    var everPlayed by remember { mutableStateOf(false) }
     val mainHandler = remember { Handler(Looper.getMainLooper()) }
 
     val webView = remember {
@@ -99,10 +102,16 @@ fun WebPlayerScreen(
                         mainHandler.post {
                             when (code) {
                                 "playing" -> {
+                                    everPlayed = true
+                                    refreshing = false
                                     state = WebPlayState.Playing
                                     errorCode = null
                                 }
+                                "refreshing" -> {
+                                    refreshing = true
+                                }
                                 "error" -> {
+                                    refreshing = false
                                     state = WebPlayState.Failed
                                     errorCode = detail
                                 }
@@ -124,10 +133,12 @@ fun WebPlayerScreen(
     LaunchedEffect(reloadToken) {
         state = WebPlayState.Loading
         errorCode = null
+        refreshing = false
         webView.loadUrl(url)
-        // 16 秒还没起来就认为这个页面接管失败，别一直转圈
+        // 16 秒还没出过画面就认为这个页面接管失败，别一直转圈；
+        // 已经播过的交给注入脚本自愈，不再打断观看
         delay(16_000)
-        if (state != WebPlayState.Playing) {
+        if (!everPlayed && state != WebPlayState.Playing) {
             state = WebPlayState.Failed
             if (errorCode == null) errorCode = "timeout"
         }
@@ -163,6 +174,37 @@ fun WebPlayerScreen(
                 icon = Icons.Rounded.Refresh,
                 onClick = { reloadToken += 1 }
             )
+        }
+
+        androidx.compose.animation.AnimatedVisibility(
+            visible = refreshing,
+            enter = androidx.compose.animation.fadeIn(),
+            exit = androidx.compose.animation.fadeOut(),
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .statusBarsPadding()
+                .padding(top = 16.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(Color(0xCC000000))
+                    .border(1.dp, Color(0x26FFFFFF), RoundedCornerShape(50))
+                    .padding(horizontal = 14.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                CircularProgressIndicator(
+                    color = Color.White,
+                    strokeWidth = 1.5.dp,
+                    modifier = Modifier.size(12.dp)
+                )
+                Text(
+                    text = stringResource(R.string.web_player_refreshing),
+                    color = Color(0xE6FFFFFF),
+                    fontSize = 12.sp
+                )
+            }
         }
 
         if (state == WebPlayState.Loading) {

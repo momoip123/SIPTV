@@ -435,4 +435,5 @@
     <string name="add_web_url">Dirección de la página</string>
     <string name="add_web_url_error">Introduce una dirección que empiece por http:// o https://</string>
     <string name="add_web_hint">Pega la URL de una página en directo. Al abrirla, el vídeo se reproduce a pantalla completa y se oculta el resto.</string>
+    <string name="web_player_refreshing">Actualizando la dirección del directo…</string>
 </resources>

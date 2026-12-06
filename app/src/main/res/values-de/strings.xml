@@ -435,4 +435,5 @@
     <string name="add_web_url">Seitenadresse</string>
     <string name="add_web_url_error">Adresse eingeben, die mit http:// oder https:// beginnt</string>
     <string name="add_web_hint">Live-Seite einfügen. Beim Öffnen läuft das Video im Vollbild, der Rest der Seite wird ausgeblendet.</string>
+    <string name="web_player_refreshing">Stream-Adresse wird aktualisiert…</string>
 </resources>

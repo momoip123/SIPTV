@@ -435,4 +435,5 @@
     <string name="add_web_url">Adresse de la page</string>
     <string name="add_web_url_error">Saisissez une adresse commençant par http:// ou https://</string>
     <string name="add_web_hint">Collez l\'URL d\'une page en direct. À l\'ouverture, la vidéo s\'affiche en plein écran et le reste de la page est masqué.</string>
+    <string name="web_player_refreshing">Actualisation de l\'adresse du flux…</string>
 </resources>

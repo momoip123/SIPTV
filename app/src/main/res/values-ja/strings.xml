@@ -435,4 +435,5 @@
     <string name="add_web_url">ページ URL</string>
     <string name="add_web_url_error">http:// または https:// で始まる URL を入力してください</string>
     <string name="add_web_hint">ライブページの URL を貼り付けてください。再生時は動画が全画面表示され、ページの他の要素は隠れます。</string>
+    <string name="web_player_refreshing">配信アドレスを更新しています…</string>
 </resources>
