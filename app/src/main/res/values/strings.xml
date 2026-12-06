@@ -366,6 +366,7 @@
     <string name="player_lines">线路</string>
     <string name="player_switch_line">切换线路</string>
     <string name="player_line_number">线路 %1$d</string>
+    <string name="player_line_source">%1$s · %2$s</string>
     <string name="player_ai_subtitle">AI 字幕</string>
     <string name="player_aspect_ratio">比例</string>
     <string name="player_aspect_default">默认</string>

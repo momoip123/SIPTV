@@ -27,6 +27,9 @@ interface ChannelDao {
     @Query("SELECT * FROM channel WHERE source_id = :sourceId ORDER BY order_index ASC, name ASC")
     suspend fun getBySource(sourceId: Long): List<ChannelEntity>
 
+    @Query("SELECT * FROM channel ORDER BY order_index ASC, name ASC")
+    suspend fun getAllOnce(): List<ChannelEntity>
+
     @Query("SELECT COUNT(*) FROM channel")
     fun observeChannelCount(): Flow<Int>
 

@@ -166,6 +166,8 @@ fun ConfigScreen(
     onNavigateAddRadio: () -> Unit = {},
     /** 频道页加号选「添加 EPG 源」时递增，用于直接切到节目单板块并打开添加框 */
     epgAddSignal: Int = 0,
+    /** 「添加 EPG 源」是一次性信号：消费后要清零，否则每次进配置页都会重复弹窗 */
+    onEpgAddConsumed: () -> Unit = {},
 
     viewModel: ConfigViewModel = viewModel(factory = AppViewModels.config)
 ) {
@@ -196,6 +198,9 @@ fun ConfigScreen(
         if (epgAddSignal > 0) {
             section = ConfigSection.EPG
             showAddEpg = true
+            // 立刻标记已消费：epgAddSignal 由外层 remember 保存，不清零的话
+            // 每次重新进入配置页都会再弹一次「添加 EPG 源」
+            onEpgAddConsumed()
         }
     }
 

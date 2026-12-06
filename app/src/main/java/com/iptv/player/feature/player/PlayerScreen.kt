@@ -799,7 +799,11 @@ fun PlayerScreen(
             options = lines.mapIndexed { index, line ->
                 PickerOption(
                     label = stringResource(R.string.player_line_number, index + 1),
-                    detail = line.url,
+                    detail = if (line.sourceName.isBlank()) {
+                        line.url
+                    } else {
+                        stringResource(R.string.player_line_source, line.sourceName, line.url)
+                    },
                     selected = line.channelId == state.currentLineId,
                     onClick = {
                         showLinesSheet = false

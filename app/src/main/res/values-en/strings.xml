@@ -385,6 +385,7 @@
     <string name="player_lines">Line</string>
     <string name="player_switch_line">Switch line</string>
     <string name="player_line_number">Line %1$d</string>
+    <string name="player_line_source">%1$s · %2$s</string>
     <string name="player_quality">Video quality</string>
     <string name="player_quality_auto">Auto (adaptive bitrate)</string>
     <string name="player_quality_auto_desc">The player picks a level based on current bandwidth</string>

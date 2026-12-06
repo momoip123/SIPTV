@@ -347,6 +347,7 @@
     <string name="player_lines">回線</string>
     <string name="player_switch_line">回線切替</string>
     <string name="player_line_number">回線 %1$d</string>
+    <string name="player_line_source">%1$s · %2$s</string>
     <string name="player_quality">画質</string>
     <string name="player_quality_auto">自動（アダプティブビットレート）</string>
     <string name="player_quality_auto_desc">現在の帯域に応じてプレイヤーが自動選択します</string>

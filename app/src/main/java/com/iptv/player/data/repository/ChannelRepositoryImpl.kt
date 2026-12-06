@@ -2,6 +2,7 @@ package com.iptv.player.data.repository
 
 import androidx.room.withTransaction
 import com.iptv.player.data.local.IptvDatabase
+import com.iptv.player.data.local.entity.ChannelEntity
 import com.iptv.player.data.local.entity.FavoriteEntity
 import com.iptv.player.data.local.entity.PlaybackHistoryEntity
 import com.iptv.player.domain.model.Channel
@@ -140,20 +141,27 @@ class ChannelRepositoryImpl(private val db: IptvDatabase) : ChannelRepository {
     override suspend fun getChannel(id: Long): Channel? {
         val entity = channelDao.getById(id) ?: return null
         val groupName = entity.groupId?.let { groupDao.getById(it)?.name }
-        val sourceName = sourceDao.getById(entity.sourceId)?.name ?: ""
-        val siblings = channelDao.getBySource(entity.sourceId)
-            .filter { normalizeChannelName(it.name) == normalizeChannelName(entity.name) }
+        val sources = sourceDao.getAllOnce()
+        val sourceNames = sources.associate { it.id to it.name }
+        val enabledIds = sources.filter { it.enabled }.map { it.id }.toSet()
+        val sourceName = sourceNames[entity.sourceId] ?: ""
+        // 同名频道可能分散在多个源：线路列表要跨源收集，播放页才能在「线路」里
+        // 切换不同源的地址；父级未启用（这里只拿启用的）先兜底全量。
+        val all = channelDao.getAllOnce().filter { it.sourceId in enabledIds }.ifEmpty {
+            channelDao.getBySource(entity.sourceId)
+        }
+        val siblings = all.filter { candidate -> isSameChannel(entity, candidate) }
         val lines = siblings.map { sibling ->
             ChannelLine(
                 channelId = sibling.id,
                 url = sibling.streamUrl,
                 sourceId = sibling.sourceId,
-                sourceName = sourceName,
+                sourceName = sourceNames[sibling.sourceId] ?: "",
                 catchup = sibling.catchup,
                 catchupSource = sibling.catchupSource,
                 catchupDays = sibling.catchupDays
             )
-        }
+        }.distinctBy { it.url }
         return entity.toDomain(groupName = groupName, sourceName = sourceName).copy(
             isFavorite = siblings.any { it.isFavorite },
             lines = lines.ifEmpty {
@@ -165,9 +173,7 @@ class ChannelRepositoryImpl(private val db: IptvDatabase) : ChannelRepository {
     override suspend fun toggleFavorite(channelId: Long) {
         db.withTransaction {
             val entity = channelDao.getById(channelId) ?: return@withTransaction
-            val siblings = channelDao.getBySource(entity.sourceId)
-                .filter { normalizeChannelName(it.name) == normalizeChannelName(entity.name) }
-            val ids = siblings.map { it.id }.ifEmpty { listOf(channelId) }
+            val ids = siblingIds(entity)
             val isFavorite = ids.any { favoriteDao.isFavorite(it) > 0 }
             ids.forEach { id ->
                 if (isFavorite) {
@@ -184,11 +190,7 @@ class ChannelRepositoryImpl(private val db: IptvDatabase) : ChannelRepository {
     override suspend fun removeFavorite(channelId: Long) {
         db.withTransaction {
             val entity = channelDao.getById(channelId)
-            val ids = entity?.let { target ->
-                channelDao.getBySource(target.sourceId)
-                    .filter { normalizeChannelName(it.name) == normalizeChannelName(target.name) }
-                    .map { it.id }
-            }.orEmpty().ifEmpty { listOf(channelId) }
+            val ids = entity?.let { siblingIds(it) }.orEmpty().ifEmpty { listOf(channelId) }
             ids.forEach { id ->
                 favoriteDao.deleteByChannel(id)
                 channelDao.setFavorite(id, false)
@@ -237,39 +239,98 @@ class ChannelRepositoryImpl(private val db: IptvDatabase) : ChannelRepository {
         historyDao.deleteAll()
     }
 
+    /** 同一频道的全部记录 id（跨源，规则同 [mergeChannels]），收藏状态要一起同步。 */
+    private suspend fun siblingIds(entity: ChannelEntity): List<Long> {
+        val enabledIds = sourceDao.getAllOnce().filter { it.enabled }.map { it.id }.toSet()
+        val all = channelDao.getAllOnce().filter { it.sourceId in enabledIds }.ifEmpty {
+            channelDao.getBySource(entity.sourceId)
+        }
+        return all.filter { candidate -> isSameChannel(entity, candidate) }.map { it.id }
+    }
+
     companion object {
         const val KEY_LAST_CHANNEL = "last_watched_channel_id"
     }
 }
 
 
-/** 同一节目源内频道名相同的多条记录合并为一个频道，地址保留为可切换线路。 */
+/**
+ * 把同一个频道的多条记录合并成一条列表项，地址保留在 [Channel.lines] 里供播放页切换线路。
+ *
+ * 合并范围不只限单个节目源：同一个频道在多个源里都有时也合并成一条，
+ * 用户只需在频道列表看到一个「CCTV1」，进播放页点「线路」即可换源播放。
+ *
+ * 判定规则：
+ * 1. 两个频道都带 tvg-id 时，以 tvg-id 相同作为同一频道；tvg-id 不同则即便同名也不合并，
+ *    避免把不同电视台（例如各源都叫「综合」）错误地拼在一起；
+ * 2. 任一方没有 tvg-id 时，退化为按频道名匹配（忽略大小写与多余空格）。
+ */
 internal fun mergeChannels(channels: List<Channel>): List<Channel> {
-    val buckets = LinkedHashMap<String, MutableList<Channel>>()
-    channels.forEach { channel ->
-        buckets.getOrPut(channelKey(channel)) { mutableListOf() }.add(channel)
+    class Bucket(val rep: Channel) {
+        val members = mutableListOf<Channel>()
     }
-    return buckets.values.map { group ->
-        val first = group.first()
-        first.copy(
-            isFavorite = group.any { it.isFavorite },
-            lines = group.map { line ->
-                ChannelLine(
-                    channelId = line.id,
-                    url = line.streamUrl,
-                    sourceId = line.sourceId,
-                    sourceName = line.sourceName,
-                    catchup = line.catchup,
-                    catchupSource = line.catchupSource,
-                    catchupDays = line.catchupDays
-                )
+
+    val buckets = ArrayList<Bucket>()
+    val byTvg = HashMap<String, Bucket>()
+    val byName = HashMap<String, Bucket>()
+
+    for (channel in channels) {
+        val tvg = normalizeTvgId(channel.tvgId)
+        val name = normalizeChannelName(channel.name)
+
+        var bucket: Bucket? = tvg?.let { byTvg[it] }
+        if (bucket == null) {
+            val candidate = byName[name]
+            if (candidate != null) {
+                val otherTvg = normalizeTvgId(candidate.rep.tvgId)
+                if (tvg == null || otherTvg == null || tvg == otherTvg) bucket = candidate
             }
+        }
+        if (bucket == null) {
+            bucket = Bucket(channel)
+            buckets += bucket
+            if (byName[name] == null) byName[name] = bucket
+        }
+        bucket.members += channel
+        if (tvg != null && byTvg[tvg] == null) byTvg[tvg] = bucket
+    }
+
+    return buckets.map { bucket ->
+        val first = bucket.rep
+        first.copy(
+            isFavorite = bucket.members.any { it.isFavorite },
+            // 同一个地址被多个源重复收录时只留一条，避免出现两条一模一样的线路
+            lines = bucket.members
+                .map { line ->
+                    ChannelLine(
+                        channelId = line.id,
+                        url = line.streamUrl,
+                        sourceId = line.sourceId,
+                        sourceName = line.sourceName,
+                        catchup = line.catchup,
+                        catchupSource = line.catchupSource,
+                        catchupDays = line.catchupDays
+                    )
+                }
+                .distinctBy { it.url }
         )
     }
 }
 
-private fun channelKey(channel: Channel): String =
-    "${channel.sourceId}|${normalizeChannelName(channel.name)}"
+/** 跨源判断两条记录是否为同一个频道，规则与 [mergeChannels] 保持一致。 */
+private fun isSameChannel(a: ChannelEntity, b: ChannelEntity): Boolean {
+    if (a.id == b.id) return true
+    val tvgA = normalizeTvgId(a.tvgId)
+    val tvgB = normalizeTvgId(b.tvgId)
+    return if (tvgA != null && tvgB != null) {
+        tvgA == tvgB
+    } else {
+        normalizeChannelName(a.name) == normalizeChannelName(b.name)
+    }
+}
+
+private fun normalizeTvgId(tvgId: String?): String? =
+    tvgId?.trim()?.lowercase(Locale.ROOT)?.takeIf { it.isNotEmpty() }
 
 internal fun normalizeChannelName(name: String): String =
     name.trim().replace(Regex("\\s+"), " ").lowercase(Locale.ROOT)

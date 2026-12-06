@@ -178,7 +178,8 @@ fun MainScreen(
                         onNavigateAddWeb = { navController.navigate(Routes.ADD_WEB) },
                         onNavigateAddAuto = { navController.navigate(Routes.ADD_AUTO) },
                         onNavigateAddRadio = { navController.navigate(Routes.ADD_RADIO) },
-                        epgAddSignal = epgAddSignal
+                        epgAddSignal = epgAddSignal,
+                        onEpgAddConsumed = { epgAddSignal = 0 }
                     )
                 }
 

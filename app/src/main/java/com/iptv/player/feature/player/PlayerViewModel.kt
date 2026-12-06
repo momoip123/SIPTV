@@ -33,6 +33,7 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import com.iptv.player.core.media.HdrDetection
 import com.iptv.player.core.media.HdrReport
 import com.iptv.player.core.media.HdrFormat
+import com.iptv.player.data.repository.normalizeChannelName
 import com.iptv.player.data.local.SettingsDataStore
 import com.iptv.player.data.playback.CountingDataSourceFactory
 import com.iptv.player.data.playback.RtspTsDataSource
@@ -328,7 +329,7 @@ class PlayerViewModel(
             val inline = InlineProxyLinkParser.parse(channel.streamUrl)
             val playbackChannel = inline?.let { channel.copy(streamUrl = it.targetUrl) } ?: channel
             detectIpFamily(playbackChannel)
-            observeChannelList(channel.sourceId)
+            observeChannelList()
             loadEpg(channel)
             val proxy = inline?.proxy ?: container.proxies.proxyForSource(channel.sourceId)
             startPlayback(playbackChannel, proxy)
@@ -390,7 +391,7 @@ class PlayerViewModel(
                 isBuffering = true,
                 catchupProgram = null
             )
-            observeChannelList(next.sourceId)
+            observeChannelList()
             loadEpg(next)
             val inline = InlineProxyLinkParser.parse(next.streamUrl)
             val playbackChannel = inline?.let { next.copy(streamUrl = it.targetUrl) } ?: next
@@ -474,10 +475,12 @@ class PlayerViewModel(
         }
     }
 
-    private fun observeChannelList(sourceId: Long) {
+    private fun observeChannelList() {
+        // 多个节目源可以同时启用，左侧抽屉里的频道列表同样用合并后的全量列表，
+        // 和频道页保持一致；切线路换了源也不会把抽屉换成另一个源的列表。
         channelListJob?.cancel()
         channelListJob = viewModelScope.launch {
-            channelRepository.observeChannelsBySource(sourceId).collect { list ->
+            channelRepository.observeChannels().collect { list ->
                 channelListCache = list
                 _uiState.value = _uiState.value.copy(channelList = list)
             }
@@ -1376,9 +1379,12 @@ class PlayerViewModel(
         val channel = state.channel ?: return
         val list = channelListCache
         if (list.isEmpty()) return
+        // 列表里同一频道只保留一条（多源合并），当前正在播的可能是它的某条线路，
+        // 所以除主 id 外还要比对 lines 与频道名，否则上一台/下一台会错误地跳到第一个频道
         val index = list.indexOfFirst {
             it.id == channel.id ||
-                (it.sourceId == channel.sourceId && it.name.equals(channel.name, ignoreCase = true))
+                it.lines.any { line -> line.channelId == channel.id } ||
+                normalizeChannelName(it.name) == normalizeChannelName(channel.name)
         }.let {
             if (it < 0) 0 else it
         }

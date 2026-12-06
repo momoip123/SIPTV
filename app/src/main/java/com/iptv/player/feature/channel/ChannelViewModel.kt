@@ -9,6 +9,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import com.iptv.player.data.local.SettingsDataStore
 import com.iptv.player.data.logo.LocalLogoStore
+import com.iptv.player.data.repository.normalizeChannelName
 import com.iptv.player.domain.model.Channel
 import com.iptv.player.domain.model.ChannelLayout
 import com.iptv.player.domain.model.ChannelSort
@@ -228,7 +229,10 @@ class ChannelViewModel(
                     ChannelTab.FAVORITE -> channel.isFavorite
                     ChannelTab.RECENT -> recentList.any { record ->
                         record.channelId == channel.id ||
-                            record.channelName.equals(channel.name, ignoreCase = true)
+                            record.channelId in channel.lines.map { it.channelId } ||
+                            // 同名合并后代表 id 可能来自另一个源，按名称兜底匹配
+                            normalizeChannelName(record.channelName) ==
+                            normalizeChannelName(channel.name)
                     }
                     ChannelTab.ALL -> true
                 }

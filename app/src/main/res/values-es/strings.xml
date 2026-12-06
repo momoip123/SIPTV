@@ -347,6 +347,7 @@
     <string name="player_lines">Fuente</string>
     <string name="player_switch_line">Cambiar fuente</string>
     <string name="player_line_number">Fuente %1$d</string>
+    <string name="player_line_source">%1$s · %2$s</string>
     <string name="player_quality">Calidad</string>
     <string name="player_quality_auto">Auto (tasa adaptativa)</string>
     <string name="player_quality_auto_desc">El reproductor elige según el ancho de banda actual</string>

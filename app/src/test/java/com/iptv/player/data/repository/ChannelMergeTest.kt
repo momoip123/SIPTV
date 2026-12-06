@@ -12,7 +12,8 @@ class ChannelMergeTest {
         name: String,
         url: String,
         sourceId: Long = 1,
-        favorite: Boolean = false
+        favorite: Boolean = false,
+        tvgId: String? = null
     ) = Channel(
         id = id,
         sourceId = sourceId,
@@ -22,7 +23,7 @@ class ChannelMergeTest {
         name = name,
         logoUrl = null,
         streamUrl = url,
-        tvgId = null,
+        tvgId = tvgId,
         tvgName = null,
         epgChannelId = null,
         isFavorite = favorite,
@@ -45,15 +46,65 @@ class ChannelMergeTest {
     }
 
     @Test
-    fun differentSourcesKeepSeparateChannels() {
+    fun sameNameAcrossSourcesMergesIntoOneChannelWithTwoLines() {
         val merged = mergeChannels(
             listOf(
                 channel(1, "CCTV1", "https://a/1.m3u8", sourceId = 1),
                 channel(2, "CCTV1", "https://b/1.m3u8", sourceId = 2)
             )
         )
+        assertEquals(1, merged.size)
+        assertEquals(2, merged.first().lineCount)
+        assertEquals(listOf(1L, 2L), merged.first().lines.map { it.channelId })
+        assertEquals(listOf(1L, 2L), merged.first().lines.map { it.sourceId })
+    }
+
+    @Test
+    fun duplicateUrlAcrossSourcesKeepsSingleLine() {
+        val merged = mergeChannels(
+            listOf(
+                channel(1, "CCTV1", "https://a/1.m3u8", sourceId = 1),
+                channel(2, "CCTV1", "https://a/1.m3u8", sourceId = 2)
+            )
+        )
+        assertEquals(1, merged.size)
+        assertEquals(1, merged.first().lineCount)
+    }
+
+    @Test
+    fun conflictingTvgIdsStaySeparateEvenWithSameName() {
+        val merged = mergeChannels(
+            listOf(
+                channel(1, "综合", "https://a/1.m3u8", sourceId = 1, tvgId = "cctv1"),
+                channel(2, "综合", "https://b/1.m3u8", sourceId = 2, tvgId = "cctv2")
+            )
+        )
         assertEquals(2, merged.size)
         assertTrue(merged.all { it.lineCount == 1 })
+    }
+
+    @Test
+    fun sameTvgIdMergesEvenWhenNamesDiffer() {
+        val merged = mergeChannels(
+            listOf(
+                channel(1, "CCTV-1 综合", "https://a/1.m3u8", sourceId = 1, tvgId = "CCTV1"),
+                channel(2, "cctv1", "https://b/1.m3u8", sourceId = 2, tvgId = "cctv1")
+            )
+        )
+        assertEquals(1, merged.size)
+        assertEquals(2, merged.first().lineCount)
+    }
+
+    @Test
+    fun oneSideWithoutTvgIdFallsBackToNameMatching() {
+        val merged = mergeChannels(
+            listOf(
+                channel(1, "CCTV1", "https://a/1.m3u8", sourceId = 1, tvgId = "cctv1"),
+                channel(2, "CCTV1", "https://b/1.m3u8", sourceId = 2, tvgId = null)
+            )
+        )
+        assertEquals(1, merged.size)
+        assertEquals(2, merged.first().lineCount)
     }
 
     @Test
