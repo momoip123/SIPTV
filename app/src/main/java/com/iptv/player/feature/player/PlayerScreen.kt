@@ -1896,15 +1896,6 @@ private fun formatClock(millis: Long): String =
 private fun formatClockDate(millis: Long): String =
     SimpleDateFormat("HH:mm MM/dd", Locale.getDefault()).format(Date(millis))
 
-private fun startOfToday(): Long {
-    val calendar = Calendar.getInstance()
-    calendar.set(Calendar.HOUR_OF_DAY, 0)
-    calendar.set(Calendar.MINUTE, 0)
-    calendar.set(Calendar.SECOND, 0)
-    calendar.set(Calendar.MILLISECOND, 0)
-    return calendar.timeInMillis
-}
-
 /**
  * 播放时间轴（参考主流 IPTV 播放器：节目信息在轨道上方，轨道横贯整宽）。
  *
@@ -1932,14 +1923,25 @@ private fun EpgTimelineBar(
     }
 
     val catchup = state.catchupProgram
+    // 节目单数据是当天的，但进度条只画「正在播的这一档」：
+    // 直播时用当前节目区间，回看时用当前回看节目区间。铺满 24 小时会让指针几乎不动，
+    // 也没法精细拖动——跨节目跳转走下方节目单的回看入口即可。
+    // 用节目表按「当前时刻」自行判断正在播哪档，而不是依赖 epgNow：
+    // epgNow 只在节目单刷新时更新，跨节目后可能还停在上一个节目上
+    val liveProgram = state.epgPrograms.firstOrNull {
+        it.startTime <= nowMs && it.endTime > nowMs
+    } ?: state.epgNow
+    if (catchup == null && liveProgram == null) return
+
     val windowStart: Long
     val windowEnd: Long
     if (catchup != null) {
         windowStart = state.catchupWindowStart ?: catchup.startTime
         windowEnd = state.catchupWindowEnd ?: catchup.endTime
     } else {
-        windowStart = startOfToday()
-        windowEnd = windowStart + 24L * 60L * 60L * 1000L
+        val program = liveProgram ?: return
+        windowStart = program.startTime
+        windowEnd = program.endTime
     }
     if (windowEnd <= windowStart) return
     val span = (windowEnd - windowStart).toFloat()
