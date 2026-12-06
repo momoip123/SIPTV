@@ -75,8 +75,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
@@ -705,7 +703,6 @@ private fun SourceSection(
     } else {
         -1
     }
-    val haptic = LocalHapticFeedback.current
     val resetDrag: () -> Unit = {
         draggingId = null
         dragOffset = 0f
@@ -803,7 +800,6 @@ private fun SourceSection(
                             offset = { dragOffset },
                             displacement = { shiftY },
                             onStart = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                 draggingId = source.id
                                 originIndex = index
                                 dragOffset = 0f
@@ -1136,7 +1132,6 @@ private fun EpgSection(
     } else {
         -1
     }
-    val haptic = LocalHapticFeedback.current
     val resetDrag: () -> Unit = {
         draggingId = null
         dragOffset = 0f
@@ -1232,7 +1227,6 @@ private fun EpgSection(
                             offset = { dragOffset },
                             displacement = { shiftY },
                             onStart = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                 draggingId = source.id
                                 originIndex = index
                                 dragOffset = 0f
