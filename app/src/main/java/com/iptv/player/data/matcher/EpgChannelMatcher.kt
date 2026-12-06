@@ -21,20 +21,28 @@ object EpgChannelMatcher {
 
     private const val MIN_SCORE = 50
 
-    private val spaces = Regex("[\\s\\u3000]+")
-    private val punct = Regex("[\\p{Punct}（）()【】《》「」『』·—–_:：,，。、]")
-    private val trailingDigits = Regex("(\\d+)$")
+    // 正则编译放在 runCatching 里：不同 Android 版本的 ICU 引擎对字符类的宽严不一致，
+    // 一旦编译失败会变成 ExceptionInInitializerError，把整个匹配器（进而播放页）带崩。
+    // 失败时退回手写实现，匹配质量略降但功能不受影响。
+    private val spaces: Regex? = runCatching { Regex("[\\s\\u3000]+") }.getOrNull()
+    private val punct: Regex? =
+        runCatching { Regex("[\\p{Punct}（）()【】《》「」『』·—–_:：,，。、]") }.getOrNull()
+    private val trailingDigits: Regex? = runCatching { Regex("(\\d+)$") }.getOrNull()
 
     fun normalize(raw: String?): String {
         if (raw == null) return ""
-        return raw.lowercase()
-            .replace(spaces, "")
-            .replace(punct, "")
-            .trim()
+        var out = raw.lowercase()
+        out = spaces?.replace(out, "") ?: out.replace(" ", "").replace("\u3000", "")
+        // 正则不可用时只保留字母和数字，中文、全角字符都算字母，效果等价于去标点
+        out = punct?.replace(out, "") ?: out.filter { it.isLetterOrDigit() }
+        return out.trim()
     }
 
-    private fun trailingNumber(normalized: String): String? =
-        trailingDigits.find(normalized)?.value
+    private fun trailingNumber(normalized: String): String? {
+        trailingDigits?.let { return it.find(normalized)?.value }
+        val start = normalized.indexOfLast { !it.isDigit() } + 1
+        return normalized.substring(start).takeIf { it.isNotEmpty() }
+    }
 
     private fun digitsConflict(a: String, b: String): Boolean {
         val x = trailingNumber(a) ?: return false

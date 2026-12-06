@@ -1624,11 +1624,15 @@ class PlayerViewModel(
     private suspend fun loadEpgBlock(channel: Channel) {
         // 节目单只是增强信息：任何异常（含第三方工具类的初始化失败）都不该把播放页带走
         try {
-            loadEpgBlockOrThrow(channel)
+            // 节目单匹配要遍历整份 EPG 的频道，放到后台线程，别占着主线程
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                loadEpgBlockOrThrow(channel)
+            }
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (t: Throwable) {
             Log.e("SIPTV-Playback", "loadEpgBlock failed channel=${channel.name}", t)
+            com.iptv.player.core.util.CrashLogger.record(context, "epg-error", t)
         }
     }
 

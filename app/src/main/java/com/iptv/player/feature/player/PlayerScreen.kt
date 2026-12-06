@@ -2079,7 +2079,11 @@ private fun EpgListPanel(
 
     LaunchedEffect(state.epgPrograms, state.epgNow?.id) {
         val index = state.epgPrograms.indexOfFirst { it.id == state.epgNow?.id }
-        if (index >= 0) listState.scrollToItem((index - 1).coerceAtLeast(0))
+        if (index >= 0) {
+            // 列表可能在协程恢复的瞬间换了一批数据，索引必须夹到当前范围内再滚
+            val target = (index - 1).coerceIn(0, (state.epgPrograms.size - 1).coerceAtLeast(0))
+            runCatching { listState.scrollToItem(target) }
+        }
     }
 
     Column(modifier = modifier.fillMaxWidth().padding(top = 12.dp, bottom = 16.dp)) {

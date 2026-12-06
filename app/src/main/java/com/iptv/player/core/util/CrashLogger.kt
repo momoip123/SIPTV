@@ -31,6 +31,27 @@ object CrashLogger {
         }
     }
 
+    /**
+     * 不致命的功能异常也落一份，文件名带 kind 前缀（如 epg-error-20261206-180000.txt）。
+     * 用户反馈“某功能坏掉/偶发闪退”时，这些文件就是直接证据。
+     */
+    fun record(context: Context, kind: String, error: Throwable) {
+        runCatching {
+            val dir = crashDir(context.applicationContext) ?: return@runCatching
+            val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
+            File(dir, "$kind-$stamp.txt").writeText(
+                buildString {
+                    appendLine("time: " + SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date()))
+                    appendLine("kind: $kind")
+                    appendLine("device: " + android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL +
+                        " / Android " + android.os.Build.VERSION.RELEASE)
+                    appendLine()
+                    appendLine(Log.getStackTraceString(error))
+                }
+            )
+        }
+    }
+
     private fun write(context: Context, thread: Thread, error: Throwable) {
         val dir = crashDir(context)
         if (dir == null) {
