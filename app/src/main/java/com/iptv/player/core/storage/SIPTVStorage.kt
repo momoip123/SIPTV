@@ -91,10 +91,47 @@ object SIPTVStorage {
         return cleaned.ifBlank { "untitled" }
     }
 
-    fun channelListFile(name: String, content: String): String {
-        val ext = if (content.contains("#EXTM3U", ignoreCase = true)) "m3u" else "txt"
-        return "${safeFileName(name)}.$ext"
+    /** 能直接沿用的节目源后缀，不在表里的（如 .php）说明链接本身不是文件，改用内容嗅探 */
+    private val SOURCE_EXTENSIONS = setOf(
+        "m3u", "m3u8", "txt", "json", "xml", "pls", "xspf", "w3u", "conf", "csv",
+        "ini", "yaml", "yml", "dat"
+    )
+
+    /**
+     * 节目源落盘用的扩展名：来源是什么格式就用什么格式，不强行改成 m3u/txt。
+     * - 网络链接：取链接路径的后缀（?query、#fragment 之前）
+     * - 本地文件：取原文件名后缀
+     * - 粘贴文本：没有文件名可依，按内容嗅探
+     * 都判断不出来才退回 txt。
+     */
+    fun sourceExtension(url: String?, fileName: String?, content: String): String {
+        val fromUrl = url?.let { link ->
+            link.substringBefore('?').substringBefore('#')
+                .substringAfterLast('/', "")
+                .substringAfterLast('.', "")
+                .lowercase()
+        }
+        if (fromUrl != null && fromUrl in SOURCE_EXTENSIONS) return fromUrl
+        val fromFile = fileName?.substringAfterLast('.', "")?.lowercase()
+        if (fromFile != null && fromFile in SOURCE_EXTENSIONS) return fromFile
+        return sniffExtension(content)
     }
+
+    /** 按内容判断格式：M3U 播放列表 / HLS 的 m3u8 / JSON / XML / PLS，其余按纯文本 */
+    fun sniffExtension(content: String): String {
+        val head = content.trimStart('\uFEFF', ' ', '\t', '\r', '\n')
+        return when {
+            head.startsWith("#EXTM3U", ignoreCase = true) ->
+                if (head.contains("#EXT-X-", ignoreCase = true)) "m3u8" else "m3u"
+            head.startsWith("[playlist]", ignoreCase = true) -> "pls"
+            head.startsWith("{") || head.startsWith("[") -> "json"
+            head.startsWith("<") -> "xml"
+            else -> "txt"
+        }
+    }
+
+    fun channelListFile(name: String, extension: String): String =
+        "${safeFileName(name)}.${extension.removePrefix(".").ifBlank { "txt" }}"
 
     fun epgFile(name: String): String = "${safeFileName(name)}.xml"
 

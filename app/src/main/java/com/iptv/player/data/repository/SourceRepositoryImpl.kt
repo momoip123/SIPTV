@@ -122,7 +122,9 @@ class SourceRepositoryImpl(
             url = null,
             fileName = fileName,
             content = content,
-            playlist = playlist
+            playlist = playlist,
+            // 本地文件就在用户自己的目录里，再往 SIPTV/list 抄一份只会多出一堆重复文件
+            writeList = type != SourceType.LOCAL_FILE
         )
     }
 
@@ -240,7 +242,9 @@ class SourceRepositoryImpl(
         fileName: String?,
         content: String,
         playlist: ParsedPlaylist,
-        userAgent: String? = null
+        userAgent: String? = null,
+        /** 是否把原始内容另存一份到 SIPTV/list；本地文件导入不存 */
+        writeList: Boolean = true
     ): ImportResult = runCatching {
         val sourceId = db.withTransaction {
             val hasDefault = sourceDao.findDefault() != null
@@ -266,13 +270,18 @@ class SourceRepositoryImpl(
             channelCount = playlist.channels.size,
             groupCount = playlist.groups.size
         )
-        // 原始频道列表同步落到 SIPTV/list，方便直接查看或备份
-        SIPTVStorage.writeText(
-            context,
-            SIPTVStorage.LIST,
-            SIPTVStorage.channelListFile(name, content),
-            content
-        )
+        // 原始频道列表同步落到 SIPTV/list，方便直接查看或备份；扩展名沿用来源格式
+        if (writeList) {
+            SIPTVStorage.writeText(
+                context,
+                SIPTVStorage.LIST,
+                SIPTVStorage.channelListFile(
+                    name,
+                    SIPTVStorage.sourceExtension(url, fileName, content)
+                ),
+                content
+            )
+        }
         result
     }.getOrElse { e ->
         ImportResult.Failure(e.message ?: "保存失败")
@@ -422,12 +431,17 @@ class SourceRepositoryImpl(
                     updatedAt = System.currentTimeMillis()
                 )
             )
-            SIPTVStorage.writeText(
-                context,
-                SIPTVStorage.LIST,
-                SIPTVStorage.channelListFile(source.name, content),
-                content
-            )
+            if (source.type != SourceType.LOCAL_FILE.name) {
+                SIPTVStorage.writeText(
+                    context,
+                    SIPTVStorage.LIST,
+                    SIPTVStorage.channelListFile(
+                        source.name,
+                        SIPTVStorage.sourceExtension(source.url, source.fileName, content)
+                    ),
+                    content
+                )
+            }
             val count = channelDao.countBySource(id)
             ImportResult.Success(id, count, playlist.groups.size)
         }.getOrElse { e -> ImportResult.Failure(e.message ?: "刷新失败") }
@@ -470,12 +484,6 @@ class SourceRepositoryImpl(
                             updatedAt = System.currentTimeMillis()
                         )
                     )
-                    SIPTVStorage.writeText(
-                        context,
-                        SIPTVStorage.LIST,
-                        SIPTVStorage.channelListFile(newName, content),
-                        content
-                    )
                     ImportResult.Success(id, channelDao.countBySource(id), playlist.groups.size)
                 }.getOrElse { ImportResult.Failure(it.message ?: "保存失败") }
             }
@@ -502,7 +510,10 @@ class SourceRepositoryImpl(
                     SIPTVStorage.writeText(
                         context,
                         SIPTVStorage.LIST,
-                        SIPTVStorage.channelListFile(newName, raw),
+                        SIPTVStorage.channelListFile(
+                            newName,
+                            SIPTVStorage.sourceExtension(null, null, raw)
+                        ),
                         raw
                     )
                     ImportResult.Success(id, channelDao.countBySource(id), playlist.groups.size)
@@ -543,7 +554,10 @@ class SourceRepositoryImpl(
                     SIPTVStorage.writeText(
                         context,
                         SIPTVStorage.LIST,
-                        SIPTVStorage.channelListFile(newName, downloaded),
+                        SIPTVStorage.channelListFile(
+                            newName,
+                            SIPTVStorage.sourceExtension(targetUrl, null, downloaded)
+                        ),
                         downloaded
                     )
                     ImportResult.Success(id, channelDao.countBySource(id), playlist.groups.size)
