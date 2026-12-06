@@ -58,6 +58,8 @@ class LocalLogoStore(
         scope.launch {
             _folderName.value = FOLDER_LABEL
             _logos.value = withContext(Dispatchers.IO) {
+                // 台标只是 App 素材：写 .nomedia 并把已进相册的旧图清理掉
+                SIPTVStorage.hideFolderFromGallery(context, SIPTVStorage.LOGO)
                 scanFiles(logoDir().listFiles().orEmpty())
             }
         }

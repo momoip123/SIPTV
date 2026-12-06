@@ -3,6 +3,7 @@ package com.iptv.player.core.storage
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
+import android.media.MediaScannerConnection
 import android.os.Build
 import android.os.Environment
 import androidx.core.content.ContextCompat
@@ -25,6 +26,12 @@ object SIPTVStorage {
     const val WEATHER_API = "weatherapi"
     const val LOCAL_SUBTITLE = "Local subtitle recognition"
     const val LIST = "list"
+
+    /** 放在目录里可以让系统相册跳过整个目录 */
+    const val NOMEDIA = ".nomedia"
+
+    private val IMAGE_EXTENSIONS = setOf("png", "jpg", "jpeg", "webp", "gif", "bmp")
+    private const val PREFS_NAME = "siptv_storage"
 
     val DIRECTORIES = listOf(LOGO, EPG, PICTURE, VIDEO, WEATHER_API, LOCAL_SUBTITLE, LIST)
 
@@ -59,6 +66,45 @@ object SIPTVStorage {
 
     fun ensureAll(context: Context): Boolean = runCatching {
         DIRECTORIES.forEach { dir(context, it) }
+        // 台标目录是纯素材目录，先放好 .nomedia，别让系统相册去索引用户拷进来的图片
+        writeNoMedia(context, LOGO)
+        true
+    }.getOrDefault(false)
+
+    /**
+     * 在目录里写一个空的 .nomedia，让系统相册（MediaStore）跳过这个目录。
+     * 返回 true 表示这次是新建的标记（之前没有）。
+     */
+    fun writeNoMedia(context: Context, folder: String): Boolean = runCatching {
+        val marker = File(dir(context, folder), NOMEDIA)
+        val created = !marker.exists()
+        if (created || marker.length() > 0L) {
+            marker.writeBytes(ByteArray(0))
+        }
+        created
+    }.getOrDefault(false)
+
+    /**
+     * 让某个目录彻底从相册消失：
+     * 1) 写 .nomedia（之后新增的图片不会再被索引）
+     * 2) 对目录里已有的图片逐个触发一次重扫，让媒体库把旧记录删掉
+     *
+     * 第 2 步只需要做一次，用 SharedPreferences 记住，避免每次进页面都扫一遍。
+     */
+    fun hideFolderFromGallery(context: Context, folder: String): Boolean = runCatching {
+        val created = writeNoMedia(context, folder)
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val key = "gallery_hidden_$folder"
+        val alreadyCleaned = prefs.getBoolean(key, false)
+        if (created || !alreadyCleaned) {
+            val files = dir(context, folder).listFiles().orEmpty()
+                .filter { it.isFile && it.extension.lowercase() in IMAGE_EXTENSIONS }
+                .map { it.absolutePath }
+            if (files.isNotEmpty()) {
+                MediaScannerConnection.scanFile(context, files.toTypedArray(), null, null)
+            }
+            prefs.edit().putBoolean(key, true).apply()
+        }
         true
     }.getOrDefault(false)
 
