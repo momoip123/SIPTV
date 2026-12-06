@@ -39,7 +39,9 @@ fun AddSourceTypeDialog(
     onAddEpg: () -> Unit,
     onAddWeb: () -> Unit,
     /** 「自动更新 M3U」：只有这一类源会开启失效自愈 */
-    onAddAuto: () -> Unit = {}
+    onAddAuto: () -> Unit = {},
+    /** 「收音机源」：导入的频道只出现在收音机页 */
+    onAddRadio: () -> Unit = {}
 ) {
     Dialog(
         onDismissRequest = onDismiss,
@@ -75,6 +77,10 @@ fun AddSourceTypeDialog(
             PillAction(
                 label = stringResource(R.string.config_add_auto),
                 onClick = onAddAuto
+            )
+            PillAction(
+                label = stringResource(R.string.config_add_radio),
+                onClick = onAddRadio
             )
             PillAction(
                 label = stringResource(R.string.config_add_web),

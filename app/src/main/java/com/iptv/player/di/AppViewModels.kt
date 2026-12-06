@@ -11,6 +11,7 @@ import com.iptv.player.feature.channel.HeaderInfoViewModel
 import com.iptv.player.feature.config.ConfigViewModel
 import com.iptv.player.feature.player.PlayerViewModel
 import com.iptv.player.feature.profile.ProfileViewModel
+import com.iptv.player.feature.radio.RadioViewModel
 import com.iptv.player.feature.source.AddSourceViewModel
 import com.iptv.player.feature.source.AddWebChannelViewModel
 
@@ -43,7 +44,15 @@ object AppViewModels {
     }
 
     val addAutoSource: ViewModelProvider.Factory = containerFactory {
-        AddSourceViewModel(it, autoRefresh = true)
+        AddSourceViewModel(it, sourceType = com.iptv.player.domain.model.SourceType.AUTO_M3U)
+    }
+
+    val addRadioSource: ViewModelProvider.Factory = containerFactory {
+        AddSourceViewModel(it, sourceType = com.iptv.player.domain.model.SourceType.RADIO)
+    }
+
+    val radio: ViewModelProvider.Factory = containerFactory {
+        RadioViewModel(it.channelRepository)
     }
 
     val addWebChannel: ViewModelProvider.Factory = containerFactory {

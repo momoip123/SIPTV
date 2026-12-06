@@ -550,4 +550,19 @@
     <string name="config_add_auto">自动更新 M3U</string>
     <string name="add_auto_title">自动更新 M3U</string>
     <string name="add_auto_desc">只保存这个列表地址。频道播放失败时会自动重新下载列表，按频道名换成新地址，收藏和历史都不会丢。</string>
+    <string name="nav_radio">收音机</string>
+    <string name="config_add_radio">添加收音机源</string>
+    <string name="add_radio_title">这是一份收音机源</string>
+    <string name="add_radio_desc">导入的电台只出现在「收音机」页，按纯音频播放，不会混进电视频道列表。</string>
+    <string name="radio_title">收音机</string>
+    <string name="radio_count">共 %1$d 个电台</string>
+    <string name="radio_empty_title">还没有收音机频道</string>
+    <string name="radio_empty_desc">添加一个收音机源（M3U 或 TXT 电台列表），就能在这里收听。</string>
+    <string name="radio_back">返回</string>
+    <string name="radio_play">播放</string>
+    <string name="radio_pause">暂停</string>
+    <string name="radio_playing">正在播放</string>
+    <string name="radio_paused">已暂停</string>
+    <string name="radio_buffering">正在缓冲…</string>
+    <string name="radio_error">播放失败，点击重试</string>
 </resources>

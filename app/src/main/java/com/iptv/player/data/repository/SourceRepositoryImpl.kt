@@ -74,7 +74,11 @@ class SourceRepositoryImpl(
 
     override suspend fun getDefaultSource(): LiveSource? = sourceDao.findDefault()?.toDomain()
 
-    override suspend fun importFromText(name: String, content: String): ImportResult {
+    override suspend fun importFromText(
+        name: String,
+        content: String,
+        type: SourceType
+    ): ImportResult {
         val trimmedName = name.trim()
         if (trimmedName.isEmpty()) return ImportResult.Failure("名称不能为空")
         if (content.isBlank()) return ImportResult.Failure("内容不能为空")
@@ -88,7 +92,7 @@ class SourceRepositoryImpl(
         }
         return createSource(
             name = trimmedName,
-            type = SourceType.TEXT,
+            type = type,
             url = null,
             fileName = null,
             content = content,
@@ -99,7 +103,8 @@ class SourceRepositoryImpl(
     override suspend fun importFromFile(
         name: String,
         fileName: String,
-        content: String
+        content: String,
+        type: SourceType
     ): ImportResult {
         val trimmedName = name.trim().ifEmpty { fileName }
         if (content.isBlank()) return ImportResult.Failure("文件内容为空")
@@ -113,7 +118,7 @@ class SourceRepositoryImpl(
         }
         return createSource(
             name = trimmedName,
-            type = SourceType.LOCAL_FILE,
+            type = type,
             url = null,
             fileName = fileName,
             content = content,
@@ -388,18 +393,19 @@ class SourceRepositoryImpl(
         readTimeoutMs: Int
     ): ImportResult {
         val source = sourceDao.getById(id) ?: return ImportResult.Failure("节目源不存在")
-        val content: String = when (source.type) {
-            SourceType.URL.name, SourceType.AUTO_M3U.name -> {
-                val url = source.url ?: return ImportResult.Failure("该源没有可用链接")
-                try {
-                    downloader.downloadText(url, connectTimeoutMs, readTimeoutMs, source.userAgent)
-                } catch (e: SourceDownloader.DownloadException) {
-                    val message = if (e.message == "timeout") "请求超时" else (e.message ?: "下载失败")
-                    return ImportResult.Failure(message)
-                }
+        val downloadable = source.type == SourceType.URL.name ||
+            source.type == SourceType.AUTO_M3U.name ||
+            (source.type == SourceType.RADIO.name && !source.url.isNullOrBlank())
+        val content: String = if (downloadable) {
+            val url = source.url ?: return ImportResult.Failure("该源没有可用链接")
+            try {
+                downloader.downloadText(url, connectTimeoutMs, readTimeoutMs, source.userAgent)
+            } catch (e: SourceDownloader.DownloadException) {
+                val message = if (e.message == "timeout") "请求超时" else (e.message ?: "下载失败")
+                return ImportResult.Failure(message)
             }
-
-            else -> source.content ?: return ImportResult.Failure("本地内容已丢失，请重新导入")
+        } else {
+            source.content ?: return ImportResult.Failure("本地内容已丢失，请重新导入")
         }
 
         val playlist = try {

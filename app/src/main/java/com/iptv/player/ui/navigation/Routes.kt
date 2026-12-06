@@ -6,6 +6,8 @@ object Routes {
     const val ADD = "add"
     const val ADD_AUTO = "add/auto"
     const val ADD_WEB = "add/web"
+    const val ADD_RADIO = "add/radio"
+    const val RADIO = "radio"
     const val CONFIG = "config"
     const val PROFILE = "profile"
 
@@ -21,5 +23,5 @@ object Routes {
     const val PROFILE_WEATHER = "profile/weather"
     const val PROFILE_AI_SUBTITLE = "profile/ai-subtitle"
 
-    val topLevel: Set<String> = setOf(CHANNEL, ADD, CONFIG, PROFILE, FAVORITES, SHUA)
+    val topLevel: Set<String> = setOf(CHANNEL, RADIO, ADD, CONFIG, PROFILE, FAVORITES, SHUA)
 }

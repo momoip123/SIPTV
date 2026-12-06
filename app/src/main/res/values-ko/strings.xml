@@ -442,4 +442,19 @@
     <string name="config_add_auto">M3U 자동 업데이트</string>
     <string name="add_auto_title">M3U 자동 업데이트</string>
     <string name="add_auto_desc">목록 주소만 저장합니다. 채널 재생이 실패하면 목록을 다시 받아 채널 이름으로 새 주소로 바꿉니다. 즐겨찾기와 시청 기록은 유지됩니다.</string>
+    <string name="nav_radio">라디오</string>
+    <string name="config_add_radio">라디오 소스 추가</string>
+    <string name="add_radio_title">라디오 소스입니다</string>
+    <string name="add_radio_desc">가져온 방송국은 라디오 탭에만 표시되고 오디오로만 재생되며 TV 채널 목록에는 섞이지 않습니다.</string>
+    <string name="radio_title">라디오</string>
+    <string name="radio_count">%1$d개 방송국</string>
+    <string name="radio_empty_title">아직 라디오 방송국이 없습니다</string>
+    <string name="radio_empty_desc">라디오 소스(M3U 또는 TXT 방송국 목록)를 추가하면 여기서 청취할 수 있습니다.</string>
+    <string name="radio_back">뒤로</string>
+    <string name="radio_play">재생</string>
+    <string name="radio_pause">일시정지</string>
+    <string name="radio_playing">재생 중</string>
+    <string name="radio_paused">일시정지됨</string>
+    <string name="radio_buffering">버퍼링 중…</string>
+    <string name="radio_error">재생 실패, 탭하여 다시 시도</string>
 </resources>

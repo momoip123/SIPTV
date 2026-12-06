@@ -54,18 +54,23 @@ data class AddSourceUiState(
 
 class AddSourceViewModel(
     private val container: AppContainer,
-    /** 「自动更新 M3U」模式：只用链接导入，保存后该源会开启失效自愈 */
-    private val autoRefresh: Boolean = false
+    /** 这次要建的源类型：普通网络源 / 自动更新 M3U / 收音机 */
+    private val sourceType: SourceType = SourceType.URL
 ) : ViewModel() {
+
+    private val autoRefresh = sourceType == SourceType.AUTO_M3U
+    private val radio = sourceType == SourceType.RADIO
+
+    /** 收音机模式默认落在链接导入（电台列表基本都是 URL） */
+    private val defaultTab: ImportTab =
+        if (autoRefresh || radio) ImportTab.URL else ImportTab.FILE
 
     private val context: Context = container.context
     private val repository = container.sourceRepository
     private val downloader: SourceDownloader = container.downloader
     private val parser = M3uParser()
 
-    private val _uiState = MutableStateFlow(
-        AddSourceUiState(tab = if (autoRefresh) ImportTab.URL else ImportTab.FILE)
-    )
+    private val _uiState = MutableStateFlow(AddSourceUiState(tab = defaultTab))
     val uiState: StateFlow<AddSourceUiState> = _uiState.asStateFlow()
 
     private val _events = MutableSharedFlow<AddSourceEvent>()
@@ -248,7 +253,8 @@ class AddSourceViewModel(
                     repository.importFromFile(
                         name = state.name,
                         fileName = state.fileName ?: "playlist.m3u",
-                        content = state.content
+                        content = state.content,
+                        type = if (radio) SourceType.RADIO else SourceType.LOCAL_FILE
                     )
                 }
 
@@ -258,7 +264,11 @@ class AddSourceViewModel(
                         emit(AddSourceEvent.EmptyInput)
                         return@launch
                     }
-                    repository.importFromText(state.name, state.content)
+                    repository.importFromText(
+                        state.name,
+                        state.content,
+                        type = if (radio) SourceType.RADIO else SourceType.TEXT
+                    )
                 }
 
                 ImportTab.URL -> {
@@ -268,7 +278,7 @@ class AddSourceViewModel(
                         emit(AddSourceEvent.EmptyInput)
                         return@launch
                     }
-                    val type = if (autoRefresh) SourceType.AUTO_M3U else SourceType.URL
+                    val type = sourceType
                     if (state.content.isNotBlank()) {
                         repository.importFromUrlWithContent(
                             state.name, url, state.content, state.userAgent, type
@@ -297,7 +307,7 @@ class AddSourceViewModel(
     }
 
     fun reset() {
-        _uiState.value = AddSourceUiState(tab = if (autoRefresh) ImportTab.URL else ImportTab.FILE)
+        _uiState.value = AddSourceUiState(tab = defaultTab)
     }
 
     private fun displayName(uri: Uri): String {

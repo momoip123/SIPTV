@@ -442,4 +442,19 @@
     <string name="config_add_auto">Actualizar M3U automáticamente</string>
     <string name="add_auto_title">Actualizar M3U automáticamente</string>
     <string name="add_auto_desc">Solo se guarda la URL de la lista. Si un canal falla, la app vuelve a descargar la lista y sustituye la dirección por nombre de canal, sin perder favoritos ni historial.</string>
+    <string name="nav_radio">Radio</string>
+    <string name="config_add_radio">Añadir fuente de radio</string>
+    <string name="add_radio_title">Esta es una fuente de radio</string>
+    <string name="add_radio_desc">Las emisoras importadas solo aparecen en Radio y se reproducen como audio, sin mezclarse con la TV.</string>
+    <string name="radio_title">Radio</string>
+    <string name="radio_count">%1$d emisoras</string>
+    <string name="radio_empty_title">Aún no hay emisoras</string>
+    <string name="radio_empty_desc">Añade una fuente de radio (lista M3U o TXT) para escuchar aquí.</string>
+    <string name="radio_back">Atrás</string>
+    <string name="radio_play">Reproducir</string>
+    <string name="radio_pause">Pausa</string>
+    <string name="radio_playing">Reproduciendo</string>
+    <string name="radio_paused">En pausa</string>
+    <string name="radio_buffering">Cargando…</string>
+    <string name="radio_error">Error de reproducción, toca para reintentar</string>
 </resources>

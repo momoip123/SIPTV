@@ -54,6 +54,8 @@ import com.iptv.player.feature.profile.WeatherApiScreen
 import com.iptv.player.feature.profile.FavoritesScreen
 import com.iptv.player.feature.profile.HistoryScreen
 import com.iptv.player.feature.profile.ProfileScreen
+import com.iptv.player.feature.radio.RadioPlayerActivity
+import com.iptv.player.feature.radio.RadioScreen
 import com.iptv.player.feature.profile.ProxySettingsScreen
 import com.iptv.player.feature.shua.ShuaShuaScreen
 import com.iptv.player.feature.source.AddSourceScreen
@@ -117,6 +119,21 @@ fun MainScreen(
                     )
                 }
 
+                composable(Routes.RADIO) {
+                    RadioScreen(
+                        onPlayRadio = { channelId -> context.startRadio(channelId) },
+                        onAddSource = { navController.navigate(Routes.ADD_RADIO) }
+                    )
+                }
+
+                composable(Routes.ADD_RADIO) {
+                    AddSourceScreen(
+                        onSaved = { navController.switchTab(Routes.RADIO) },
+                        radio = true,
+                        viewModel = viewModel(factory = AppViewModels.addRadioSource)
+                    )
+                }
+
                 composable(Routes.ADD) {
                     AddSourceScreen(
                         onSaved = { navController.switchTab(Routes.CHANNEL) }
@@ -143,6 +160,7 @@ fun MainScreen(
                         onNavigateAddSource = { navController.switchTab(Routes.ADD) },
                         onNavigateAddWeb = { navController.navigate(Routes.ADD_WEB) },
                         onNavigateAddAuto = { navController.navigate(Routes.ADD_AUTO) },
+                        onNavigateAddRadio = { navController.navigate(Routes.ADD_RADIO) },
                         epgAddSignal = epgAddSignal
                     )
                 }
@@ -258,6 +276,10 @@ fun MainScreen(
             onAddAuto = {
                 showAddMenu = false
                 navController.navigate(Routes.ADD_AUTO)
+            },
+            onAddRadio = {
+                showAddMenu = false
+                navController.navigate(Routes.ADD_RADIO)
             }
         )
     }
@@ -269,6 +291,13 @@ private fun NavHostController.switchTab(route: String) {
         launchSingleTop = true
         restoreState = true
     }
+}
+
+private fun Context.startRadio(channelId: Long) {
+    startActivity(
+        Intent(this, RadioPlayerActivity::class.java)
+            .putExtra(RadioPlayerActivity.EXTRA_CHANNEL_ID, channelId)
+    )
 }
 
 private fun Context.startPlayer(

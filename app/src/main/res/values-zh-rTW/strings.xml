@@ -442,4 +442,19 @@
     <string name="config_add_auto">自動更新 M3U</string>
     <string name="add_auto_title">自動更新 M3U</string>
     <string name="add_auto_desc">只儲存這個列表位址。頻道播放失敗時會自動重新下載列表，依頻道名稱換成新位址，收藏與歷史都不會遺失。</string>
+    <string name="nav_radio">收音機</string>
+    <string name="config_add_radio">新增收音機源</string>
+    <string name="add_radio_title">這是一份收音機源</string>
+    <string name="add_radio_desc">匯入的電台只會出現在「收音機」頁，以純音訊播放，不會混進電視頻道列表。</string>
+    <string name="radio_title">收音機</string>
+    <string name="radio_count">共 %1$d 個電台</string>
+    <string name="radio_empty_title">還沒有收音機頻道</string>
+    <string name="radio_empty_desc">新增一個收音機源（M3U 或 TXT 電台列表），就能在這裡收聽。</string>
+    <string name="radio_back">返回</string>
+    <string name="radio_play">播放</string>
+    <string name="radio_pause">暫停</string>
+    <string name="radio_playing">正在播放</string>
+    <string name="radio_paused">已暫停</string>
+    <string name="radio_buffering">正在緩衝…</string>
+    <string name="radio_error">播放失敗，點擊重試</string>
 </resources>

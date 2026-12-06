@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material.icons.filled.SwipeVertical
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Icon
@@ -45,9 +46,11 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.iptv.player.R
 import com.iptv.player.core.designsystem.theme.BrandBlue
 import com.iptv.player.core.designsystem.theme.IptvText
+import com.iptv.player.ui.components.AutoFitText
 
 /**
  * 底部导航：浅色悬浮胶囊（iOS 18 风格玻璃条）+ 右侧独立的「＋」圆钮。
@@ -98,6 +101,13 @@ fun IptvBottomBar(
                 modifier = Modifier.weight(1f),
                 onClick = { onSelect(Routes.CHANNEL) },
                 onDoubleClick = { onDoubleTap(Routes.CHANNEL) }
+            )
+            NavItem(
+                label = stringResource(R.string.nav_radio),
+                icon = Icons.Filled.Radio,
+                selected = currentRoute == Routes.RADIO,
+                modifier = Modifier.weight(1f),
+                onClick = { onSelect(Routes.RADIO) }
             )
             NavItem(
                 label = stringResource(R.string.nav_config),
@@ -201,11 +211,16 @@ private fun NavItem(
             )
         }
         Spacer(modifier = Modifier.height(3.dp))
-        Text(
+        AutoFitText(
             text = label,
-            style = IptvText.navLabel,
+            style = IptvText.navLabel.copy(
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
+            ),
             color = if (selected) BrandBlue else Color(0xB33C3C43),
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
+            maxLines = 1,
+            minFontSize = 8.sp,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            modifier = Modifier.fillMaxWidth()
         )
     }
 }

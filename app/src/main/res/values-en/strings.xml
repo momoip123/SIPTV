@@ -492,4 +492,19 @@
     <string name="config_add_auto">Auto-update M3U</string>
     <string name="add_auto_title">Auto-update M3U</string>
     <string name="add_auto_desc">Only the playlist URL is stored. If a channel fails, the app re-downloads the list and swaps in the new address by channel name, keeping favorites and history.</string>
+    <string name="nav_radio">Radio</string>
+    <string name="config_add_radio">Add radio source</string>
+    <string name="add_radio_title">This is a radio source</string>
+    <string name="add_radio_desc">Imported stations appear only on the Radio tab and play as audio, never mixed into TV channels.</string>
+    <string name="radio_title">Radio</string>
+    <string name="radio_count">%1$d stations</string>
+    <string name="radio_empty_title">No radio stations yet</string>
+    <string name="radio_empty_desc">Add a radio source (M3U or TXT station list) to start listening here.</string>
+    <string name="radio_back">Back</string>
+    <string name="radio_play">Play</string>
+    <string name="radio_pause">Pause</string>
+    <string name="radio_playing">Playing</string>
+    <string name="radio_paused">Paused</string>
+    <string name="radio_buffering">Buffering…</string>
+    <string name="radio_error">Playback failed, tap to retry</string>
 </resources>

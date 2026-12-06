@@ -33,8 +33,18 @@ interface SourceRepository {
     /** 按传入顺序持久化配置页卡片排序 */
     suspend fun reorderSources(orderedIds: List<Long>)
 
-    suspend fun importFromText(name: String, content: String): ImportResult
-    suspend fun importFromFile(name: String, fileName: String, content: String): ImportResult
+    suspend fun importFromText(
+        name: String,
+        content: String,
+        type: SourceType = SourceType.TEXT
+    ): ImportResult
+
+    suspend fun importFromFile(
+        name: String,
+        fileName: String,
+        content: String,
+        type: SourceType = SourceType.LOCAL_FILE
+    ): ImportResult
     suspend fun importFromUrl(
         name: String,
         url: String,
@@ -101,6 +111,9 @@ interface ChannelRepository {
     /** 所有已启用节目源下的频道，已合并分组名 */
     fun observeChannels(): Flow<List<Channel>>
     fun observeChannelsBySource(sourceId: Long): Flow<List<Channel>>
+
+    /** 只看某一类节目源下的频道（收音机页用） */
+    fun observeChannelsByType(type: SourceType): Flow<List<Channel>>
     fun observeGroups(): Flow<List<ChannelGroup>>
     fun observeFavorites(): Flow<List<FavoriteItem>>
     fun observeRecent(limit: Int = 20): Flow<List<PlaybackRecord>>

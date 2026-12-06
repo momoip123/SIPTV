@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FullscreenExit
+import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.TextSnippet
 import androidx.compose.material.icons.filled.UploadFile
@@ -98,6 +99,8 @@ fun AddSourceScreen(
     onSaved: () -> Unit,
     /** true = 「自动更新 M3U」入口：只支持链接导入，保存后该源开启失效自愈 */
     autoRefresh: Boolean = false,
+    /** true = 「收音机源」入口：导入的频道只出现在收音机页 */
+    radio: Boolean = false,
     viewModel: AddSourceViewModel = viewModel(factory = AppViewModels.addSource)
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -166,6 +169,12 @@ fun AddSourceScreen(
                     modifier = Modifier.padding(horizontal = IptvSpacing.screenHorizontal)
                 )
             } else {
+                if (radio) {
+                    RadioSourceNotice(
+                        modifier = Modifier.padding(horizontal = IptvSpacing.screenHorizontal)
+                    )
+                    Spacer(modifier = Modifier.height(IptvSpacing.md))
+                }
                 ImportTabRow(
                     selected = state.tab,
                     onSelect = viewModel::onTabChange,
@@ -303,6 +312,35 @@ fun AddSourceScreen(
                 viewModel.parse()
             }
         )
+    }
+}
+
+/** 「收音机源」说明卡：这些频道只出现在收音机页 */
+@Composable
+private fun RadioSourceNotice(modifier: Modifier = Modifier) {
+    IptvCard(modifier = modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(IptvSpacing.lg)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Filled.Radio,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.size(IptvSpacing.sm))
+                Text(
+                    text = stringResource(R.string.add_radio_title),
+                    style = IptvText.body15,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+            Spacer(modifier = Modifier.height(IptvSpacing.sm))
+            Text(
+                text = stringResource(R.string.add_radio_desc),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }
 

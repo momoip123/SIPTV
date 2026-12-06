@@ -46,7 +46,29 @@ class ChannelRepositoryImpl(private val db: IptvDatabase) : ChannelRepository {
         groupDao.observeAll()
     ) { sources, channels, groups ->
         buildChannels(
-            enabledSourceIds = sources.filter { it.enabled }.map { it.id }.toSet(),
+            // 收音机源只进「收音机」页，不混进电视频道列表
+            enabledSourceIds = sources
+                .filter { it.enabled && it.type != com.iptv.player.domain.model.SourceType.RADIO.name }
+                .map { it.id }
+                .toSet(),
+            sourceNames = sources.associate { it.id to it.name },
+            groupNames = groups.associate { it.id to it.name },
+            channels = channels
+        )
+    }
+
+    override fun observeChannelsByType(
+        type: com.iptv.player.domain.model.SourceType
+    ): Flow<List<Channel>> = combine(
+        sourceDao.observeAll(),
+        channelDao.observeAll(),
+        groupDao.observeAll()
+    ) { sources, channels, groups ->
+        buildChannels(
+            enabledSourceIds = sources
+                .filter { it.enabled && it.type == type.name }
+                .map { it.id }
+                .toSet(),
             sourceNames = sources.associate { it.id to it.name },
             groupNames = groups.associate { it.id to it.name },
             channels = channels

@@ -442,4 +442,19 @@
     <string name="config_add_auto">M3U 自動更新</string>
     <string name="add_auto_title">M3U 自動更新</string>
     <string name="add_auto_desc">このリストの URL だけを保存します。チャンネルの再生に失敗すると、リストを再取得してチャンネル名で新しいアドレスに差し替えます。お気に入りと履歴は保持されます。</string>
+    <string name="nav_radio">ラジオ</string>
+    <string name="config_add_radio">ラジオソースを追加</string>
+    <string name="add_radio_title">これはラジオソースです</string>
+    <string name="add_radio_desc">取り込んだ局は「ラジオ」タブにのみ表示され、音声のみで再生されます。テレビ局一覧には混ざりません。</string>
+    <string name="radio_title">ラジオ</string>
+    <string name="radio_count">%1$d 局</string>
+    <string name="radio_empty_title">ラジオ局がまだありません</string>
+    <string name="radio_empty_desc">ラジオソース（M3U または TXT の局リスト）を追加すると、ここで聴けます。</string>
+    <string name="radio_back">戻る</string>
+    <string name="radio_play">再生</string>
+    <string name="radio_pause">一時停止</string>
+    <string name="radio_playing">再生中</string>
+    <string name="radio_paused">一時停止中</string>
+    <string name="radio_buffering">バッファリング中…</string>
+    <string name="radio_error">再生に失敗しました。タップで再試行</string>
 </resources>

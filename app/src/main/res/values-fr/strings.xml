@@ -442,4 +442,19 @@
     <string name="config_add_auto">Mise à jour auto M3U</string>
     <string name="add_auto_title">Mise à jour auto M3U</string>
     <string name="add_auto_desc">Seule l\'URL de la liste est conservée. En cas d\'échec d\'une chaîne, l\'appli retélécharge la liste et remplace l\'adresse par nom de chaîne, sans perdre favoris ni historique.</string>
+    <string name="nav_radio">Radio</string>
+    <string name="config_add_radio">Ajouter une source radio</string>
+    <string name="add_radio_title">Ceci est une source radio</string>
+    <string name="add_radio_desc">Les stations importées n’apparaissent que dans l’onglet Radio et se lisent en audio seul, jamais dans la liste TV.</string>
+    <string name="radio_title">Radio</string>
+    <string name="radio_count">%1$d stations</string>
+    <string name="radio_empty_title">Aucune station pour le moment</string>
+    <string name="radio_empty_desc">Ajoutez une source radio (liste M3U ou TXT) pour écouter ici.</string>
+    <string name="radio_back">Retour</string>
+    <string name="radio_play">Lire</string>
+    <string name="radio_pause">Pause</string>
+    <string name="radio_playing">Lecture en cours</string>
+    <string name="radio_paused">En pause</string>
+    <string name="radio_buffering">Mise en mémoire…</string>
+    <string name="radio_error">Échec de lecture, touchez pour réessayer</string>
 </resources>
