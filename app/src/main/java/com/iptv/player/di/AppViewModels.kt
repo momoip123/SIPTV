@@ -77,7 +77,9 @@ object AppViewModels {
         ProfileViewModel(
             sourceRepository = it.sourceRepository,
             channelRepository = it.channelRepository,
-            settings = it.settings
+            settings = it.settings,
+            epgRepository = it.epgRepository,
+            localLogos = it.localLogos
         )
     }
 }

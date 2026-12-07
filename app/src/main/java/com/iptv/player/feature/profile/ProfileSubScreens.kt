@@ -1,6 +1,7 @@
 package com.iptv.player.feature.profile
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,6 +35,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -43,10 +45,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.iptv.player.R
 import com.iptv.player.core.designsystem.theme.IptvSpacing
+import com.iptv.player.core.designsystem.theme.IptvRadius
 import com.iptv.player.core.designsystem.theme.IptvText
 import com.iptv.player.core.designsystem.theme.TextPrimary
 import com.iptv.player.core.designsystem.theme.TextTertiary
 import com.iptv.player.di.AppViewModels
+import com.iptv.player.domain.model.EpgProgram
 import com.iptv.player.domain.model.FavoriteItem
 import com.iptv.player.domain.model.PlaybackRecord
 import com.iptv.player.feature.channel.ChannelLogo
@@ -65,6 +69,8 @@ fun FavoritesScreen(
     viewModel: ProfileViewModel = viewModel(factory = AppViewModels.profile)
 ) {
     val favorites by viewModel.favorites.collectAsStateWithLifecycle()
+    val favoriteNow by viewModel.favoriteNow.collectAsStateWithLifecycle()
+    val localLogos by viewModel.localLogoMap.collectAsStateWithLifecycle()
 
     Column(
         modifier = Modifier
@@ -97,6 +103,9 @@ fun FavoritesScreen(
                 items(favorites, key = { it.channelId }) { item ->
                     FavoriteRow(
                         item = item,
+                        now = item.channel?.let { favoriteNow[it.id] },
+                        localLogoUrl = item.channel
+                            ?.let { channel -> localLogos[channel.name.trim().lowercase()] },
                         onClick = {
                             item.channel?.let { channel -> onPlayChannel(channel.id, channel.sourceId) }
                         },
@@ -108,39 +117,67 @@ fun FavoritesScreen(
     }
 }
 
+/**
+ * 收藏频道卡片：尺寸、台标位、字号与节目单行都和频道首页的 ChannelRow 保持一致
+ * （52dp 高、40dp 台标、15sp 粗体频道名 + 12sp 时刻与「正在播出」）。
+ */
 @Composable
-private fun FavoriteRow(item: FavoriteItem, onClick: () -> Unit, onRemove: () -> Unit) {
+private fun FavoriteRow(
+    item: FavoriteItem,
+    now: EpgProgram?,
+    localLogoUrl: String?,
+    onClick: () -> Unit,
+    onRemove: () -> Unit
+) {
     val channel = item.channel ?: return
-    IptvCard(modifier = Modifier.height(68.dp), onClick = onClick) {
+    val context = LocalContext.current
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(52.dp)
+            .clip(RoundedCornerShape(IptvRadius.card))
+            .background(Color.White.copy(alpha = 0.045f))
+            .border(
+                1.dp,
+                Color.White.copy(alpha = 0.10f),
+                RoundedCornerShape(IptvRadius.card)
+            )
+            .clickable(onClick = onClick)
+    ) {
         Row(
-            modifier = Modifier.fillMaxHeight().padding(horizontal = 16.dp),
+            modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            ChannelLogo(
-                logoUrl = channel.logoUrl,
-                name = channel.name,
-                size = 48.dp
-            )
-            Spacer(modifier = Modifier.width(14.dp))
+            val logo = localLogoUrl ?: channel.logoUrl
+            // 台标位固定占宽，没有台标也留空，保证所有频道名从同一列开始
+            Box(modifier = Modifier.size(40.dp)) {
+                if (!logo.isNullOrBlank()) {
+                    ChannelLogo(logoUrl = logo, name = channel.name, size = 40.dp)
+                }
+            }
+            Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 AutoFitText(
                     text = channel.name,
-                    style = IptvText.cardTitle.copy(fontSize = 17.sp, fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onSurface,
+                    style = IptvText.cardTitle.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold),
+                    color = Color.White,
                     maxLines = 1
                 )
-                Spacer(modifier = Modifier.height(4.dp))
-                AutoFitText(
-                    text = channel.groupName ?: channel.sourceName,
-                    style = IptvText.caption,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1
-                )
+                if (now != null) {
+                    Spacer(modifier = Modifier.height(2.dp))
+                    AutoFitText(
+                        text = TimeFormat.time(context, now.startTime) + "–" +
+                            TimeFormat.time(context, now.endTime) + "  " + now.title,
+                        style = IptvText.caption.copy(fontSize = 12.sp),
+                        color = Color(0xFFB6C2D2),
+                        maxLines = 1
+                    )
+                }
             }
-            Spacer(modifier = Modifier.width(10.dp))
+            Spacer(modifier = Modifier.width(8.dp))
             Box(
                 modifier = Modifier
-                    .size(38.dp)
+                    .size(30.dp)
                     .clip(CircleShape)
                     .clickable(onClick = onRemove),
                 contentAlignment = Alignment.Center
@@ -148,8 +185,8 @@ private fun FavoriteRow(item: FavoriteItem, onClick: () -> Unit, onRemove: () ->
                 Icon(
                     imageVector = Icons.Filled.Favorite,
                     contentDescription = stringResource(R.string.channel_favorite_remove),
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp)
+                    tint = Color(0xFF9BB3FF),
+                    modifier = Modifier.size(16.dp)
                 )
             }
         }

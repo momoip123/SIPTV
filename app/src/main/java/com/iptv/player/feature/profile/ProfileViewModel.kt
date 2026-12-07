@@ -4,15 +4,21 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.iptv.player.BuildConfig
 import com.iptv.player.data.local.SettingsDataStore
+import com.iptv.player.data.logo.LocalLogoStore
 import com.iptv.player.domain.model.AppPreferences
 import com.iptv.player.domain.model.ChannelLayout
 import com.iptv.player.domain.model.DecoderMode
 import com.iptv.player.domain.model.AiSubtitleConfig
+import com.iptv.player.domain.model.EpgProgram
 import com.iptv.player.domain.model.FavoriteItem
 import com.iptv.player.domain.model.PlaybackRecord
 import com.iptv.player.domain.repository.ChannelRepository
+import com.iptv.player.domain.repository.EpgRepository
 import com.iptv.player.domain.repository.SourceRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -22,6 +28,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -45,7 +52,9 @@ sealed interface ProfileEvent {
 class ProfileViewModel(
     private val sourceRepository: SourceRepository,
     private val channelRepository: ChannelRepository,
-    private val settings: SettingsDataStore
+    private val settings: SettingsDataStore,
+    private val epgRepository: EpgRepository,
+    private val localLogos: LocalLogoStore
 ) : ViewModel() {
 
     private val _events = MutableSharedFlow<ProfileEvent>()
@@ -77,6 +86,79 @@ class ProfileViewModel(
 
     val favorites: StateFlow<List<FavoriteItem>> = channelRepository.observeFavorites()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    /** 本地台标库：频道页卡片优先用本地台标，收藏页保持一致 */
+    val localLogoMap: StateFlow<Map<String, String>> = localLogos.logos
+
+    private val favoritePrograms = MutableStateFlow<Map<Long, List<EpgProgram>>>(emptyMap())
+    private val nowTick = MutableStateFlow(System.currentTimeMillis())
+    private var favoriteEpgJob: kotlinx.coroutines.Job? = null
+    private var lastFavoriteEpgKey: String? = null
+
+    /** 收藏频道「正在播出」的节目，卡片上和频道页一样显示时刻 + 节目名 */
+    val favoriteNow: StateFlow<Map<Long, EpgProgram>> = combine(favoritePrograms, nowTick) { programs, now ->
+        programs.mapNotNull { (channelId, list) ->
+            list.firstOrNull { it.startTime <= now && it.endTime > now }?.let { channelId to it }
+        }.toMap()
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
+
+    init {
+        // 每分钟刷新一次「正在播出」，跨整点时收藏卡片自动换到下一档节目
+        viewModelScope.launch {
+            while (true) {
+                delay(60_000L)
+                nowTick.value = System.currentTimeMillis()
+            }
+        }
+        viewModelScope.launch {
+            channelRepository.observeFavorites().collect { items ->
+                val key = items.joinToString(",") { it.channelId.toString() }
+                if (key == lastFavoriteEpgKey) return@collect
+                lastFavoriteEpgKey = key
+                loadFavoriteEpg(items)
+            }
+        }
+    }
+
+    /** 只为收藏频道拉节目单；找不到节目就留空，卡片只显示台名 */
+    private fun loadFavoriteEpg(items: List<FavoriteItem>) {
+        favoriteEpgJob?.cancel()
+        favoriteEpgJob = viewModelScope.launch {
+            val map = withContext(Dispatchers.IO) {
+                val now = System.currentTimeMillis()
+                val sourceCache = HashMap<Long, List<Long>>()
+                val result = HashMap<Long, List<EpgProgram>>()
+                items.mapNotNull { it.channel }.forEach { channel ->
+                    val epgSourceIds = sourceCache.getOrPut(channel.sourceId) {
+                        runCatching { epgRepository.resolveEpgSourceIds(channel.sourceId) }
+                            .getOrDefault(emptyList())
+                    }
+                    for (epgSourceId in epgSourceIds) {
+                        val epgChannelId = channel.epgChannelId?.takeIf { it.isNotBlank() }
+                            ?: runCatching {
+                                epgRepository.ensureMappedFor(
+                                    epgSourceId = epgSourceId,
+                                    channelId = channel.id,
+                                    name = channel.name,
+                                    tvgId = channel.tvgId,
+                                    tvgName = channel.tvgName,
+                                    epgChannelId = channel.epgChannelId
+                                )
+                            }.getOrNull() ?: continue
+                        val programs = runCatching {
+                            epgRepository.programsForChannel(epgSourceId, epgChannelId, now, 4)
+                        }.getOrNull()
+                        if (!programs.isNullOrEmpty()) {
+                            result[channel.id] = programs
+                            break
+                        }
+                    }
+                }
+                result
+            }
+            favoritePrograms.value = map
+        }
+    }
 
     val history: StateFlow<List<PlaybackRecord>> = channelRepository.observeRecent(100)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
