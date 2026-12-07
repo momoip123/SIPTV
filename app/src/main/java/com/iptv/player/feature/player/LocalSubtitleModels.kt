@@ -1,6 +1,8 @@
 package com.iptv.player.feature.player
 
+import android.app.ActivityManager
 import android.content.Context
+import android.os.Build
 import android.util.Log
 import com.google.android.gms.tasks.Tasks
 import com.google.mlkit.nl.translate.TranslateLanguage
@@ -146,6 +148,40 @@ object LocalSubtitleModels {
         asrModelFile(context).length() >= ASR_MODEL_MIN_BYTES &&
             tokensFile(context).length() >= TOKENS_MIN_BYTES &&
             vadFile(context).length() >= VAD_MIN_BYTES
+
+    /** 识别模型常驻内存约 250MB（int8 权重 228MB + onnxruntime 运行时）。 */
+    private const val MODEL_RAM_MB_64BIT = 420L
+
+    /** 32 位进程地址空间更紧、堆更碎，留更高余量，否则容易在加载时直接崩。 */
+    private const val MODEL_RAM_MB_32BIT = 620L
+
+    private fun is64Bit(): Boolean = Build.SUPPORTED_64_BIT_ABIS.isNotEmpty()
+
+    /** 当前剩余内存够不够把识别模型拉起来；不够就别拉，否则就是闪退。 */
+    fun memoryHeadroomOk(context: Context): Boolean {
+        val info = memoryInfo(context) ?: return true
+        return info.availMem >= requiredRamMb() * 1024L * 1024L
+    }
+
+    fun requiredRamMb(): Long = if (is64Bit()) MODEL_RAM_MB_64BIT else MODEL_RAM_MB_32BIT
+
+    /** 给界面用的一句话描述，方便用户知道为什么字幕起不来、该怎么处理。 */
+    fun memoryBlockedReason(context: Context): String? {
+        val info = memoryInfo(context) ?: return null
+        if (info.availMem >= requiredRamMb() * 1024L * 1024L) return null
+        val availMb = info.availMem / 1024 / 1024
+        val arch = if (is64Bit()) "64 位" else "32 位"
+        return "可用内存不足（剩余 ${availMb}MB，$arch 设备加载离线识别模型需要 ${requiredRamMb()}MB），请关掉其他应用后重试"
+    }
+
+    private fun memoryInfo(context: Context): ActivityManager.MemoryInfo? = runCatching {
+        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }
+    }.getOrNull()
+
+    /** 线程数按核心数收敛：低端机开 2 线程反而更容易把内存和 CPU 一起打满。 */
+    fun decodeThreads(): Int =
+        if (Runtime.getRuntime().availableProcessors() >= 8) 2 else 1
 
     /** 是否已经为当前「源语言 -> 目标语言」下载过模型。源语言自动时检查全部候选。 */
     fun isTranslationReady(context: Context, source: String, target: String): Boolean {

@@ -1,6 +1,9 @@
 package com.iptv.player.core.util
 
+import android.app.ActivityManager
+import android.app.ApplicationExitInfo
 import android.content.Context
+import android.os.Build
 import android.util.Log
 import com.iptv.player.core.storage.SIPTVStorage
 import java.io.File
@@ -19,7 +22,90 @@ object CrashLogger {
 
     private const val TAG = "CrashLogger"
     private const val MAX_FILES = 5
+    private const val MAX_EXIT_FILES = 8
+    private const val PREF_NAME = "crash-logger"
+    private const val KEY_LAST_EXIT_TS = "last_exit_ts"
     private const val DIR_NAME = "crash"
+
+    /**
+     * 把系统记录的上一次退出原因落盘（Android 11+）。
+     *
+     * 原生库崩溃（SIGSEGV/SIGABRT）、被系统低内存杀掉、ANR 都会直接结束进程，
+     * JVM 层的 UncaughtExceptionHandler 完全收不到；而 ApplicationExitInfo 能拿到
+     * 系统记的 reason 和描述，用户下次打开 App 时就把上一轮的死因写进 crash 目录。
+     */
+    fun recordPreviousExits(context: Context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
+        val appContext = context.applicationContext
+        runCatching {
+            val am = appContext.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+                ?: return@runCatching
+            val mine = appContext.packageName
+            val prefs = appContext.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+            val since = prefs.getLong(KEY_LAST_EXIT_TS, 0L)
+            var newest = since
+            am.getHistoricalProcessExitReasons(mine, 0, 6).forEach { info ->
+                if (info.processName != null && !info.processName.startsWith(mine)) return@forEach
+                val ts = info.timestamp
+                if (ts <= since) return@forEach
+                if (ts > newest) newest = ts
+                // 正常退出/主动杀掉不算崩溃，不写噪音日志
+                if (info.reason == ApplicationExitInfo.REASON_USER_REQUESTED) return@forEach
+                writeExit(appContext, info)
+            }
+            if (newest > since) prefs.edit().putLong(KEY_LAST_EXIT_TS, newest).apply()
+        }.onFailure { Log.e(TAG, "read exit reasons failed", it) }
+    }
+
+    private fun writeExit(context: Context, info: ApplicationExitInfo) {
+        val dir = crashDir(context) ?: return
+        val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date(info.timestamp))
+        val reason = when (info.reason) {
+            ApplicationExitInfo.REASON_CRASH -> "crash-java"
+            ApplicationExitInfo.REASON_CRASH_NATIVE -> "crash-native"
+            ApplicationExitInfo.REASON_ANR -> "anr"
+            ApplicationExitInfo.REASON_LOW_MEMORY -> "low-memory-killed"
+            ApplicationExitInfo.REASON_SIGNALED -> "signaled"
+            ApplicationExitInfo.REASON_INITIALIZATION_FAILURE -> "init-failure"
+            ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE -> "resource-abuse"
+            ApplicationExitInfo.REASON_OTHER -> "other"
+            else -> "reason-${info.reason}"
+        }
+        val file = File(dir, "exit-$reason-$stamp.txt")
+        runCatching {
+            file.writeText(
+                buildString {
+                    appendLine("time: " + SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date(info.timestamp)))
+                    appendLine("kind: exit")
+                    appendLine("reason: $reason (${info.reason})")
+                    appendLine("importance: ${info.importance}")
+                    appendLine("pss(KB): ${info.pss}  rss(KB): ${info.rss}")
+                    appendLine("device: " + Build.MANUFACTURER + " " + Build.MODEL +
+                        " / Android " + Build.VERSION.RELEASE + " / " + Build.SUPPORTED_ABIS.joinToString())
+                    appendLine("ramClass(MB): " + ramClass(context))
+                    appendLine()
+                    appendLine(info.description ?: "(no description)")
+                    val trace = runCatching { info.traceInputStream }.getOrNull()
+                    if (trace != null) {
+                        appendLine()
+                        appendLine(trace.bufferedReader().use { it.readText().take(20_000) })
+                        runCatching { trace.close() }
+                    }
+                }
+            )
+            Log.e(TAG, "previous exit recorded: ${file.absolutePath} reason=$reason")
+        }
+        dir.listFiles()
+            ?.filter { it.name.startsWith("exit-") }
+            ?.sortedByDescending { it.lastModified() }
+            ?.drop(MAX_EXIT_FILES)
+            ?.forEach { runCatching { it.delete() } }
+    }
+
+    private fun ramClass(context: Context): Int =
+        runCatching {
+            (context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).memoryClass
+        }.getOrDefault(-1)
 
     fun install(context: Context) {
         val appContext = context.applicationContext

@@ -46,6 +46,13 @@ class LocalSubtitleEngine(
         private const val TAG = "LocalSubtitle"
         private const val SAMPLE_RATE = 16_000
         private const val MAX_QUEUE = 64
+
+        /**
+         * 识别模型常驻约 250MB。切台/换回看时旧引擎的 native 释放要等当前 decode 返回，
+         * 新引擎如果马上再拉一份，内存里就会出现两份模型——低内存机上直接崩。
+         * 用一把全局锁保证「加载…使用…释放」整段串行。
+         */
+        private val MODEL_LOCK = kotlinx.coroutines.sync.Mutex()
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -67,7 +74,11 @@ class LocalSubtitleEngine(
         if (workerJob != null) return
         onStatus("正在加载本地识别模型…")
         workerJob = scope.launch {
+            var locked = false
             try {
+                // 等上一份模型彻底释放再加载，避免两份模型同时占内存
+                MODEL_LOCK.lock()
+                locked = true
                 initModels()
                 onStatus(null)
                 // 翻译模型缺失时在后台补齐，不阻塞音频识别
@@ -83,9 +94,11 @@ class LocalSubtitleEngine(
                 runLoop()
             } catch (error: Throwable) {
                 Log.e(TAG, "Local subtitle engine failed", error)
+                if (error is kotlinx.coroutines.CancellationException) throw error
                 onStatus("本地识别引擎启动失败：${error.message ?: error.javaClass.simpleName}")
             } finally {
                 releaseModels()
+                if (locked) runCatching { MODEL_LOCK.unlock() }
             }
         }
     }
@@ -176,7 +189,7 @@ class LocalSubtitleEngine(
                 useInverseTextNormalization = true
             ),
             tokens = LocalSubtitleModels.tokensFile(context).absolutePath,
-            numThreads = 2,
+            numThreads = LocalSubtitleModels.decodeThreads(),
             debug = false,
             provider = "cpu",
             modelType = "sense_voice"

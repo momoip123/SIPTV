@@ -1593,6 +1593,11 @@ class PlayerViewModel(
             )
             return
         }
+        // 识别模型要占约 250MB；内存不够时先不加载，只提示，避免加载到一半被系统杀掉
+        LocalSubtitleModels.memoryBlockedReason(context)?.let { reason ->
+            _uiState.value = _uiState.value.copy(aiSubtitle = null, aiSubtitleStatus = reason)
+            return
+        }
         val engine = LocalSubtitleEngine(
             context = context,
             config = config,
