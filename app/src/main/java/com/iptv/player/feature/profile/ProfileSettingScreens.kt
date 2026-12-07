@@ -420,27 +420,6 @@ fun WeatherApiScreen(onBack: () -> Unit) {
     }
 }
 
-/** 我的 → AI 字幕：整页配置，不再用悬浮窗 */
-@Composable
-fun AiSubtitleSettingsScreen(onBack: () -> Unit) {
-    val context = LocalContext.current
-    val viewModel: ProfileViewModel = viewModel(factory = AppViewModels.profile)
-    val container = remember { (context.applicationContext as IptvApplication).container }
-    val prefs by container.settings.appPreferences.collectAsStateWithLifecycle(
-        initialValue = null
-    )
-    val current = prefs ?: return
-    AiSubtitleSettingsContent(
-        initial = current.aiSubtitle,
-        onBack = onBack,
-        onSave = { config ->
-            viewModel.saveAiSubtitleConfig(config)
-            onBack()
-        }
-    )
-}
-
-
 /** 天气接口行：点击编辑，左滑露出红色删除键（删除前二次确认由页面处理）。 */
 @Composable
 private fun WeatherApiSwipeRow(

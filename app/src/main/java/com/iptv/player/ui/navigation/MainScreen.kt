@@ -45,7 +45,6 @@ import com.iptv.player.feature.channel.ChannelScreen
 import com.iptv.player.feature.config.ConfigScreen
 import com.iptv.player.feature.player.PlayerActivity
 import com.iptv.player.feature.profile.AboutScreen
-import com.iptv.player.feature.profile.AiSubtitleSettingsScreen
 import com.iptv.player.feature.profile.DecoderSettingsScreen
 import com.iptv.player.feature.profile.LanguageSettingsScreen
 import com.iptv.player.feature.profile.LogoManagerScreen
@@ -190,7 +189,6 @@ fun MainScreen(
                         onOpenDecoder = { navController.navigate(Routes.PROFILE_DECODER) },
                         onOpenLogo = { navController.navigate(Routes.PROFILE_LOGO) },
                         onOpenWeather = { navController.navigate(Routes.PROFILE_WEATHER) },
-                        onOpenAiSubtitle = { navController.navigate(Routes.PROFILE_AI_SUBTITLE) },
                         onPlayChannel = { channelId, sourceId ->
                             context.startPlayer(channelId, sourceId)
                         }
@@ -243,9 +241,6 @@ fun MainScreen(
                     WeatherApiScreen(onBack = { navController.popBackStack() })
                 }
 
-                composable(Routes.PROFILE_AI_SUBTITLE) {
-                    AiSubtitleSettingsScreen(onBack = { navController.popBackStack() })
-                }
             }
         }
 

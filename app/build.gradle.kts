@@ -108,7 +108,6 @@ android {
 
     androidResources {
         // SenseVoice 模型与词表必须原样打包，压缩后无法用 AssetFileDescriptor 取长度
-        noCompress += listOf("onnx", "txt")
     }
 
     packaging {
@@ -159,10 +158,6 @@ dependencies {
 
     implementation(libs.coil.compose)
 
-    // 本地 AI 字幕：sherpa-onnx（离线 ASR + VAD）与 ML Kit（离线翻译）
-    // AAR 内含 arm64-v8a / armeabi-v7a 的 JNI 与 onnxruntime，避免运行时再拉依赖。
-    implementation(files("libs/sherpa-onnx-1.12.24.aar"))
-    implementation("com.google.mlkit:translate:17.0.3")
 
     // DLNA 投屏：只用 cling-core，手动创建 UpnpServiceImpl（不注册任何 Android Service）
     implementation("org.fourthline.cling:cling-core:2.1.2")

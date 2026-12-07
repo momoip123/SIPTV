@@ -15,7 +15,6 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import org.json.JSONArray
 import androidx.datastore.preferences.preferencesDataStore
 import com.iptv.player.domain.model.AppPreferences
-import com.iptv.player.domain.model.AiSubtitleConfig
 import com.iptv.player.domain.model.AspectRatioMode
 import com.iptv.player.domain.model.ChannelLayout
 import com.iptv.player.domain.model.ChannelSort
@@ -74,12 +73,6 @@ class SettingsDataStore(private val context: Context) {
         val subtitleOutline = booleanPreferencesKey("subtitle_outline")
         val subtitleBackgroundAlpha = floatPreferencesKey("subtitle_bg_alpha")
         val subtitlePosition = floatPreferencesKey("subtitle_position")
-        val aiSubtitleAlpha = floatPreferencesKey("ai_subtitle_alpha")
-        val aiSubtitleFontScale = floatPreferencesKey("ai_subtitle_font_scale")
-        val aiSubtitleVerticalPosition = floatPreferencesKey("ai_subtitle_vertical_position")
-        val aiSubtitleHorizontalPosition = floatPreferencesKey("ai_subtitle_horizontal_position")
-        val aiSubtitleWidthDp = floatPreferencesKey("ai_subtitle_width_dp")
-        val aiSubtitleHeightDp = floatPreferencesKey("ai_subtitle_height_dp")
 
         val selectedSourceId = longPreferencesKey("selected_source_id")
 
@@ -101,10 +94,6 @@ class SettingsDataStore(private val context: Context) {
         /** 用户自定义天气 API 地址列表（JSON 数组，完整 URL 可含 Key） */
         val weatherApiUrls = stringPreferencesKey("weather_api_urls")
 
-        val aiSubtitleEnabled = booleanPreferencesKey("ai_subtitle_enabled")
-        val aiSubtitleSourceLanguage = stringPreferencesKey("ai_subtitle_source_language")
-        val aiSubtitleTargetLanguage = stringPreferencesKey("ai_subtitle_target_language")
-        val aiSubtitleBilingual = booleanPreferencesKey("ai_subtitle_bilingual")
     }
 
     /** 统一读取入口：读盘 IO 异常时退回空偏好，宁可丢设置也不要闪退 */
@@ -130,13 +119,7 @@ class SettingsDataStore(private val context: Context) {
             }.getOrDefault(ChannelLayout.LIST),
             weatherApiUrls = parseWeatherApiUrls(prefs[Keys.weatherApiUrls]).ifEmpty {
                 listOfNotNull(prefs[Keys.legacyWeatherApiUrl]?.trim()?.takeIf { it.isNotEmpty() })
-            },
-            aiSubtitle = AiSubtitleConfig(
-                enabled = prefs[Keys.aiSubtitleEnabled] ?: false,
-                sourceLanguage = prefs[Keys.aiSubtitleSourceLanguage] ?: "auto",
-                targetLanguage = prefs[Keys.aiSubtitleTargetLanguage] ?: "en",
-                bilingual = prefs[Keys.aiSubtitleBilingual] ?: true
-            )
+            }
         )
     }
 
@@ -169,16 +152,6 @@ class SettingsDataStore(private val context: Context) {
             backgroundColorAlpha = (prefs[Keys.subtitleBackgroundAlpha] ?: 0.6f)
                 .let { if (it == 0.35f) 0.6f else it },
             verticalPosition = prefs[Keys.subtitlePosition] ?: 0.9f,
-            aiSubtitleAlpha = prefs[Keys.aiSubtitleAlpha] ?: 1f,
-            aiSubtitleFontScale = (prefs[Keys.aiSubtitleFontScale] ?: 1f).coerceIn(0.7f, 1.6f),
-            aiSubtitleVerticalPosition =
-                (prefs[Keys.aiSubtitleVerticalPosition] ?: 0.9f).coerceIn(0f, 1f),
-            aiSubtitleHorizontalPosition =
-                (prefs[Keys.aiSubtitleHorizontalPosition] ?: 0.5f).coerceIn(0f, 1f),
-            aiSubtitleWidthDp =
-                (prefs[Keys.aiSubtitleWidthDp] ?: 520f).coerceIn(160f, 900f),
-            aiSubtitleHeightDp =
-                (prefs[Keys.aiSubtitleHeightDp] ?: 84f).coerceIn(44f, 260f)
         )
     }
 
@@ -234,15 +207,6 @@ class SettingsDataStore(private val context: Context) {
         it.remove(Keys.legacyWeatherApiUrl)
     }
 
-    suspend fun setAiSubtitleConfig(config: AiSubtitleConfig) = edit {
-        it[Keys.aiSubtitleEnabled] = config.enabled
-        it[Keys.aiSubtitleSourceLanguage] =
-            config.sourceLanguage.trim().ifEmpty { "auto" }
-        it[Keys.aiSubtitleTargetLanguage] =
-            config.targetLanguage.trim().ifEmpty { "en" }
-        it[Keys.aiSubtitleBilingual] = config.bilingual
-    }
-
     suspend fun setDecoderMode(mode: DecoderMode) = edit { it[Keys.decoderMode] = mode.name }
 
     suspend fun setAspectRatio(mode: AspectRatioMode) = edit { it[Keys.aspectRatio] = mode.name }
@@ -274,24 +238,6 @@ class SettingsDataStore(private val context: Context) {
     suspend fun setSubtitleBackgroundAlpha(alpha: Float) = edit { it[Keys.subtitleBackgroundAlpha] = alpha }
 
     suspend fun setSubtitlePosition(position: Float) = edit { it[Keys.subtitlePosition] = position }
-
-    suspend fun setAiSubtitleAlpha(alpha: Float) =
-        edit { it[Keys.aiSubtitleAlpha] = alpha.coerceIn(0.3f, 1f) }
-
-    suspend fun setAiSubtitleFontScale(scale: Float) =
-        edit { it[Keys.aiSubtitleFontScale] = scale.coerceIn(0.7f, 1.6f) }
-
-    suspend fun setAiSubtitleVerticalPosition(position: Float) =
-        edit { it[Keys.aiSubtitleVerticalPosition] = position.coerceIn(0f, 1f) }
-
-    suspend fun setAiSubtitleHorizontalPosition(position: Float) =
-        edit { it[Keys.aiSubtitleHorizontalPosition] = position.coerceIn(0f, 1f) }
-
-    suspend fun setAiSubtitleWidthDp(width: Float) =
-        edit { it[Keys.aiSubtitleWidthDp] = width.coerceIn(160f, 900f) }
-
-    suspend fun setAiSubtitleHeightDp(height: Float) =
-        edit { it[Keys.aiSubtitleHeightDp] = height.coerceIn(44f, 260f) }
 
     suspend fun setSelectedSourceId(id: Long?) = edit {
         if (id == null) it.remove(Keys.selectedSourceId) else it[Keys.selectedSourceId] = id

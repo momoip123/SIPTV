@@ -49,7 +49,6 @@ import com.iptv.player.data.proxy.ProxyType
 import com.iptv.player.data.proxy.Socks5SocketFactory
 import com.iptv.player.data.proxy.describe
 import com.iptv.player.di.AppContainer
-import com.iptv.player.domain.model.AiSubtitleConfig
 import com.iptv.player.domain.model.AspectRatioMode
 import com.iptv.player.domain.model.Channel
 import com.iptv.player.domain.model.ChannelLine
@@ -129,19 +128,6 @@ data class VideoInfo(
     val droppedFrames: Int = 0
 )
 
-data class AiSubtitleTranslation(
-    /** 目标语言代码：zh / en / ja ... */
-    val language: String,
-    val text: String
-)
-
-data class AiSubtitleLine(
-    val original: String,
-    /** 可同时有多条译文；本地三语模式会返回 en / ja 两条 */
-    val translations: List<AiSubtitleTranslation> = emptyList(),
-    val detectedLanguage: String? = null
-)
-
 data class PlayerUiState(
     val channel: Channel? = null,
     val channelList: List<Channel> = emptyList(),
@@ -177,14 +163,6 @@ data class PlayerUiState(
     val subtitleEnabled: Boolean = true,
     /** 直播点解析出的地址类型：IPv4 / IPv6；解析中或失败时为 null */
     val ipFamily: String? = null,
-    /** AI 字幕当前识别到的一句原文/译文；null 表示暂时没有字幕 */
-    val aiSubtitle: AiSubtitleLine? = null,
-    /** 本地引擎加载、模型下载或翻译中的状态；null 表示正常 */
-    val aiSubtitleStatus: String? = null,
-    /** AI 字幕功能是否开启 */
-    val aiSubtitleEnabled: Boolean = false,
-    /** 当前 AI 字幕配置，播放页的字幕设置直接基于它修改 */
-    val aiSubtitleConfig: AiSubtitleConfig = AiSubtitleConfig()
 ) {
     val nextProgram: EpgProgram? get() = epgUpcoming.firstOrNull()
 
@@ -253,10 +231,6 @@ class PlayerViewModel(
     private var externalSubtitleMime: String? = null
     private var externalSubtitleLabel: String? = null
 
-    private var aiSubtitleConfig: AiSubtitleConfig = AiSubtitleConfig()
-    private var aiSubtitleClearJob: Job? = null
-    private var localSubtitleEngine: LocalSubtitleEngine? = null
-    private var aiSubtitleToken = AtomicLong(0)
     private val _exoPlayer = MutableStateFlow<ExoPlayer?>(null)
     val exoPlayer: StateFlow<ExoPlayer?> = _exoPlayer.asStateFlow()
 
@@ -276,19 +250,6 @@ class PlayerViewModel(
         viewModelScope.launch {
             settingsDataStore.playerSettings.collect { value ->
                 playerSettingsValue = value
-            }
-        }
-        viewModelScope.launch {
-            settingsDataStore.appPreferences.collect { prefs ->
-                val next = prefs.aiSubtitle
-                if (next != aiSubtitleConfig) {
-                    aiSubtitleConfig = next
-                    _uiState.value = _uiState.value.copy(
-                        aiSubtitleEnabled = next.enabled,
-                        aiSubtitleConfig = next
-                    )
-                    if (currentChannel != null) startAiSubtitle()
-                }
             }
         }
         // 每 20 秒推进节目进度与“即将播出”，保证节目单跟随真实时间
@@ -356,7 +317,6 @@ class PlayerViewModel(
             loadEpg(channel)
             val proxy = resolveProxy(channel)
             startPlayback(playbackChannel, proxy)
-            if (_uiState.value.errorMessage == null) startAiSubtitle()
             channelRepository.recordPlayback(channel, 0)
         }
     }
@@ -378,12 +338,10 @@ class PlayerViewModel(
                 }
             }
             _exoPlayer.value = null
-            stopAiSubtitle()
             val inline = InlineProxyLinkParser.parse(channel.streamUrl)
             val playbackChannel = inline?.let { channel.copy(streamUrl = it.targetUrl) } ?: channel
             val proxy = resolveProxy(channel)
             startPlayback(playbackChannel, proxy)
-            if (_uiState.value.errorMessage == null) startAiSubtitle()
         }
     }
 
@@ -424,7 +382,6 @@ class PlayerViewModel(
             detectIpFamily(playbackChannel)
             val proxy = resolveProxy(next)
             startPlayback(playbackChannel, proxy)
-            if (_uiState.value.errorMessage == null) startAiSubtitle()
         }
     }
 
@@ -1570,8 +1527,7 @@ class PlayerViewModel(
                     inline?.let { updated.copy(streamUrl = it.targetUrl) } ?: updated
                 val proxy = resolveProxy(updated)
                 startPlayback(playbackChannel, proxy)
-                if (_uiState.value.errorMessage == null) startAiSubtitle()
-            } catch (e: Exception) {
+                } catch (e: Exception) {
                 Log.e(TAG, "auto source refresh crashed for ${channel.name}", e)
             } finally {
                 autoSourceRefreshing = false
@@ -1589,7 +1545,6 @@ class PlayerViewModel(
             val playbackChannel = inline?.let { channel.copy(streamUrl = it.targetUrl) } ?: channel
             val proxy = resolveProxy(channel)
             startPlayback(playbackChannel, proxy)
-            if (_uiState.value.errorMessage == null) startAiSubtitle()
         }
     }
 
@@ -1597,77 +1552,6 @@ class PlayerViewModel(
         val player = _exoPlayer.value ?: return
         if (player.isCurrentMediaItemLive && player.isCurrentMediaItemSeekable) {
             player.seekToDefaultPosition()
-        }
-    }
-
-    // ===== AI 字幕 =====
-
-    /** 本地模式：PCM 直接喂给 SenseVoice + VAD，完全离线。 */
-    private fun startAiSubtitle() {
-        stopAiSubtitle()
-        val config = aiSubtitleConfig
-        if (!config.isUsable()) return
-        startLocalAiSubtitle(config)
-    }
-
-    private fun startLocalAiSubtitle(config: AiSubtitleConfig) {
-        if (!LocalSubtitleModels.isAsrReady(context)) {
-            _uiState.value = _uiState.value.copy(
-                aiSubtitle = null,
-                aiSubtitleStatus = "离线识别模型未下载，请到「我的」→ AI 字幕下载模型"
-            )
-            return
-        }
-        // 识别模型要占约 250MB；内存不够时先不加载，只提示，避免加载到一半被系统杀掉
-        LocalSubtitleModels.memoryBlockedReason(context)?.let { reason ->
-            _uiState.value = _uiState.value.copy(aiSubtitle = null, aiSubtitleStatus = reason)
-            return
-        }
-        val engine = LocalSubtitleEngine(
-            context = context,
-            config = config,
-            onLine = { line ->
-                viewModelScope.launch(Dispatchers.Main) {
-                    showAiSubtitle(line, aiSubtitleToken.incrementAndGet())
-                }
-            },
-            onStatus = { status ->
-                viewModelScope.launch(Dispatchers.Main) {
-                    _uiState.value = _uiState.value.copy(aiSubtitleStatus = status)
-                }
-            }
-        )
-        localSubtitleEngine = engine
-        AiSubtitleAudioTap.start(chunkMillis = 100) { pcm ->
-            engine.acceptPcm(pcm)
-        }
-        engine.start()
-    }
-
-    private fun showAiSubtitle(line: AiSubtitleLine, token: Long) {
-        if (token != aiSubtitleToken.get()) return
-        _uiState.value = _uiState.value.copy(aiSubtitle = line, aiSubtitleStatus = null)
-        aiSubtitleClearJob?.cancel()
-        aiSubtitleClearJob = viewModelScope.launch {
-            delay(AI_SUBTITLE_LINGER_MS)
-            if (token == aiSubtitleToken.get()) {
-                _uiState.value = _uiState.value.copy(aiSubtitle = null)
-            }
-        }
-    }
-
-    private fun stopAiSubtitle() {
-        aiSubtitleClearJob?.cancel()
-        aiSubtitleClearJob = null
-        localSubtitleEngine?.stop()
-        localSubtitleEngine = null
-        AiSubtitleAudioTap.stop()
-        aiSubtitleToken.incrementAndGet()
-        if (_uiState.value.aiSubtitle != null || _uiState.value.aiSubtitleStatus != null) {
-            _uiState.value = _uiState.value.copy(
-                aiSubtitle = null,
-                aiSubtitleStatus = null
-            )
         }
     }
 
@@ -1685,43 +1569,6 @@ class PlayerViewModel(
 
     fun setSubtitlePosition(position: Float) =
         viewModelScope.launch { settingsDataStore.setSubtitlePosition(position) }
-
-    fun setAiSubtitleConfig(config: AiSubtitleConfig) =
-        viewModelScope.launch { settingsDataStore.setAiSubtitleConfig(config) }
-
-    fun setAiSubtitleAlpha(alpha: Float) =
-        viewModelScope.launch { settingsDataStore.setAiSubtitleAlpha(alpha) }
-
-    fun setAiSubtitleFontScale(scale: Float) =
-        viewModelScope.launch { settingsDataStore.setAiSubtitleFontScale(scale) }
-
-    fun setAiSubtitleVerticalPosition(position: Float) =
-        viewModelScope.launch { settingsDataStore.setAiSubtitleVerticalPosition(position) }
-
-    fun setAiSubtitleHorizontalPosition(position: Float) =
-        viewModelScope.launch { settingsDataStore.setAiSubtitleHorizontalPosition(position) }
-
-    fun setAiSubtitleWidthDp(width: Float) =
-        viewModelScope.launch { settingsDataStore.setAiSubtitleWidthDp(width) }
-
-    fun setAiSubtitleHeightDp(height: Float) =
-        viewModelScope.launch { settingsDataStore.setAiSubtitleHeightDp(height) }
-
-    /** 播放页 / 全屏页 AI 字幕开关：先同步 UI 状态，避免竖屏关闭后横屏仍显示旧字幕 */
-    fun toggleAiSubtitle() {
-        val target = !_uiState.value.aiSubtitleEnabled
-        aiSubtitleConfig = aiSubtitleConfig.copy(enabled = target)
-        _uiState.value = _uiState.value.copy(
-            aiSubtitleEnabled = target,
-            aiSubtitleConfig = aiSubtitleConfig,
-            aiSubtitle = if (target) _uiState.value.aiSubtitle else null,
-            aiSubtitleStatus = if (target) _uiState.value.aiSubtitleStatus else null
-        )
-        if (currentChannel != null) startAiSubtitle()
-        viewModelScope.launch {
-            settingsDataStore.setAiSubtitleConfig(aiSubtitleConfig)
-        }
-    }
 
     /** 播放页 / 全屏页切换画面比例 */
     fun setAspectRatio(mode: AspectRatioMode) {
@@ -1884,8 +1731,6 @@ class PlayerViewModel(
         statsJob?.cancel()
         epgJob?.cancel()
         channelListJob?.cancel()
-        aiSubtitleClearJob?.cancel()
-        stopAiSubtitle()
         _exoPlayer.value?.let { player ->
             player.pause()
             player.stop()
@@ -1898,10 +1743,7 @@ class PlayerViewModel(
         externalSubtitleUri = null
         externalSubtitleMime = null
         externalSubtitleLabel = null
-        _uiState.value = PlayerUiState(
-            aiSubtitleEnabled = aiSubtitleConfig.enabled,
-            aiSubtitleConfig = aiSubtitleConfig
-        )
+        _uiState.value = PlayerUiState()
     }
 
     private fun saveWatchDuration() {
@@ -1916,7 +1758,6 @@ class PlayerViewModel(
 
     override fun onCleared() {
         statsJob?.cancel()
-        stopAiSubtitle()
         saveWatchDuration()
         _exoPlayer.value?.let { player ->
             player.removeListener(playerListener)

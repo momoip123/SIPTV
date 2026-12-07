@@ -22,33 +22,8 @@ data class SubtitleStyle(
     val textColorArgb: Long = 0xFFFFFFFF,
     val outlineEnabled: Boolean = true,
     val backgroundColorAlpha: Float = 0.6f,
-    val verticalPosition: Float = 0.9f,
-    /** AI 字幕覆盖层整体透明度，1f 为完全不透明 */
-    val aiSubtitleAlpha: Float = 1f,
-    /** AI 字幕字号相对倍数，1f 为默认 */
-    val aiSubtitleFontScale: Float = 1f,
-    /** AI 字幕框中心在屏幕上的纵向位置，0f 顶部、1f 底部 */
-    val aiSubtitleVerticalPosition: Float = 0.9f,
-    /** AI 字幕框中心在屏幕上的横向位置，0f 左侧、1f 右侧 */
-    val aiSubtitleHorizontalPosition: Float = 0.5f,
-    /** AI 字幕框宽度，单位 dp */
-    val aiSubtitleWidthDp: Float = 520f,
-    /** AI 字幕框高度，单位 dp */
-    val aiSubtitleHeightDp: Float = 84f
+    val verticalPosition: Float = 0.9f
 )
-
-/** AI 字幕配置：本地 SenseVoice 识别 + ML Kit 本地翻译，完全离线。 */
-data class AiSubtitleConfig(
-    val enabled: Boolean = false,
-    /** auto / zh / yue / en / ja / ko；auto 表示由模型自动判断 */
-    val sourceLanguage: String = "auto",
-    /** zh / en / ja / ko / fr / de / es；双语开启时显示在原文下方 */
-    val targetLanguage: String = "en",
-    /** true：原文 + 译文；false：只显示识别出的原文 */
-    val bilingual: Boolean = true
-) {
-    fun isUsable(): Boolean = enabled
-}
 
 /** 频道列表排列方式 */
 enum class ChannelLayout {
@@ -68,6 +43,4 @@ data class AppPreferences(
     val channelLayout: ChannelLayout = ChannelLayout.LIST,
     /** 用户在「我的」里配置的天气 API 地址列表；按列表顺序依次尝试 */
     val weatherApiUrls: List<String> = emptyList(),
-    /** 用户在「我的」里配置的 AI 字幕接口 */
-    val aiSubtitle: AiSubtitleConfig = AiSubtitleConfig()
 )

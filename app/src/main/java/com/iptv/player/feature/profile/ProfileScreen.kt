@@ -71,7 +71,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
 import com.iptv.player.R
-import com.iptv.player.feature.player.LocalSubtitleModels
 import com.iptv.player.ui.components.PillDialogButton
 import com.iptv.player.ui.components.GlassAlertDialog
 import com.iptv.player.ui.components.PillOptionButton
@@ -115,7 +114,6 @@ fun ProfileScreen(
     onOpenDecoder: () -> Unit,
     onOpenLogo: () -> Unit,
     onOpenWeather: () -> Unit,
-    onOpenAiSubtitle: () -> Unit,
     onPlayChannel: (channelId: Long, sourceId: Long?) -> Unit,
     viewModel: ProfileViewModel = viewModel(factory = AppViewModels.profile)
 ) {
@@ -143,33 +141,6 @@ fun ProfileScreen(
         else -> apiHost(weatherApiUrls.first())
             ?: stringResource(R.string.profile_weather_api_configured)
     }
-    val aiSubtitle = state.preferences.aiSubtitle
-    val subtitleDownload by LocalSubtitleModels.downloadState.collectAsStateWithLifecycle()
-    val downloading = subtitleDownload.asr.active || subtitleDownload.translation.active
-    val sourceLabel = when (aiSubtitle.sourceLanguage.lowercase()) {
-        "zh" -> stringResource(R.string.profile_ai_subtitle_language_zh)
-        "en" -> stringResource(R.string.profile_ai_subtitle_language_en)
-        "ja" -> stringResource(R.string.profile_ai_subtitle_language_ja)
-        else -> stringResource(R.string.profile_ai_subtitle_language_auto)
-    }
-    val targetLabel = when (aiSubtitle.targetLanguage.lowercase()) {
-        "zh" -> stringResource(R.string.profile_ai_subtitle_language_zh)
-        "en" -> stringResource(R.string.profile_ai_subtitle_language_en)
-        "ja" -> stringResource(R.string.profile_ai_subtitle_language_ja)
-        else -> stringResource(R.string.profile_ai_subtitle_language_en)
-    }
-    val aiSubtitleValue = when {
-        downloading -> subtitleDownload.summary?.label
-            ?: stringResource(R.string.profile_ai_subtitle_downloading)
-        !aiSubtitle.enabled -> stringResource(R.string.profile_ai_subtitle_off)
-        !aiSubtitle.bilingual -> stringResource(R.string.profile_ai_subtitle_on_single)
-        else -> stringResource(
-            R.string.profile_ai_subtitle_on_pair,
-            sourceLabel,
-            targetLabel
-        )
-    }
-
     val app = context.applicationContext as com.iptv.player.IptvApplication
     val logoStore = remember { app.container.localLogos }
     val logoFolderName by logoStore.folderName.collectAsStateWithLifecycle()
@@ -244,11 +215,6 @@ fun ProfileScreen(
                     title = stringResource(R.string.profile_weather_api),
                     value = weatherApiValue,
                     onClick = onOpenWeather
-                )
-                MenuRow(
-                    title = stringResource(R.string.profile_ai_subtitle),
-                    value = aiSubtitleValue,
-                    onClick = onOpenAiSubtitle
                 )
             }
 

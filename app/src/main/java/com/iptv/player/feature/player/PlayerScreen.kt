@@ -70,9 +70,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import com.iptv.player.feature.profile.LanguageDropdown
-import com.iptv.player.feature.profile.sourceOptions
-import com.iptv.player.feature.profile.targetOptions
 import com.iptv.player.ui.components.PillTone
 import com.iptv.player.ui.components.PillOptionButton
 import com.iptv.player.ui.components.PillDialogButton
@@ -150,7 +147,6 @@ import com.iptv.player.core.designsystem.theme.IptvText
 import com.iptv.player.core.designsystem.theme.PlayerAccent
 import com.iptv.player.core.designsystem.theme.PlayerStageEnd
 import com.iptv.player.core.designsystem.theme.PlayerStageStart
-import com.iptv.player.domain.model.AiSubtitleConfig
 import com.iptv.player.domain.model.AspectRatioMode
 import com.iptv.player.domain.model.DecoderMode
 import com.iptv.player.domain.model.EpgProgram
@@ -181,30 +177,6 @@ fun PlayerScreen(
     val settings by viewModel.playerSettings.collectAsStateWithLifecycle()
     val subtitleStyle by viewModel.subtitleStyle.collectAsStateWithLifecycle()
     val playerViewRef = remember { mutableStateOf<PlayerView?>(null) }
-    var showAiSubtitleSettings by remember { mutableStateOf(false) }
-    var aiSubtitleX by remember {
-        mutableFloatStateOf(subtitleStyle.aiSubtitleHorizontalPosition)
-    }
-    var aiSubtitleY by remember {
-        mutableFloatStateOf(subtitleStyle.aiSubtitleVerticalPosition)
-    }
-    var aiSubtitleWidth by remember {
-        mutableFloatStateOf(subtitleStyle.aiSubtitleWidthDp)
-    }
-    var aiSubtitleHeight by remember {
-        mutableFloatStateOf(subtitleStyle.aiSubtitleHeightDp)
-    }
-    LaunchedEffect(
-        subtitleStyle.aiSubtitleHorizontalPosition,
-        subtitleStyle.aiSubtitleVerticalPosition,
-        subtitleStyle.aiSubtitleWidthDp,
-        subtitleStyle.aiSubtitleHeightDp
-    ) {
-        aiSubtitleX = subtitleStyle.aiSubtitleHorizontalPosition
-        aiSubtitleY = subtitleStyle.aiSubtitleVerticalPosition
-        aiSubtitleWidth = subtitleStyle.aiSubtitleWidthDp
-        aiSubtitleHeight = subtitleStyle.aiSubtitleHeightDp
-    }
 
     val context = LocalContext.current
     val activity = context as? Activity
@@ -608,46 +580,6 @@ fun PlayerScreen(
                     )
                 }
 
-                if (state.aiSubtitleEnabled) state.aiSubtitle?.let { line ->
-                    AiSubtitleOverlay(
-                        line = line,
-                        style = subtitleStyle,
-                        onLayoutCommit = { x, y, width, height ->
-                            aiSubtitleX = x
-                            aiSubtitleY = y
-                            aiSubtitleWidth = width
-                            aiSubtitleHeight = height
-                            viewModel.setAiSubtitleHorizontalPosition(x)
-                            viewModel.setAiSubtitleVerticalPosition(y)
-                            viewModel.setAiSubtitleWidthDp(width)
-                            viewModel.setAiSubtitleHeightDp(height)
-                        },
-                        onSettingsClick = { showAiSubtitleSettings = true },
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
-
-                state.aiSubtitleStatus?.let { status ->
-                    Surface(
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .padding(
-                                horizontal = if (isLandscape) 72.dp else 12.dp,
-                                vertical = if (isLandscape) 150.dp else 70.dp
-                            ),
-                        color = Color.Black.copy(alpha = 0.55f),
-                        shape = RoundedCornerShape(8.dp)
-                    ) {
-                        Text(
-                            text = status,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                            color = Color.White.copy(alpha = 0.9f),
-                            fontSize = 12.sp,
-                            textAlign = TextAlign.Center
-                        )
-                    }
-                }
-
                 if (state.channel == null && state.errorMessage == null) {
                     LoadingIndicator(text = stringResource(R.string.player_loading))
                 } else if (state.isBuffering && state.errorMessage == null) {
@@ -704,7 +636,6 @@ fun PlayerScreen(
                             recording = recording,
                             onLines = { showLinesSheet = true },
                             onDecoder = { showDecoderSheet = true },
-                            onAiSubtitle = { viewModel.toggleAiSubtitle() },
                             onAspectRatio = { showAspectRatioSheet = true },
                             onSubtitles = { showSubtitleSheet = true },
                             onQuality = { showQualitySheet = true },
@@ -771,7 +702,6 @@ fun PlayerScreen(
                     recording = recording,
                     onLines = { showLinesSheet = true },
                     onDecoder = { showDecoderSheet = true },
-                    onAiSubtitle = { viewModel.toggleAiSubtitle() },
                     onAspectRatio = { showAspectRatioSheet = true },
                     onSubtitles = { showSubtitleSheet = true },
                     onQuality = { showQualitySheet = true },
@@ -951,385 +881,6 @@ fun PlayerScreen(
             fullscreen = isLandscape
         )
     }
-
-    if (showAiSubtitleSettings) {
-        var alphaValue by remember { mutableFloatStateOf(subtitleStyle.aiSubtitleAlpha) }
-        var scaleValue by remember { mutableFloatStateOf(subtitleStyle.aiSubtitleFontScale) }
-        var sourceLanguage by remember(state.aiSubtitleConfig) {
-            mutableStateOf(state.aiSubtitleConfig.sourceLanguage.ifEmpty { "auto" })
-        }
-        var targetLanguage by remember(state.aiSubtitleConfig) {
-            mutableStateOf(state.aiSubtitleConfig.targetLanguage.ifEmpty { "en" })
-        }
-        var bilingual by remember(state.aiSubtitleConfig) {
-            mutableStateOf(state.aiSubtitleConfig.bilingual)
-        }
-        AlertDialog(
-            onDismissRequest = { showAiSubtitleSettings = false },
-            title = { Text(stringResource(R.string.profile_ai_subtitle_settings)) },
-            text = {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 540.dp)
-                        .verticalScroll(rememberScrollState())
-                ) {
-                    Text(
-                        text = stringResource(R.string.profile_ai_subtitle_language_settings),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.Bottom
-                    ) {
-                        LanguageDropdown(
-                            label = stringResource(R.string.profile_ai_subtitle_source_language),
-                            selected = sourceOptions.firstOrNull { it.code == sourceLanguage }
-                                ?: sourceOptions.first(),
-                            options = sourceOptions,
-                            modifier = Modifier.weight(1f),
-                            onSelect = { sourceLanguage = it.code }
-                        )
-                        Text(
-                            text = "→",
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 14.dp),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        LanguageDropdown(
-                            label = stringResource(R.string.profile_ai_subtitle_target_language),
-                            selected = targetOptions.firstOrNull { it.code == targetLanguage }
-                                ?: targetOptions.first(),
-                            options = targetOptions,
-                            modifier = Modifier.weight(1f),
-                            onSelect = { targetLanguage = it.code }
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(14.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = stringResource(R.string.profile_ai_subtitle_bilingual),
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Medium
-                            )
-                            Text(
-                                text = stringResource(R.string.profile_ai_subtitle_bilingual_hint),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        CircleCheckToggle(
-                            checked = bilingual,
-                            contentDescription = stringResource(
-                                R.string.profile_ai_subtitle_bilingual
-                            ),
-                            onCheckedChange = { bilingual = it }
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Text(
-                        text = stringResource(R.string.profile_ai_subtitle_alpha),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Medium
-                    )
-                    Slider(
-                        value = alphaValue,
-                        onValueChange = { alphaValue = it },
-                        valueRange = 0.3f..1f
-                    )
-                    Text(
-                        text = "${(alphaValue * 100).roundToInt()}%",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
-                    Spacer(modifier = Modifier.height(14.dp))
-                    Text(
-                        text = stringResource(R.string.profile_ai_subtitle_size),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Medium
-                    )
-                    Slider(
-                        value = scaleValue,
-                        onValueChange = { scaleValue = it },
-                        valueRange = 0.7f..1.6f
-                    )
-                    Text(
-                        text = "${(subtitleStyle.fontSizeSp * scaleValue).roundToInt()} sp",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = stringResource(R.string.profile_ai_subtitle_position_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            },
-            confirmButton = {
-                PillDialogButton(
-                    text = stringResource(R.string.action_save),
-                    tone = PillTone.BRAND,
-                    onClick = {
-                        viewModel.setAiSubtitleConfig(
-                            state.aiSubtitleConfig.copy(
-                                sourceLanguage = sourceLanguage,
-                                targetLanguage = targetLanguage,
-                                bilingual = bilingual
-                            )
-                        )
-                        viewModel.setAiSubtitleAlpha(alphaValue)
-                        viewModel.setAiSubtitleFontScale(scaleValue)
-                        showAiSubtitleSettings = false
-                    }
-                )
-            },
-            dismissButton = {
-                PillDialogButton(
-                    text = stringResource(R.string.action_cancel),
-                    onClick = { showAiSubtitleSettings = false }
-                )
-            }
-        )
-    }
-}
-
-@OptIn(UnstableApi::class)
-@Composable
-private fun AiSubtitleOverlay(
-    line: AiSubtitleLine,
-    style: SubtitleStyle,
-    onLayoutCommit: (Float, Float, Float, Float) -> Unit,
-    onSettingsClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val density = LocalDensity.current
-    var selected by remember { mutableStateOf(false) }
-    var centerX by remember { mutableFloatStateOf(style.aiSubtitleHorizontalPosition) }
-    var centerY by remember { mutableFloatStateOf(style.aiSubtitleVerticalPosition) }
-    var widthDp by remember { mutableFloatStateOf(style.aiSubtitleWidthDp) }
-    var heightDp by remember { mutableFloatStateOf(style.aiSubtitleHeightDp) }
-    LaunchedEffect(
-        style.aiSubtitleHorizontalPosition,
-        style.aiSubtitleVerticalPosition,
-        style.aiSubtitleWidthDp,
-        style.aiSubtitleHeightDp
-    ) {
-        centerX = style.aiSubtitleHorizontalPosition
-        centerY = style.aiSubtitleVerticalPosition
-        widthDp = style.aiSubtitleWidthDp
-        heightDp = style.aiSubtitleHeightDp
-    }
-    val fontSize = (style.fontSizeSp * style.aiSubtitleFontScale).coerceIn(10f, 40f)
-    val shape = RoundedCornerShape(10.dp)
-    val accent = Color(0xFF8FB2FF)
-
-    BoxWithConstraints(modifier = modifier) {
-        val containerWidth = maxWidth.value.coerceAtLeast(1f)
-        val containerHeight = maxHeight.value.coerceAtLeast(1f)
-        LaunchedEffect(containerWidth, containerHeight) {
-            if (widthDp > containerWidth) widthDp = containerWidth
-            if (heightDp > containerHeight) heightDp = containerHeight
-        }
-        val width = widthDp.coerceIn(160f.coerceAtMost(containerWidth), containerWidth)
-        val height = heightDp.coerceIn(44f.coerceAtMost(containerHeight), containerHeight)
-        val widthPx = with(density) { width.dp.toPx() }
-        val heightPx = with(density) { height.dp.toPx() }
-        val containerWidthPx = with(density) { containerWidth.dp.toPx() }
-        val containerHeightPx = with(density) { containerHeight.dp.toPx() }
-        val leftPx = (centerX * containerWidthPx - widthPx / 2f)
-            .coerceIn(0f, (containerWidthPx - widthPx).coerceAtLeast(0f))
-        val topPx = (centerY * containerHeightPx - heightPx / 2f)
-            .coerceIn(0f, (containerHeightPx - heightPx).coerceAtLeast(0f))
-        fun commitGeometry() {
-            val currentWidth = widthDp.coerceIn(160f.coerceAtMost(containerWidth), containerWidth)
-            val currentHeight = heightDp.coerceIn(44f.coerceAtMost(containerHeight), containerHeight)
-            val currentWidthPx = with(density) { currentWidth.dp.toPx() }
-            val currentHeightPx = with(density) { currentHeight.dp.toPx() }
-            val currentLeftPx = (centerX * containerWidthPx - currentWidthPx / 2f)
-                .coerceIn(0f, (containerWidthPx - currentWidthPx).coerceAtLeast(0f))
-            val currentTopPx = (centerY * containerHeightPx - currentHeightPx / 2f)
-                .coerceIn(0f, (containerHeightPx - currentHeightPx).coerceAtLeast(0f))
-            onLayoutCommit(
-                (currentLeftPx + currentWidthPx / 2f) / containerWidthPx,
-                (currentTopPx + currentHeightPx / 2f) / containerHeightPx,
-                currentWidth,
-                currentHeight
-            )
-        }
-
-        Box(
-            modifier = Modifier
-                .offset { IntOffset(leftPx.roundToInt(), topPx.roundToInt()) }
-                .width(width.dp)
-                .height(height.dp)
-                .then(
-                    if (selected) Modifier.border(2.dp, accent, shape) else Modifier
-                )
-                .pointerInput(Unit) {
-                    detectTapGestures(
-                        onTap = { selected = !selected },
-                        onDoubleTap = { onSettingsClick() }
-                    )
-                }
-                .pointerInput(containerWidthPx, containerHeightPx) {
-                    detectDragGestures(
-                        onDragStart = { selected = true },
-                        onDragEnd = { commitGeometry() },
-                        onDragCancel = { commitGeometry() },
-                        onDrag = { change, drag ->
-                            change.consume()
-                            centerX = (centerX + drag.x / containerWidthPx).coerceIn(0f, 1f)
-                            centerY = (centerY + drag.y / containerHeightPx).coerceIn(0f, 1f)
-                        }
-                    )
-                }
-        ) {
-            Surface(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .alpha(style.aiSubtitleAlpha.coerceIn(0.3f, 1f)),
-                color = Color.Black.copy(alpha = style.backgroundColorAlpha.coerceIn(0f, 0.8f)),
-                shape = shape
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 14.dp, vertical = 6.dp),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = line.original,
-                        color = Color.White,
-                        fontSize = fontSize.sp,
-                        lineHeight = (fontSize + 4).sp,
-                        fontWeight = FontWeight.Medium,
-                        textAlign = TextAlign.Center,
-                        maxLines = 3,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    line.translations.forEach { translation ->
-                        if (translation.text.isBlank()) return@forEach
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = translation.text,
-                            color = Color.White.copy(alpha = 0.88f),
-                            fontSize = (fontSize - 1).coerceAtLeast(10f).sp,
-                            lineHeight = (fontSize + 3).sp,
-                            fontWeight = FontWeight.Normal,
-                            textAlign = TextAlign.Center,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-            }
-
-        }
-
-        if (selected) {
-            val handlePx = with(density) { 15.dp.toPx() }
-            val half = handlePx / 2f
-            val rightX = (leftPx + widthPx - half)
-                .coerceIn(0f, (containerWidthPx - handlePx).coerceAtLeast(0f))
-            val rightY = (topPx + heightPx / 2f - half)
-                .coerceIn(0f, (containerHeightPx - handlePx).coerceAtLeast(0f))
-            val bottomX = (leftPx + widthPx / 2f - half)
-                .coerceIn(0f, (containerWidthPx - handlePx).coerceAtLeast(0f))
-            val bottomY = (topPx + heightPx - half)
-                .coerceIn(0f, (containerHeightPx - handlePx).coerceAtLeast(0f))
-            val cornerX = (leftPx + widthPx - half)
-                .coerceIn(0f, (containerWidthPx - handlePx).coerceAtLeast(0f))
-            val cornerY = (topPx + heightPx - half)
-                .coerceIn(0f, (containerHeightPx - handlePx).coerceAtLeast(0f))
-            val gearSizePx = with(density) { 26.dp.toPx() }
-            val gearX = (leftPx + widthPx - gearSizePx - with(density) { 4.dp.toPx() })
-                .coerceIn(0f, (containerWidthPx - gearSizePx).coerceAtLeast(0f))
-            val gearY = (topPx + with(density) { 4.dp.toPx() })
-                .coerceIn(0f, (containerHeightPx - gearSizePx).coerceAtLeast(0f))
-
-            Box(
-                modifier = Modifier
-                    .offset { IntOffset(gearX.roundToInt(), gearY.roundToInt()) }
-                    .size(26.dp)
-                    .clip(CircleShape)
-                    .background(Color.Black.copy(alpha = 0.66f))
-                    .border(1.dp, Color.White.copy(alpha = 0.38f), CircleShape)
-                    .clickable(onClick = onSettingsClick),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Settings,
-                    contentDescription = stringResource(R.string.profile_ai_subtitle_settings),
-                    tint = Color.White,
-                    modifier = Modifier.size(14.dp)
-                )
-            }
-            SubtitleResizeHandle(
-                modifier = Modifier.offset { IntOffset(rightX.roundToInt(), rightY.roundToInt()) },
-                onDrag = { dx, _ ->
-                    widthDp = (widthDp + dx / density.density)
-                        .coerceIn(160f.coerceAtMost(containerWidth), containerWidth)
-                },
-                onEnd = { commitGeometry() }
-            )
-            SubtitleResizeHandle(
-                modifier = Modifier.offset { IntOffset(bottomX.roundToInt(), bottomY.roundToInt()) },
-                onDrag = { _, dy ->
-                    heightDp = (heightDp + dy / density.density)
-                        .coerceIn(44f.coerceAtMost(containerHeight), containerHeight)
-                },
-                onEnd = { commitGeometry() }
-            )
-            SubtitleResizeHandle(
-                modifier = Modifier.offset { IntOffset(cornerX.roundToInt(), cornerY.roundToInt()) },
-                onDrag = { dx, dy ->
-                    widthDp = (widthDp + dx / density.density)
-                        .coerceIn(160f.coerceAtMost(containerWidth), containerWidth)
-                    heightDp = (heightDp + dy / density.density)
-                        .coerceIn(44f.coerceAtMost(containerHeight), containerHeight)
-                },
-                onEnd = { commitGeometry() }
-            )
-        }
-    }
-}
-
-@Composable
-private fun SubtitleResizeHandle(
-    modifier: Modifier,
-    onDrag: (Float, Float) -> Unit,
-    onEnd: () -> Unit
-) {
-    val currentOnDrag by rememberUpdatedState(onDrag)
-    val currentOnEnd by rememberUpdatedState(onEnd)
-    Box(
-        modifier = modifier
-            .size(15.dp)
-            .clip(CircleShape)
-            .background(Color.White)
-            .border(1.dp, Color(0xFF8FB2FF), CircleShape)
-            .pointerInput(Unit) {
-                detectDragGestures(
-                    onDragEnd = { currentOnEnd() },
-                    onDragCancel = { currentOnEnd() },
-                    onDrag = { change, drag ->
-                        change.consume()
-                        currentOnDrag(drag.x, drag.y)
-                    }
-                )
-            }
-    )
 }
 
 @Composable
@@ -1625,7 +1176,6 @@ private fun PortraitControlBar(
     recording: Boolean,
     onLines: () -> Unit,
     onDecoder: () -> Unit,
-    onAiSubtitle: () -> Unit,
     onAspectRatio: () -> Unit,
     onSubtitles: () -> Unit,
     onQuality: () -> Unit,
@@ -1660,14 +1210,6 @@ private fun PortraitControlBar(
             icon = ImageVector.vectorResource(R.drawable.ic_player_decoder),
             label = stringResource(R.string.player_decoder),
             onClick = onDecoder,
-            modifier = Modifier.weight(1f)
-        )
-        PortraitFunction(
-            icon = Icons.Filled.Translate,
-            label = stringResource(R.string.player_ai_subtitle),
-            onClick = onAiSubtitle,
-            active = state.aiSubtitleEnabled,
-            stateful = true,
             modifier = Modifier.weight(1f)
         )
         PortraitFunction(
@@ -2163,7 +1705,6 @@ private fun PlayerBottomOverlay(
     recording: Boolean,
     onLines: () -> Unit,
     onDecoder: () -> Unit,
-    onAiSubtitle: () -> Unit,
     onAspectRatio: () -> Unit,
     onSubtitles: () -> Unit,
     onQuality: () -> Unit,
@@ -2193,14 +1734,6 @@ private fun PlayerBottomOverlay(
                 label = stringResource(R.string.player_decoder),
                 available = true,
                 onClick = onDecoder
-            )
-            TrackButton(
-                icon = Icons.Filled.Translate,
-                label = stringResource(R.string.player_ai_subtitle),
-                available = true,
-                active = state.aiSubtitleEnabled,
-                stateful = true,
-                onClick = onAiSubtitle
             )
             TrackButton(
                 icon = Icons.Filled.AspectRatio,
