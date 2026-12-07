@@ -575,9 +575,10 @@ fun PlayerScreen(
                 )
 
                 // 回看源（节目单里有回看入口）才显示：竖屏在画面底部叠一条时间轴
-                val showCatchupBar = state.catchupAvailable && state.epgPrograms.isNotEmpty()
+                // 跟控制条同一套显隐：播放时几秒后自动收起，点画面显示、再点收起
+                val showCatchupBar = showControls &&
+                    state.catchupAvailable && state.epgPrograms.isNotEmpty()
                 if (showCatchupBar) {
-                    // 进度条常驻：不跟控制条的 4 秒自动隐藏走，随时都能拖。
                     // 全屏时抬到按钮行上方，避免和「线路/解码…」那一行重叠。
                     EpgTimelineBar(
                         state = state,
