@@ -1,5 +1,7 @@
 package com.iptv.player.core.util
 
+import java.util.Locale
+
 /**
  * 频道名的「自然序」比较：把数字段当数字比，让 CCTV1 / CCTV2 / CCTV10 按人看顺序排，
  * 而不是字典序（字典序会把 CCTV10 排在 CCTV2 前面）。
@@ -19,14 +21,19 @@ object ChannelNameOrder : Comparator<String> {
                 val ny = y.toLongOrNull()
                 if (nx != null && ny != null) nx.compareTo(ny) else x.compareTo(y)
             } else {
-                x.compareTo(y, ignoreCase = true)
+                val lower = x.lowercase(Locale.ROOT).compareTo(y.lowercase(Locale.ROOT))
+                if (lower != 0) lower else x.compareTo(y)
             }
             if (cmp != 0) return cmp
             i++
         }
         // 前缀相同时，段数少的排前面（「CCTV1」在「CCTV1 综合」之前）
         if (ta.size != tb.size) return ta.size.compareTo(tb.size)
-        return a.compareTo(b, ignoreCase = true)
+        // 先用「全小写」比，再拿原串兜底：compareToIgnoreCase 在部分字符上不满足
+        // 传递性，几千个频道一起排序时可能抛出 "Comparison method violates its
+        // general contract" 直接把首页搞崩，换成这个二元键就是严格的字典序。
+        val lower = a.lowercase(Locale.ROOT).compareTo(b.lowercase(Locale.ROOT))
+        return if (lower != 0) lower else a.compareTo(b)
     }
 
     /** 切成「数字段」和「非数字段」两类 token */

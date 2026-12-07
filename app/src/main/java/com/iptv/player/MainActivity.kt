@@ -29,6 +29,8 @@ class MainActivity : ComponentActivity() {
         /** 从播放页跳回主界面时指定要打开的一级 tab，例如 "config" */
         const val EXTRA_OPEN_TAB = "extra_open_tab"
         private const val STORAGE_REQUEST_CODE = 2001
+        private const val PREFS_LAUNCH = "iptv-launch"
+        private const val KEY_ALL_FILES_ASKED = "all_files_asked"
     }
 
     private val requestedTab = mutableStateOf<String?>(null)
@@ -95,6 +97,10 @@ class MainActivity : ComponentActivity() {
             return
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            // 只在一开始自动跳一次系统授权页：每次冷启动都往外跳，用户会以为 App 自己退了
+            val prefs = getSharedPreferences(PREFS_LAUNCH, MODE_PRIVATE)
+            if (prefs.getBoolean(KEY_ALL_FILES_ASKED, false)) return
+            prefs.edit().putBoolean(KEY_ALL_FILES_ASKED, true).apply()
             val appSettings = Intent(
                 Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
                 Uri.parse("package:$packageName")

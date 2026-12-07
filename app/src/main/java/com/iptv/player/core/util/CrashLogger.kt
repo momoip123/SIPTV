@@ -5,6 +5,7 @@ import android.app.ApplicationExitInfo
 import android.content.Context
 import android.os.Build
 import android.util.Log
+import androidx.annotation.RequiresApi
 import com.iptv.player.core.storage.SIPTVStorage
 import java.io.File
 import java.text.SimpleDateFormat
@@ -36,6 +37,11 @@ object CrashLogger {
      */
     fun recordPreviousExits(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
+        readExitReasons(context)
+    }
+
+    @RequiresApi(Build.VERSION_CODES.R)
+    private fun readExitReasons(context: Context) {
         val appContext = context.applicationContext
         runCatching {
             val am = appContext.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
@@ -57,6 +63,7 @@ object CrashLogger {
         }.onFailure { Log.e(TAG, "read exit reasons failed", it) }
     }
 
+    @RequiresApi(Build.VERSION_CODES.R)
     private fun writeExit(context: Context, info: ApplicationExitInfo) {
         val dir = crashDir(context) ?: return
         val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date(info.timestamp))

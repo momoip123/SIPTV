@@ -1,8 +1,11 @@
 package com.iptv.player.data.local
 
 import android.content.Context
+import android.util.Log
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
@@ -19,10 +22,19 @@ import com.iptv.player.domain.model.ChannelSort
 import com.iptv.player.domain.model.DecoderMode
 import com.iptv.player.domain.model.PlayerSettings
 import com.iptv.player.domain.model.SubtitleStyle
+import java.io.IOException
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 
-private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "iptv_preferences")
+/**
+ * 偏好文件损坏（写盘途中被系统杀进程、闪存坏块等）时自动换成空文件重建，
+ * 而不是让读取抛 CorruptionException 把整个界面带崩。
+ */
+private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(
+    name = "iptv_preferences",
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() }
+)
 
 private fun parseWeatherApiUrls(raw: String?): List<String> {
     if (raw.isNullOrBlank()) return emptyList()
@@ -95,7 +107,17 @@ class SettingsDataStore(private val context: Context) {
         val aiSubtitleBilingual = booleanPreferencesKey("ai_subtitle_bilingual")
     }
 
-    val appPreferences: Flow<AppPreferences> = context.dataStore.data.map { prefs ->
+    /** 统一读取入口：读盘 IO 异常时退回空偏好，宁可丢设置也不要闪退 */
+    private val preferences: Flow<Preferences> = context.dataStore.data.catch { error ->
+        if (error is IOException) {
+            Log.e("SettingsDataStore", "read preferences failed", error)
+            emit(emptyPreferences())
+        } else {
+            throw error
+        }
+    }
+
+    val appPreferences: Flow<AppPreferences> = preferences.map { prefs ->
         AppPreferences(
             appLanguage = prefs[Keys.appLanguage] ?: "system",
             channelSort = runCatching {
@@ -118,7 +140,7 @@ class SettingsDataStore(private val context: Context) {
         )
     }
 
-    val playerSettings: Flow<PlayerSettings> = context.dataStore.data.map { prefs ->
+    val playerSettings: Flow<PlayerSettings> = preferences.map { prefs ->
         PlayerSettings(
             decoderMode = runCatching {
                 DecoderMode.valueOf(prefs[Keys.decoderMode] ?: DecoderMode.AUTO.name)
@@ -138,7 +160,7 @@ class SettingsDataStore(private val context: Context) {
         )
     }
 
-    val subtitleStyle: Flow<SubtitleStyle> = context.dataStore.data.map { prefs ->
+    val subtitleStyle: Flow<SubtitleStyle> = preferences.map { prefs ->
         SubtitleStyle(
             fontSizeSp = prefs[Keys.subtitleFontSize] ?: 18,
             textColorArgb = prefs[Keys.subtitleColor] ?: 0xFFFFFFFF,
@@ -160,15 +182,15 @@ class SettingsDataStore(private val context: Context) {
         )
     }
 
-    val selectedSourceId: Flow<Long?> = context.dataStore.data.map { it[Keys.selectedSourceId] }
+    val selectedSourceId: Flow<Long?> = preferences.map { it[Keys.selectedSourceId] }
 
     /** 上次选中的分组；空串代表「全部」 */
-    val selectedChannelGroup: Flow<String?> = context.dataStore.data.map {
+    val selectedChannelGroup: Flow<String?> = preferences.map {
         it[Keys.selectedChannelGroup]?.takeIf { group -> group.isNotBlank() }
     }
 
     /** 代理配置 JSON，空表示未配置 */
-    val proxyProfilesJson: Flow<String?> = context.dataStore.data.map { it[Keys.proxyProfiles] }
+    val proxyProfilesJson: Flow<String?> = preferences.map { it[Keys.proxyProfiles] }
 
     suspend fun setProxyProfilesJson(json: String?) {
         edit { prefs ->
@@ -177,7 +199,7 @@ class SettingsDataStore(private val context: Context) {
     }
 
     /** 台标文件夹树 URI */
-    val logoFolderUri: Flow<String?> = context.dataStore.data.map {
+    val logoFolderUri: Flow<String?> = preferences.map {
         it[Keys.logoFolderUri]?.takeIf { uri -> uri.isNotBlank() }
     }
 

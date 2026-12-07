@@ -1,6 +1,7 @@
 package com.iptv.player.data.local
 
 import android.content.Context
+import android.util.Log
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
@@ -24,6 +25,8 @@ import com.iptv.player.data.local.entity.EpgSourceEntity
 import com.iptv.player.data.local.entity.FavoriteEntity
 import com.iptv.player.data.local.entity.LiveSourceEntity
 import com.iptv.player.data.local.entity.PlaybackHistoryEntity
+import com.iptv.player.core.util.CrashLogger
+import java.io.File
 
 @Database(
     entities = [
@@ -60,8 +63,35 @@ abstract class IptvDatabase : RoomDatabase() {
 
         fun get(context: Context): IptvDatabase =
             instance ?: synchronized(this) {
-                instance ?: build(context.applicationContext).also { instance = it }
+                instance ?: openOrRecover(context.applicationContext).also { instance = it }
             }
+
+        /**
+         * 先在构建阶段把库真正打开一次：数据库文件损坏（写盘时被杀进程、闪存坏块）
+         * 的时候 Room 会在第一次查询抛 SQLiteException，那一刻通常发生在首页加载频道，
+         * 用户看到的就是「一打开就闪退」。这里提前发现，把坏库挪走重建，功能照常可用。
+         */
+        private fun openOrRecover(context: Context): IptvDatabase {
+            val first = build(context)
+            val failure = runCatching { first.openHelper.writableDatabase }.exceptionOrNull()
+            if (failure == null) return first
+            Log.e("IptvDatabase", "open failed, rebuilding database", failure)
+            CrashLogger.record(context, "db-recovered", failure)
+            runCatching { first.close() }
+            quarantine(context)
+            return build(context)
+        }
+
+        /** 把损坏的库连同 -wal/-shm/-journal 一起改名留档，方便回传排查 */
+        private fun quarantine(context: Context) {
+            val path = context.getDatabasePath(DB_NAME).absolutePath
+            val stamp = System.currentTimeMillis()
+            for (suffix in listOf("", "-wal", "-shm", "-journal")) {
+                val file = File(path + suffix)
+                if (!file.exists()) continue
+                runCatching { file.renameTo(File("$path.corrupt-$stamp$suffix")) }
+            }
+        }
 
         /** 1 → 2：节目源新增自定义 User-Agent 列 */
         private val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -105,7 +135,9 @@ abstract class IptvDatabase : RoomDatabase() {
         private fun build(context: Context): IptvDatabase =
             Room.databaseBuilder(context, IptvDatabase::class.java, DB_NAME)
                 .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
-                // 版本升级时禁止破坏性迁移，必须补充 Migration，保证用户数据不丢失
+                // 版本升级时禁止破坏性迁移，必须补充 Migration，保证用户数据不丢失；
+                // 但用户装回旧版本（库版本高于代码）时 Room 会直接抛异常闪退，这种情况允许重建
+                .fallbackToDestructiveMigrationOnDowngrade()
                 .build()
     }
 }

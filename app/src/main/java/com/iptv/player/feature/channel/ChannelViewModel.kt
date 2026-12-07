@@ -183,9 +183,10 @@ class ChannelViewModel(
                         @Suppress("UNCHECKED_CAST")
                         sourceCache[channel.sourceId] as? List<Long> ?: emptyList()
                     } else {
-                        epgRepository.resolveEpgSourceIds(channel.sourceId).also {
-                            sourceCache[channel.sourceId] = it
-                        }
+                        // 库或配置异常时不能让它冒到协程外，否则首页一加载频道就闪退
+                        runCatching { epgRepository.resolveEpgSourceIds(channel.sourceId) }
+                            .getOrDefault(emptyList())
+                            .also { sourceCache[channel.sourceId] = it }
                     }
                     // 多个节目单源都参与：哪个源真能给出节目就用哪个
                     for (epgSourceId in epgSourceIds) {

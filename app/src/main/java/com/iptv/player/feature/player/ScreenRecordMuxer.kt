@@ -94,7 +94,12 @@ object ScreenRecordMuxer {
                         }
                         previousSourcePts = sourcePts
                         videoIndex++
-                        info.set(0, size, outPts, ex.sampleFlags)
+                        // MediaExtractor 的 SAMPLE_FLAG_SYNC 不能直接当 BufferInfo.flags 用，
+                        // 语义上要映射成 MediaCodec 的关键帧标记，否则封装器收到的标志位含义是错的
+                        val keyFrame = if (
+                            ex.sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC != 0
+                        ) MediaCodec.BUFFER_FLAG_KEY_FRAME else 0
+                        info.set(0, size, outPts, keyFrame)
                         mx.writeSampleData(outVideo, videoBuffer, info)
                         nextVideoPts = outPts + 1
                         if (!ex.advance()) videoDone = true

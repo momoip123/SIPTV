@@ -57,8 +57,12 @@ class LocalLogoStore(
     fun refresh() {
         scope.launch {
             _folderName.value = FOLDER_LABEL
+            // 没拿到「所有文件访问」权限时，扫根目录可能抛 SecurityException，
+            // 这里必须兜住：协程里漏出去的异常会直接把进程带走（表现为一开 App 就闪退）
             _logos.value = withContext(Dispatchers.IO) {
-                scanFiles(logoDir().listFiles().orEmpty())
+                runCatching { scanFiles(logoDir().listFiles().orEmpty()) }
+                    .onFailure { it.printStackTrace() }
+                    .getOrDefault(emptyMap())
             }
         }
     }
