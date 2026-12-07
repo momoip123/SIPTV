@@ -47,9 +47,10 @@ android {
         vectorDrawables {
             useSupportLibrary = true
         }
-        // 本地字幕 native 库只需要手机常见 ABI，避免把 x86 桌面模拟器库打进安装包
+        // 只保留 64 位 ARM：新机型（含骁龙 8 至尊版第五代这类纯 64 位设备）都支持，
+        // 顺带把 32 位 FFmpeg 库整套去掉，包体再小一截。
         ndk {
-            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+            abiFilters += listOf("arm64-v8a")
         }
         // 默认语言：简体中文（通过 resourceConfigurations 控制打包语言，便于后续扩展多语言）
         resourceConfigurations += listOf("zh-rCN", "en", "zh-rTW", "ja", "ko", "fr", "de", "es")
