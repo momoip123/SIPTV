@@ -119,6 +119,28 @@ class ChannelGroupFallbackTest {
     }
 
     @Test
+    fun listOrderMatchesChannelPageForMergedSources() {
+        // 多源合并后的列表：分类顺序 + 组内自然序，播放页上一台/下一台就用这个顺序
+        val merged = mergeChannels(
+            listOf(
+                channel(1, "CCTV2", groupName = "央视", sourceId = 1, sourceName = "A"),
+                channel(2, "某地方台", groupName = null, sourceId = 2, sourceName = "广电"),
+                channel(3, "CCTV10", groupName = "央视", sourceId = 1, sourceName = "A"),
+                channel(4, "CCTV1", groupName = "央视", sourceId = 2, sourceName = "B"),
+                channel(5, "湖南卫视", groupName = "卫视", sourceId = 1, sourceName = "A")
+            )
+        )
+        val ordered = com.iptv.player.core.util.ChannelListOrder.order(merged)
+        assertEquals(
+            listOf("CCTV1", "CCTV2", "CCTV10", "湖南卫视", "某地方台"),
+            ordered.map { it.name }
+        )
+        // 相邻两台就是播放页按「上一台/下一台」前进的顺序
+        assertEquals("CCTV2", ordered[1].name)
+        assertEquals("湖南卫视", ordered[3].name)
+    }
+
+    @Test
     fun channelsInsideGroupAreNaturallyOrdered() {
         val index = com.iptv.player.feature.channel.ChannelGroupIndex.build(
             listOf(

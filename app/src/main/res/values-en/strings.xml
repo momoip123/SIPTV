@@ -24,17 +24,6 @@
     <string name="nav_config">Settings</string>
     <string name="nav_profile">Me</string>
     <string name="nav_favorites">Favorites</string>
-    <string name="nav_shua">Shuffle</string>
-    <string name="shua_title">Shuffle</string>
-    <string name="shua_subtitle">Source: %1$s · Swipe up or down to switch</string>
-    <string name="shua_subtitle_no_source">Swipe up or down for a random channel</string>
-    <string name="shua_live">LIVE</string>
-    <string name="shua_fullscreen">Full screen</string>
-    <string name="shua_swipe_hint">Swipe for another random channel</string>
-    <string name="shua_play_error">Channel unavailable. Swipe again to switch.</string>
-    <string name="shua_empty_title">No channels to shuffle</string>
-    <string name="shua_empty_desc">Add and enable a source in Settings, then come back.</string>
-    <string name="shua_empty_action">Open settings</string>
 
     <string name="channel_title">Live channels</string>
     <string name="home_location_locating">Locating…</string>

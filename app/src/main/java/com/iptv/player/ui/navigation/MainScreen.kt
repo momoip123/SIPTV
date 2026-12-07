@@ -57,7 +57,6 @@ import com.iptv.player.feature.profile.ProfileScreen
 import com.iptv.player.feature.radio.RadioPlayerActivity
 import com.iptv.player.feature.radio.RadioScreen
 import com.iptv.player.feature.profile.ProxySettingsScreen
-import com.iptv.player.feature.shua.ShuaShuaScreen
 import com.iptv.player.feature.source.AddSourceScreen
 import com.iptv.player.feature.source.AddWebChannelScreen
 
@@ -204,16 +203,6 @@ fun MainScreen(
                         onPlayChannel = { channelId, sourceId ->
                             context.startPlayer(channelId, sourceId)
                         }
-                    )
-                }
-
-                composable(Routes.SHUA) {
-                    ShuaShuaScreen(
-                        isActive = currentRoute == Routes.SHUA,
-                        onPlayFullscreen = { channelId, sourceId ->
-                            context.startPlayer(channelId, sourceId, fullscreen = true)
-                        },
-                        onOpenConfig = { navController.switchTab(Routes.CONFIG) }
                     )
                 }
 

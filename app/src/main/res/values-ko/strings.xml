@@ -24,17 +24,6 @@
     <string name="nav_config">설정</string>
     <string name="nav_profile">내 정보</string>
     <string name="nav_favorites">즐겨찾기</string>
-    <string name="nav_shua">스와이프</string>
-    <string name="shua_title">스와이프</string>
-    <string name="shua_subtitle">현재 소스: %1$s · 위아래로 스와이프</string>
-    <string name="shua_subtitle_no_source">위아래로 스와이프해 무작위 전환</string>
-    <string name="shua_live">LIVE</string>
-    <string name="shua_fullscreen">전체 화면</string>
-    <string name="shua_swipe_hint">위아래로 스와이프</string>
-    <string name="shua_play_error">채널을 재생할 수 없습니다. 계속 스와이프하세요.</string>
-    <string name="shua_empty_title">전환할 채널이 없습니다</string>
-    <string name="shua_empty_desc">설정에서 소스를 추가한 뒤 다시 오세요.</string>
-    <string name="shua_empty_action">설정으로</string>
 
     <string name="channel_title">라이브 채널</string>
     <string name="home_location_locating">위치 확인 중…</string>

@@ -55,6 +55,7 @@ import com.iptv.player.domain.model.Channel
 import com.iptv.player.domain.model.ChannelLine
 import com.iptv.player.domain.model.DecoderMode
 import com.iptv.player.core.util.CatchupResolver
+import com.iptv.player.core.util.ChannelListOrder
 import com.iptv.player.core.util.WebChannel
 import com.iptv.player.domain.model.EpgProgram
 import com.iptv.player.domain.model.PlayerSettings
@@ -581,8 +582,11 @@ class PlayerViewModel(
         channelListJob?.cancel()
         channelListJob = viewModelScope.launch {
             channelRepository.observeChannels().collect { list ->
-                channelListCache = list
-                _uiState.value = _uiState.value.copy(channelList = list)
+                // 按频道页「全部」的顺序（分类顺序 + 组内自然序）排好：
+                // 上一台/下一台和左侧抽屉都跟着用户在频道页看到的顺序走。
+                val ordered = ChannelListOrder.order(list)
+                channelListCache = ordered
+                _uiState.value = _uiState.value.copy(channelList = ordered)
             }
         }
     }
@@ -1851,7 +1855,7 @@ class PlayerViewModel(
      * 完全停止预览并清空当前频道。
      *
      * 仅 pause 时 ExoPlayer 仍持有媒体与音频焦点，页面被导航保存后
-     * 可能继续出声；离开「刷一刷」时必须 stop + clear，并把当前频道
+     * 可能继续出声；离开播放页时必须 stop + clear，并把当前频道
      * 置空，下一次进入才会重新走 openChannel 加载。
      */
     fun stopPreview() {

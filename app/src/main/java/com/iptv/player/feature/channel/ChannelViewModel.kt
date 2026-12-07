@@ -2,6 +2,7 @@ package com.iptv.player.feature.channel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.iptv.player.core.util.ChannelListOrder
 import com.iptv.player.core.util.ChannelNameOrder
 import com.iptv.player.domain.model.EpgProgram
 import kotlinx.coroutines.Dispatchers
@@ -68,33 +69,21 @@ data class ChannelGroupIndex(
     companion object {
         fun build(channels: List<Channel>): ChannelGroupIndex {
             val buckets = LinkedHashMap<String, MutableList<Channel>>()
-            // 源文件里真正写了分组的（txt 的 `xx,#genre#`、m3u 的 group-title）
-            val explicit = LinkedHashSet<String>()
-            // 没写分组、由「源名」补出来的分类，排在真分组后面
-            val implicit = LinkedHashSet<String>()
             for (channel in channels) {
                 val group = channel.groupName?.trim().orEmpty()
                 if (group.isEmpty()) continue
                 buckets.getOrPut(group) { ArrayList() }.add(channel)
-                if (channel.groupImplicit) implicit += group else explicit += group
             }
-            implicit.removeAll(explicit)
-            // 分类栏顺序：真分组在前（按源文件出现顺序），自动补的分类在后
-            val groupOrder = explicit + implicit
-            val indexOfGroup = groupOrder.withIndex().associate { (i, g) -> g to i }
+            // 分类顺序与整份列表顺序都走 ChannelListOrder，播放页上一台/下一台复用同一套
+            val groupOrder = ChannelListOrder.groups(channels)
             val byGroup = buckets.mapValues { (_, list) ->
                 // 组内按自然序排：CCTV1 / CCTV2 / CCTV10，而不是字典序
                 list.sortedWith { a, b -> ChannelNameOrder.compare(a.name, b.name) }
             }
-            val all = channels.sortedWith { a, b ->
-                val ga = indexOfGroup[a.groupName?.trim().orEmpty()] ?: Int.MAX_VALUE
-                val gb = indexOfGroup[b.groupName?.trim().orEmpty()] ?: Int.MAX_VALUE
-                if (ga != gb) ga.compareTo(gb) else ChannelNameOrder.compare(a.name, b.name)
-            }
             return ChannelGroupIndex(
-                all = all,
+                all = ChannelListOrder.order(channels),
                 byGroup = byGroup,
-                groups = groupOrder.toList()
+                groups = groupOrder
             )
         }
     }

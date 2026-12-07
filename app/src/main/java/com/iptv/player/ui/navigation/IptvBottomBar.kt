@@ -124,13 +124,6 @@ fun IptvBottomBar(
                 onClick = { onSelect(Routes.FAVORITES) }
             )
             NavItem(
-                label = stringResource(R.string.nav_shua),
-                icon = Icons.Filled.SwipeVertical,
-                selected = currentRoute == Routes.SHUA,
-                modifier = Modifier.weight(1f),
-                onClick = { onSelect(Routes.SHUA) }
-            )
-            NavItem(
                 label = stringResource(R.string.nav_profile),
                 icon = Icons.Filled.Person,
                 selected = currentRoute == Routes.PROFILE,

@@ -24,17 +24,6 @@
     <string name="nav_config">設定</string>
     <string name="nav_profile">マイページ</string>
     <string name="nav_favorites">お気に入り</string>
-    <string name="nav_shua">スワイプ</string>
-    <string name="shua_title">スワイプ</string>
-    <string name="shua_subtitle">現在のソース：%1$s・上下にスワイプ</string>
-    <string name="shua_subtitle_no_source">上下にスワイプしてランダム切替</string>
-    <string name="shua_live">ライブ</string>
-    <string name="shua_fullscreen">全画面</string>
-    <string name="shua_swipe_hint">上下にスワイプで切替</string>
-    <string name="shua_play_error">チャンネルを再生できません。スワイプで切替。</string>
-    <string name="shua_empty_title">切替できるチャンネルがありません</string>
-    <string name="shua_empty_desc">設定でソースを追加してから戻ってください。</string>
-    <string name="shua_empty_action">設定へ</string>
 
     <string name="channel_title">ライブチャンネル</string>
     <string name="home_location_locating">位置を取得中…</string>
