@@ -299,10 +299,13 @@ internal fun mergeChannels(channels: List<Channel>): List<Channel> {
     return buckets.map { bucket ->
         val first = bucket.rep
         // 同一个频道在不同源里可能只有一部分写了分组：合并后沿用第一个有分组的名字，
-        // 否则会把本来归在「央视」「卫视」里的频道降级成无分组
+        // 否则会把本来归在「央视」「卫视」里的频道降级成无分组。
+        // 这条规则同时覆盖「无分组频道并入同名带分组频道」的场景——只要两边名字对得上，
+        // 就会并进同一个 bucket，分组跟着带分组的那个走。
         val grouped = bucket.members.firstOrNull { !it.groupName.isNullOrBlank() }
         val merged = first.copy(
             groupName = grouped?.groupName ?: first.groupName,
+            groupImplicit = grouped == null,
             isFavorite = bucket.members.any { it.isFavorite },
             // 同一个地址被多个源重复收录时只留一条，避免出现两条一模一样的线路
             lines = bucket.members
@@ -319,9 +322,13 @@ internal fun mergeChannels(channels: List<Channel>): List<Channel> {
                 }
                 .distinctBy { it.url }
         )
-        // 整个源都没写分组时，按频道名补一个分类，避免这些频道只能挤在「全部」里
+        // 整个源都没写分组（txt 没有 `xx,#genre#`、m3u 没有 group-title），
+        // 又找不到同名带分组的频道时：直接用「频道列表名」（源名）当分类，
+        // 比如列表叫「广电」，这些频道就归到「广电」下；源名也为空才退回按名字猜。
         if (merged.groupName.isNullOrBlank()) {
-            merged.copy(groupName = ChannelGroupGuesser.guess(merged.name))
+            val fallback = merged.sourceName.trim().takeIf { it.isNotEmpty() }
+                ?: ChannelGroupGuesser.guess(merged.name)
+            merged.copy(groupName = fallback, groupImplicit = true)
         } else {
             merged
         }
@@ -344,4 +351,8 @@ private fun normalizeTvgId(tvgId: String?): String? =
     tvgId?.trim()?.lowercase(Locale.ROOT)?.takeIf { it.isNotEmpty() }
 
 internal fun normalizeChannelName(name: String): String =
-    name.trim().replace(Regex("\\s+"), " ").lowercase(Locale.ROOT)
+    name.trim().lowercase(Locale.ROOT)
+        // 清掉分隔符：CCTV-1 / CCTV_1 / CCTV·1 与 CCTV1 视为同一个名字
+        .replace(Regex("[\\s\\-_.·・]+"), "")
+        // 清掉画质/版本后缀：CCTV1 高清 与 CCTV1 视为同一个频道
+        .replace(Regex("(高清|标清|超清|蓝光|蓝光版|hd|fhd|uhd|4k|8k|1080p|720p|1080i)+$"), "")

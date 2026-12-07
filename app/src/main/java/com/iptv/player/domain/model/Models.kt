@@ -87,7 +87,13 @@ data class Channel(
     /** 回看地址模板（catchup-source），没有时按 PLTV 默认模板拼 */
     val catchupSource: String? = null,
     /** 可回看天数（catchup-days / tvg-rec） */
-    val catchupDays: Int? = null
+    val catchupDays: Int? = null,
+    /**
+     * 分组是不是自动补出来的：源文件里没写分组（txt 没有 `xx,#genre#` 段、
+     * m3u 没有 group-title）时，按同名频道继承或按源名补一个分类，这里为 true。
+     * 分类栏排序时源文件自带的分组优先。
+     */
+    val groupImplicit: Boolean = false
 ) {
     val lineCount: Int get() = lines.size.coerceAtLeast(if (streamUrl.isNotBlank()) 1 else 0)
 

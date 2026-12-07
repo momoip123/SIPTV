@@ -12,11 +12,12 @@ class ChannelGroupGuesserTest {
         id: Long,
         name: String,
         groupName: String? = null,
-        sourceId: Long = 1
+        sourceId: Long = 1,
+        sourceName: String = "src$sourceId"
     ) = Channel(
         id = id,
         sourceId = sourceId,
-        sourceName = "src$sourceId",
+        sourceName = sourceName,
         groupId = null,
         groupName = groupName,
         name = name,
@@ -58,7 +59,7 @@ class ChannelGroupGuesserTest {
     }
 
     @Test
-    fun mergeKeepsGroupFromAnySourceAndGuessesForUngrouped() {
+    fun mergeKeepsGroupFromAnySourceAndFallsBackToSourceName() {
         val merged = mergeChannels(
             listOf(
                 channel(1, "CCTV-1", groupName = "央视", sourceId = 1),
@@ -71,21 +72,36 @@ class ChannelGroupGuesserTest {
         // 有分组的那条优先，而不是取到无分组的第一条
         assertEquals("央视", cctv.groupName)
         assertEquals(2, cctv.lineCount)
-        assertEquals(ChannelGroupGuesser.GROUP_OTHER, merged.first { it.name == "某某台" }.groupName)
+        // 找不到同名带分组的频道时，退化为「频道列表名」（源名）当分类
+        assertEquals("src2", merged.first { it.name == "某某台" }.groupName)
     }
 
     @Test
-    fun ungroupedSourceGetsGuessedGroups() {
+    fun ungroupedSourceUsesListNameAsGroup() {
         val merged = mergeChannels(
             listOf(
-                channel(1, "CCTV-1"),
-                channel(2, "湖南卫视"),
-                channel(3, "金坛综合")
+                channel(1, "CCTV-1", sourceName = "广电"),
+                channel(2, "湖南卫视", sourceName = "广电"),
+                channel(3, "金坛综合", sourceName = "广电")
             )
         )
         assertTrue(merged.none { it.groupName.isNullOrBlank() })
+        merged.forEach {
+            assertEquals("广电", it.groupName)
+            assertTrue(it.groupImplicit)
+        }
+    }
+
+    @Test
+    fun ungroupedSourceWithoutNameStillGuesses() {
+        // 源名也为空时才退回按频道名猜分类
+        val merged = mergeChannels(
+            listOf(
+                channel(1, "CCTV-1", sourceName = ""),
+                channel(2, "湖南卫视", sourceName = "")
+            )
+        )
         assertEquals(ChannelGroupGuesser.GROUP_CCTV, merged.first { it.name == "CCTV-1" }.groupName)
         assertEquals(ChannelGroupGuesser.GROUP_SATELLITE, merged.first { it.name == "湖南卫视" }.groupName)
-        assertEquals(ChannelGroupGuesser.GROUP_LOCAL, merged.first { it.name == "金坛综合" }.groupName)
     }
 }

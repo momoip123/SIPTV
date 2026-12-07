@@ -2,6 +2,7 @@ package com.iptv.player.feature.channel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.iptv.player.core.util.ChannelNameOrder
 import com.iptv.player.domain.model.EpgProgram
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -67,15 +68,33 @@ data class ChannelGroupIndex(
     companion object {
         fun build(channels: List<Channel>): ChannelGroupIndex {
             val buckets = LinkedHashMap<String, MutableList<Channel>>()
+            // 源文件里真正写了分组的（txt 的 `xx,#genre#`、m3u 的 group-title）
+            val explicit = LinkedHashSet<String>()
+            // 没写分组、由「源名」补出来的分类，排在真分组后面
+            val implicit = LinkedHashSet<String>()
             for (channel in channels) {
                 val group = channel.groupName?.trim().orEmpty()
                 if (group.isEmpty()) continue
                 buckets.getOrPut(group) { ArrayList() }.add(channel)
+                if (channel.groupImplicit) implicit += group else explicit += group
+            }
+            implicit.removeAll(explicit)
+            // 分类栏顺序：真分组在前（按源文件出现顺序），自动补的分类在后
+            val groupOrder = explicit + implicit
+            val indexOfGroup = groupOrder.withIndex().associate { (i, g) -> g to i }
+            val byGroup = buckets.mapValues { (_, list) ->
+                // 组内按自然序排：CCTV1 / CCTV2 / CCTV10，而不是字典序
+                list.sortedWith { a, b -> ChannelNameOrder.compare(a.name, b.name) }
+            }
+            val all = channels.sortedWith { a, b ->
+                val ga = indexOfGroup[a.groupName?.trim().orEmpty()] ?: Int.MAX_VALUE
+                val gb = indexOfGroup[b.groupName?.trim().orEmpty()] ?: Int.MAX_VALUE
+                if (ga != gb) ga.compareTo(gb) else ChannelNameOrder.compare(a.name, b.name)
             }
             return ChannelGroupIndex(
-                all = channels,
-                byGroup = buckets.mapValues { (_, list) -> list.toList() },
-                groups = buckets.keys.toList()
+                all = all,
+                byGroup = byGroup,
+                groups = groupOrder.toList()
             )
         }
     }
@@ -244,10 +263,12 @@ class ChannelViewModel(
             }
 
         val sorted = when (raw.sort) {
-            ChannelSort.NAME -> filtered.sortedBy { it.name }
-            ChannelSort.GROUP -> filtered.sortedWith(
-                compareBy({ it.groupName.orEmpty() }, { it.name })
-            )
+            ChannelSort.NAME -> filtered.sortedWith { a, b -> ChannelNameOrder.compare(a.name, b.name) }
+            ChannelSort.GROUP -> filtered.sortedWith { a, b ->
+                val ga = a.groupName.orEmpty()
+                val gb = b.groupName.orEmpty()
+                if (ga != gb) ga.compareTo(gb) else ChannelNameOrder.compare(a.name, b.name)
+            }
             ChannelSort.RECENT -> filtered.sortedByDescending { channel ->
                 recentList.firstOrNull { it.channelId == channel.id }?.lastWatchedAt ?: 0L
             }
