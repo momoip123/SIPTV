@@ -354,7 +354,7 @@ class PlayerViewModel(
             detectIpFamily(playbackChannel)
             observeChannelList()
             loadEpg(channel)
-            val proxy = inline?.proxy ?: container.proxies.proxyForSource(channel.sourceId)
+            val proxy = resolveProxy(channel)
             startPlayback(playbackChannel, proxy)
             if (_uiState.value.errorMessage == null) startAiSubtitle()
             channelRepository.recordPlayback(channel, 0)
@@ -381,7 +381,7 @@ class PlayerViewModel(
             stopAiSubtitle()
             val inline = InlineProxyLinkParser.parse(channel.streamUrl)
             val playbackChannel = inline?.let { channel.copy(streamUrl = it.targetUrl) } ?: channel
-            val proxy = inline?.proxy ?: container.proxies.proxyForSource(channel.sourceId)
+            val proxy = resolveProxy(channel)
             startPlayback(playbackChannel, proxy)
             if (_uiState.value.errorMessage == null) startAiSubtitle()
         }
@@ -422,7 +422,7 @@ class PlayerViewModel(
             val inline = InlineProxyLinkParser.parse(next.streamUrl)
             val playbackChannel = inline?.let { next.copy(streamUrl = it.targetUrl) } ?: next
             detectIpFamily(playbackChannel)
-            val proxy = inline?.proxy ?: container.proxies.proxyForSource(next.sourceId)
+            val proxy = resolveProxy(next)
             startPlayback(playbackChannel, proxy)
             if (_uiState.value.errorMessage == null) startAiSubtitle()
         }
@@ -465,7 +465,7 @@ class PlayerViewModel(
             )
             val inline = InlineProxyLinkParser.parse(url)
             val playbackChannel = channel.copy(streamUrl = inline?.targetUrl ?: url)
-            val proxy = inline?.proxy ?: container.proxies.proxyForSource(channel.sourceId)
+            val proxy = resolveProxy(channel)
             startPlayback(playbackChannel, proxy)
         }
     }
@@ -541,7 +541,7 @@ class PlayerViewModel(
             )
             val inline = InlineProxyLinkParser.parse(channel.streamUrl)
             val playbackChannel = inline?.let { channel.copy(streamUrl = it.targetUrl) } ?: channel
-            val proxy = inline?.proxy ?: container.proxies.proxyForSource(channel.sourceId)
+            val proxy = resolveProxy(channel)
             startPlayback(playbackChannel, proxy)
         }
     }
@@ -656,6 +656,26 @@ class PlayerViewModel(
             isBuffering = true,
             selectedSubtitleId = if (externalSubtitleUri != null) "external" else _uiState.value.selectedSubtitleId
         )
+    }
+
+    /**
+     * 该频道实际使用的代理。
+     *
+     * 优先级：设置页里「已启用并绑定到该节目源」的代理 > 频道地址内嵌的 socks5= 代理。
+     * 以前的顺序是反的，导致频道 URL 里一旦写死了 socks5=旧IP:端口，
+     * 用户在代理设置里把失效 IP 改成新 IP 后，这些频道照旧连旧地址，改动等于没生效。
+     * 绑定关系是用户的当前意图，内联地址只作为没绑定时的兜底。
+     */
+    private suspend fun resolveProxy(channel: Channel): ProxyProfile? {
+        val bound = container.proxies.proxyForSource(channel.sourceId)
+        val inline = InlineProxyLinkParser.parse(channel.streamUrl)?.proxy
+        if (bound != null && inline != null) {
+            Log.d(
+                TAG,
+                "proxy: bound ${bound.host}:${bound.port} 覆盖内联 ${inline.host}:${inline.port}"
+            )
+        }
+        return bound ?: inline
     }
 
     /** 只有启用中的 HTTP 代理才可能是 udpxy 网关；SOCKS5 不参与 UDP 改写 */
@@ -1093,7 +1113,8 @@ class PlayerViewModel(
             }
             _uiState.value = _uiState.value.copy(
                 errorMessage = proxyFailure?.let {
-                    "代理：${it.reason.describe(it.message)}"
+                    val used = currentProxy?.displayAddress
+                    "代理${if (used != null) " $used" else ""}：${it.reason.describe(it.message)}"
                 } ?: "${error.errorCodeName} (${error.errorCode})",
                 isBuffering = false,
                 isPlaying = false
@@ -1547,7 +1568,7 @@ class PlayerViewModel(
                 val inline = InlineProxyLinkParser.parse(updated.streamUrl)
                 val playbackChannel =
                     inline?.let { updated.copy(streamUrl = it.targetUrl) } ?: updated
-                val proxy = inline?.proxy ?: container.proxies.proxyForSource(updated.sourceId)
+                val proxy = resolveProxy(updated)
                 startPlayback(playbackChannel, proxy)
                 if (_uiState.value.errorMessage == null) startAiSubtitle()
             } catch (e: Exception) {
@@ -1566,7 +1587,7 @@ class PlayerViewModel(
         viewModelScope.launch {
             val inline = InlineProxyLinkParser.parse(channel.streamUrl)
             val playbackChannel = inline?.let { channel.copy(streamUrl = it.targetUrl) } ?: channel
-            val proxy = inline?.proxy ?: container.proxies.proxyForSource(channel.sourceId)
+            val proxy = resolveProxy(channel)
             startPlayback(playbackChannel, proxy)
             if (_uiState.value.errorMessage == null) startAiSubtitle()
         }

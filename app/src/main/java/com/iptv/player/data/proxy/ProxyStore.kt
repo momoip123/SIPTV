@@ -293,6 +293,41 @@ class ProxyStore(private val settings: SettingsDataStore) {
             return value.trim()
         }
 
+        /**
+         * 只在用户确实把「主机:端口」整段填进地址栏时才取端口：
+         * - 需要恰好一个冒号（避免裸 IPv6 被误判）
+         * - 或 [IPv6]:port 这种带方括号的写法
+         * 端口栏留空/填错时，以地址栏里写的端口为准，避免改了 IP 忘了改端口。
+         */
+        fun explicitPortInHost(raw: String): Int? {
+            val value = normalizeHostAndKeepPort(raw)
+            val lastColon = value.lastIndexOf(':')
+            if (lastColon <= 0) return null
+            val colons = value.count { it == ':' }
+            val bracketed = value.startsWith("[") && value.indexOf(']') in 1 until lastColon
+            if (!(colons == 1 || bracketed)) return null
+            return value.substring(lastColon + 1).toIntOrNull()?.takeIf { it in 1..65535 }
+        }
+
+        private fun normalizeHostAndKeepPort(raw: String): String {
+            var value = raw.trim()
+            value = value.replace(Regex("^[a-zA-Z][a-zA-Z0-9+.-]*://"), "")
+            value = value.substringBefore('/').substringBefore('?').substringBefore('#')
+            return value.substringAfterLast('@').trim()
+        }
+
+        /**
+         * 代理名称规则：用户没改过名称（仍是「主机:端口」自动名）或留空时，
+         * 跟随当前地址重新生成，避免换了 IP 之后卡片标题还挂着旧地址，
+         * 让人误以为改动没生效。用户自定义的名称原样保留。
+         */
+        fun resolvedName(rawName: String, initial: ProxyProfile?, host: String, port: Int): String {
+            val current = rawName.trim()
+            val autoName = initial?.let { "${it.host}:${it.port}" }
+            val useAuto = current.isEmpty() || (autoName != null && current == autoName)
+            return if (useAuto) "$host:$port" else current
+        }
+
         /** 从 host 字符串尾部提取端口，供端口留空时兜底 */
         fun portFromHost(raw: String): Int? {
             val cleaned = raw.trim().replace(Regex("^[a-zA-Z][a-zA-Z0-9+.-]*://"), "")

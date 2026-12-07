@@ -205,6 +205,8 @@ fun ProxySettingsScreen(onBack: () -> Unit) {
             onSave = { profile ->
                 scope.launch {
                     container.proxies.addOrUpdate(profile)
+                    // 地址改了，旧的测试结论不能继续挂在卡片上冒充“已可用”
+                    cardTests = cardTests - profile.id
                     showEditor = false
                 }
             }
@@ -373,12 +375,19 @@ private fun ProxyEditorDialog(
 
     fun buildDraft(): ProxyProfile? {
         val cleanHost = com.iptv.player.data.proxy.ProxyStore.normalizeHost(host)
-        val parsedPort = port.toIntOrNull()
+        // 地址栏里如果连端口一起粘了进来，以那里的端口为准，避免「换了 IP 忘了改端口」
+        val parsedPort = com.iptv.player.data.proxy.ProxyStore.explicitPortInHost(host)
+            ?: port.toIntOrNull()
             ?: com.iptv.player.data.proxy.ProxyStore.portFromHost(host)
         if (cleanHost.isBlank() || parsedPort == null || parsedPort !in 1..65535) return null
         return ProxyProfile(
             id = initial?.id ?: 0,
-            name = name.trim().ifBlank { "$cleanHost:$parsedPort" },
+            name = com.iptv.player.data.proxy.ProxyStore.resolvedName(
+                rawName = name,
+                initial = initial,
+                host = cleanHost,
+                port = parsedPort
+            ),
             type = type,
             host = cleanHost,
             port = parsedPort,
