@@ -354,5 +354,7 @@ internal fun normalizeChannelName(name: String): String =
     name.trim().lowercase(Locale.ROOT)
         // 清掉分隔符：CCTV-1 / CCTV_1 / CCTV·1 与 CCTV1 视为同一个名字
         .replace(Regex("[\\s\\-_.·・]+"), "")
-        // 清掉画质/版本后缀：CCTV1 高清 与 CCTV1 视为同一个频道
-        .replace(Regex("(高清|标清|超清|蓝光|蓝光版|hd|fhd|uhd|4k|8k|1080p|720p|1080i)+$"), "")
+        // 只清「同一路信号的画质标注」：CCTV1 高清 / CCTV1 HD 与 CCTV1 视为同一个频道。
+        // 4K / 8K / UHD 不算标注：卫视的 4K 版是单独一路信号（节目内容、码率都可能不同），
+        // 例如「辽宁卫视4K」不能并到「辽宁卫视」里。
+        .replace(Regex("(高清|标清|超清|蓝光版|蓝光|hd|fhd|1080p|1080i|720p)+$"), "")

@@ -80,6 +80,31 @@ class ChannelGroupFallbackTest {
     }
 
     @Test
+    fun fourKVariantIsNotMergedIntoPlainChannel() {
+        // 卫视 4K 版是单独一路信号，不能并进普通版
+        assertFalse(normalizeChannelName("辽宁卫视") == normalizeChannelName("辽宁卫视4K"))
+        assertFalse(normalizeChannelName("广东卫视") == normalizeChannelName("广东卫视4K"))
+        assertFalse(normalizeChannelName("CCTV1") == normalizeChannelName("CCTV1 UHD"))
+        assertFalse(normalizeChannelName("CCTV1") == normalizeChannelName("CCTV1 8K"))
+
+        val merged = mergeChannels(
+            listOf(
+                channel(1, "辽宁卫视", groupName = "卫视"),
+                channel(2, "辽宁卫视4K", groupName = null, sourceName = "广电")
+            )
+        )
+        assertEquals(2, merged.size)
+        assertEquals(setOf("辽宁卫视", "辽宁卫视4K"), merged.map { it.name }.toSet())
+    }
+
+    @Test
+    fun qualityTagStillMerges() {
+        assertEquals(normalizeChannelName("辽宁卫视"), normalizeChannelName("辽宁卫视 高清"))
+        assertEquals(normalizeChannelName("CCTV1"), normalizeChannelName("CCTV1 HD"))
+        assertEquals(normalizeChannelName("湖南卫视"), normalizeChannelName("湖南卫视1080P"))
+    }
+
+    @Test
     fun explicitGroupsComeBeforeSourceNameGroups() {
         val index = com.iptv.player.feature.channel.ChannelGroupIndex.build(
             mergeChannels(
