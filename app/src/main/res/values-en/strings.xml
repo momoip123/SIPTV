@@ -347,6 +347,7 @@
     <string name="player_epg_more">More programs</string>
     <string name="player_epg_detail">Program details</string>
     <string name="player_epg_time_range">%1$s - %2$s</string>
+    <string name="player_channel_list_count">%1$d channels</string>
     <string name="player_channel_list">Channel list</string>
     <string name="player_screen_lock_tip">Screen locked, tap to unlock</string>
     <string name="player_sec">s</string>

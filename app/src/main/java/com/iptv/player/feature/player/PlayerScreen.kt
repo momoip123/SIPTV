@@ -791,6 +791,46 @@ fun PlayerScreen(
                 )
             }
         }
+
+        // 全屏（横屏）右上角：播放列表入口，跟随控制层一起显隐
+        if (isLandscape && showControls) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 14.dp, end = 16.dp)
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(Color(0x66000000))
+                    .border(1.dp, Color(0x33FFFFFF), CircleShape)
+                    .clickable { showChannelList = true },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.PlaylistPlay,
+                    contentDescription = stringResource(R.string.player_channel_list),
+                    tint = Color.White,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+        }
+
+        // 右侧滑出的播放列表：点一项直接切台
+        ChannelListDrawer(
+            visible = showChannelList,
+            channels = state.channelList,
+            currentId = state.channel?.id,
+            onSelect = { channel ->
+                showChannelList = false
+                if (channel.id != state.channel?.id) {
+                    pendingSwitch = true
+                    viewModel.openChannel(channel.id)
+                }
+            },
+            onDismiss = { showChannelList = false }
+        )
+
+        // 抽屉打开时，返回键先关抽屉（优先级高于“退出全屏”）
+        BackHandler(enabled = showChannelList) { showChannelList = false }
     }
 
     if (showSubtitleSheet) {
@@ -909,18 +949,6 @@ fun PlayerScreen(
             ),
             onDismiss = { showDecoderSheet = false },
             fullscreen = isLandscape
-        )
-    }
-
-    if (showChannelList) {
-        ChannelListSheet(
-            channels = state.channelList,
-            currentId = state.channel?.id,
-            onSelect = { channel ->
-                showChannelList = false
-                viewModel.openChannel(channel.id)
-            },
-            onDismiss = { showChannelList = false }
         )
     }
 

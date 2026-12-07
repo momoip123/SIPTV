@@ -3,16 +3,31 @@ package com.iptv.player.feature.player
 import android.content.Context
 import android.os.Build
 import android.view.Display
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import com.iptv.player.core.designsystem.theme.DarkTextSecondary
+import com.iptv.player.core.designsystem.theme.DarkTextPrimary
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -38,6 +53,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.window.DialogWindowProvider
@@ -48,10 +67,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -837,75 +853,137 @@ private fun ProgramRow(program: EpgProgram, isCurrent: Boolean, onClick: (() -> 
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * 播放列表抽屉：从屏幕右侧滑出的侧栏，全屏横屏与竖屏播放页共用。
+ * - 遮罩层点击即关闭
+ * - 选中某一项立即切台，由调用方负责关闭抽屉
+ */
 @Composable
-fun ChannelListSheet(
+fun BoxScope.ChannelListDrawer(
+    visible: Boolean,
     channels: List<Channel>,
     currentId: Long?,
     onSelect: (Channel) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(topStart = IptvRadius.xl, topEnd = IptvRadius.xl),
-        dragHandle = {
-            Box(
-                modifier = Modifier
-                    .padding(top = IptvSpacing.md, bottom = IptvSpacing.xs)
-                    .size(width = 40.dp, height = 4.dp)
-                    .clip(RoundedCornerShape(IptvRadius.pill))
-                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.22f))
-            )
-        }
+    val screenWidth = LocalConfiguration.current.screenWidthDp.dp
+    val panelWidth = minOf(screenWidth * 0.46f, 380.dp)
+
+    AnimatedVisibility(
+        visible = visible,
+        enter = fadeIn(tween(180)),
+        exit = fadeOut(tween(160)),
+        modifier = Modifier.fillMaxSize()
     ) {
-        ImmersiveSheetEffect()
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color(0x99000000))
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onDismiss
+                )
+        )
+    }
+
+    AnimatedVisibility(
+        visible = visible,
+        enter = slideInHorizontally(animationSpec = tween(260)) { it },
+        exit = slideOutHorizontally(animationSpec = tween(220)) { it },
+        modifier = Modifier.align(Alignment.CenterEnd)
+    ) {
         Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = IptvSpacing.xl)
-                .padding(bottom = IptvSpacing.xl)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = stringResource(R.string.player_channel_list),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f)
+                .fillMaxHeight()
+                .width(panelWidth)
+                .background(
+                    brush = Brush.horizontalGradient(
+                        listOf(Color(0xF5161A21), Color(0xF5111318))
+                    ),
+                    shape = RoundedCornerShape(topStart = 22.dp, bottomStart = 22.dp)
                 )
+                .border(
+                    width = 1.dp,
+                    color = Color(0x1FFFFFFF),
+                    shape = RoundedCornerShape(topStart = 22.dp, bottomStart = 22.dp)
+                )
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(top = 18.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 20.dp, end = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.player_channel_list),
+                        color = DarkTextPrimary,
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = stringResource(R.string.player_channel_list_count, channels.size),
+                        color = DarkTextSecondary,
+                        fontSize = 12.sp,
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
+                }
                 IconButton(onClick = onDismiss) {
                     Icon(
                         imageVector = Icons.Filled.Close,
                         contentDescription = stringResource(R.string.action_close),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        tint = DarkTextSecondary,
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }
-            LazyColumn(modifier = Modifier.height(400.dp)) {
-                items(channels, key = { it.id }) { channel ->
+
+            Spacer(modifier = Modifier.height(6.dp))
+
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                    start = 10.dp, end = 10.dp, top = 4.dp, bottom = 28.dp
+                )
+            ) {
+                itemsIndexed(channels, key = { _, channel -> channel.id }) { index, channel ->
+                    val playing = channel.id == currentId
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .clip(RoundedCornerShape(IptvRadius.md))
+                            .background(
+                                if (playing) Color(0x1F4C7DFF) else Color.Transparent
+                            )
                             .clickable { onSelect(channel) }
-                            .padding(vertical = IptvSpacing.md),
+                            .padding(horizontal = 12.dp, vertical = 11.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
+                            text = (index + 1).toString(),
+                            color = if (playing) BrandBlue else DarkTextSecondary,
+                            fontSize = 12.sp,
+                            modifier = Modifier.width(26.dp)
+                        )
+                        Text(
                             text = channel.name,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
+                            color = if (playing) DarkTextPrimary else DarkTextPrimary.copy(alpha = 0.86f),
+                            fontSize = 14.sp,
+                            fontWeight = if (playing) FontWeight.SemiBold else FontWeight.Normal,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f)
                         )
-                        if (channel.id == currentId) {
+                        if (playing) {
                             Icon(
                                 imageVector = Icons.Filled.Check,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary
+                                tint = BrandBlue,
+                                modifier = Modifier.size(18.dp)
                             )
                         }
                     }
@@ -914,4 +992,3 @@ fun ChannelListSheet(
         }
     }
 }
-
