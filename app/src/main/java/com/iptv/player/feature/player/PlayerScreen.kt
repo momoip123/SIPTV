@@ -576,12 +576,16 @@ fun PlayerScreen(
 
                 // 回看源（节目单里有回看入口）才显示：竖屏在画面底部叠一条时间轴
                 val showCatchupBar = state.catchupAvailable && state.epgPrograms.isNotEmpty()
-                if (showCatchupBar && !isLandscape) {
+                if (showCatchupBar) {
+                    // 进度条常驻：不跟控制条的 4 秒自动隐藏走，随时都能拖。
+                    // 全屏时抬到按钮行上方，避免和「线路/解码…」那一行重叠。
                     EpgTimelineBar(
                         state = state,
                         positionMs = playbackPosition,
                         onSeek = viewModel::seekTimeline,
-                        modifier = Modifier.align(Alignment.BottomCenter)
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(bottom = if (isLandscape) 62.dp else 0.dp)
                     )
                 }
                 if (showCatchupBar) {
@@ -697,8 +701,6 @@ fun PlayerScreen(
                         PlayerBottomOverlay(
                             state = state,
                             recording = recording,
-                            positionMs = playbackPosition,
-                            onSeekTimeline = viewModel::seekTimeline,
                             onLines = { showLinesSheet = true },
                             onDecoder = { showDecoderSheet = true },
                             onAiSubtitle = { viewModel.toggleAiSubtitle() },
@@ -2130,8 +2132,6 @@ private fun SeekNudgeButton(
 private fun PlayerBottomOverlay(
     state: PlayerUiState,
     recording: Boolean,
-    positionMs: Long,
-    onSeekTimeline: (Long) -> Unit,
     onLines: () -> Unit,
     onDecoder: () -> Unit,
     onAiSubtitle: () -> Unit,
@@ -2144,21 +2144,10 @@ private fun PlayerBottomOverlay(
     onToggleFullscreen: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(
+    Row(
         modifier = modifier
             .fillMaxWidth()
-            .background(Brush.verticalGradient(listOf(Color(0x00000000), Color(0x99000000))))
-    ) {
-        if (state.catchupAvailable && state.epgPrograms.isNotEmpty()) {
-            EpgTimelineBar(
-                state = state,
-                positionMs = positionMs,
-                onSeek = onSeekTimeline
-            )
-        }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
+            .background(Brush.verticalGradient(listOf(Color(0x00000000), Color(0xCC000000))))
             .padding(horizontal = IptvSpacing.sm, vertical = IptvSpacing.xs),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -2233,7 +2222,6 @@ private fun PlayerBottomOverlay(
                 onClick = onToggleFullscreen
             )
         }
-    }
     }
 }
 
