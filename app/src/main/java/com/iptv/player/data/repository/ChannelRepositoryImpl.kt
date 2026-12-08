@@ -29,7 +29,8 @@ class ChannelRepositoryImpl(private val db: IptvDatabase) : ChannelRepository {
         enabledSourceIds: Set<Long>,
         sourceNames: Map<Long, String>,
         groupNames: Map<Long, String>,
-        channels: List<com.iptv.player.data.local.entity.ChannelEntity>
+        channels: List<com.iptv.player.data.local.entity.ChannelEntity>,
+        expandLines: Boolean = false
     ): List<Channel> = mergeChannels(
         channels
             .filter { it.sourceId in enabledSourceIds }
@@ -38,11 +39,17 @@ class ChannelRepositoryImpl(private val db: IptvDatabase) : ChannelRepository {
                     groupName = entity.groupId?.let { groupNames[it] },
                     sourceName = sourceNames[entity.sourceId] ?: ""
                 )
-            }
+            },
+        expandLines = expandLines
     )
 
 
-    override fun observeChannels(): Flow<List<Channel>> = combine(
+    override fun observeChannels(): Flow<List<Channel>> = observeChannelsInternal()
+
+    override fun observeChannelsUnmerged(): Flow<List<Channel>> =
+        observeChannelsInternal(expandLines = true)
+
+    private fun observeChannelsInternal(expandLines: Boolean = false): Flow<List<Channel>> = combine(
         sourceDao.observeAll(),
         channelDao.observeAll(),
         groupDao.observeAll()
@@ -55,7 +62,8 @@ class ChannelRepositoryImpl(private val db: IptvDatabase) : ChannelRepository {
                 .toSet(),
             sourceNames = sources.associate { it.id to it.name },
             groupNames = groups.associate { it.id to it.name },
-            channels = channels
+            channels = channels,
+            expandLines = expandLines
         )
     }
 
@@ -266,7 +274,7 @@ class ChannelRepositoryImpl(private val db: IptvDatabase) : ChannelRepository {
  *    避免把不同电视台（例如各源都叫「综合」）错误地拼在一起；
  * 2. 任一方没有 tvg-id 时，退化为按频道名匹配（忽略大小写与多余空格）。
  */
-internal fun mergeChannels(channels: List<Channel>): List<Channel> {
+internal fun mergeChannels(channels: List<Channel>, expandLines: Boolean = false): List<Channel> {
     class Bucket(val rep: Channel) {
         val members = mutableListOf<Channel>()
     }
@@ -296,7 +304,7 @@ internal fun mergeChannels(channels: List<Channel>): List<Channel> {
         if (tvg != null && byTvg[tvg] == null) byTvg[tvg] = bucket
     }
 
-    return buckets.map { bucket ->
+    val mergedList = buckets.map { bucket ->
         val first = bucket.rep
         // 同一个频道在不同源里可能只有一部分写了分组：合并后沿用第一个有分组的名字，
         // 否则会把本来归在「央视」「卫视」里的频道降级成无分组。
@@ -331,6 +339,23 @@ internal fun mergeChannels(channels: List<Channel>): List<Channel> {
             merged.copy(groupName = fallback, groupImplicit = true)
         } else {
             merged
+        }
+    }
+    if (!expandLines) return mergedList
+    // 展开模式：同一频道在每个源里各占一条列表项（线路不合并），但每条仍带着完整线路，
+    // 播放页的「线路」照旧可以换源；分类沿用该条记录自己的分组，没写分组就按源名补。
+    return buckets.flatMap { bucket ->
+        val lines = mergedList.first { it.id == bucket.rep.id }.lines
+        bucket.members.map { member ->
+            val own = member.groupName?.trim().orEmpty()
+            member.copy(
+                groupName = own.ifEmpty {
+                    member.sourceName.trim().takeIf { it.isNotEmpty() }
+                        ?: ChannelGroupGuesser.guess(member.name)
+                },
+                groupImplicit = own.isEmpty(),
+                lines = lines
+            )
         }
     }
 }

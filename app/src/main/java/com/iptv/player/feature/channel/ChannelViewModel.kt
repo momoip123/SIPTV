@@ -179,7 +179,7 @@ class ChannelViewModel(
 
     private val rawData = combine(
         sourceRepository.observeSources(),
-        channelRepository.observeChannels(),
+        channelRepository.observeChannelsUnmerged(),
         settings.selectedSourceId,
         settings.appPreferences,
         localLogos.logos

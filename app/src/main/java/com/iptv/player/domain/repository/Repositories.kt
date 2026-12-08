@@ -110,6 +110,9 @@ interface SourceRepository {
 interface ChannelRepository {
     /** 所有已启用节目源下的频道，已合并分组名 */
     fun observeChannels(): Flow<List<Channel>>
+
+    /** 不合并重复频道：同一频道在每个源里各占一条，列表页用这份数据 */
+    fun observeChannelsUnmerged(): Flow<List<Channel>>
     fun observeChannelsBySource(sourceId: Long): Flow<List<Channel>>
 
     /** 只看某一类节目源下的频道（收音机页用） */

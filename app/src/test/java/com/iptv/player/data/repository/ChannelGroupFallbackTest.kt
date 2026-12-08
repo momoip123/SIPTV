@@ -173,4 +173,24 @@ class ChannelGroupFallbackTest {
         )
         assertEquals(listOf("CCTV1", "CCTV2", "某地方台"), index.all.map { it.name })
     }
+
+    @Test
+    fun expandLinesKeepsOneEntryPerSourceButSharesAllLines() {
+        val list = listOf(
+            channel(1, "CCTV1", groupName = "央视", sourceId = 1, sourceName = "A"),
+            channel(2, "CCTV1", groupName = "央视", sourceId = 2, sourceName = "B"),
+            channel(3, "湖南卫视", groupName = "卫视", sourceId = 1, sourceName = "A")
+        )
+        val expanded = mergeChannels(list, expandLines = true)
+
+        // 重复频道不再并成一条，每个源各一条
+        assertEquals(3, expanded.size)
+        assertEquals(listOf(1L, 2L, 3L), expanded.map { it.id }.sorted())
+        // 但每条仍带着两条线路，播放页「线路」还能换源
+        assertEquals(2, expanded.first { it.id == 1L }.lines.size)
+        assertEquals(2, expanded.first { it.id == 2L }.lines.size)
+        assertEquals(1, expanded.first { it.id == 3L }.lines.size)
+        // 分类沿用各自的源
+        assertTrue(expanded.first { it.id == 2L }.groupName == "央视")
+    }
 }
