@@ -96,7 +96,7 @@ class ChannelGroupIndexTest {
     }
 
     @Test
-    fun `频道列表序模式不建分类 Tab 且全部按 源序 + 列表先后 平铺`() {
+    fun `频道列表序模式保留分类栏但全部按 源序 + 列表先后 平铺`() {
         val list = listOf(
             channel(1, "CCTV-10", "央视", sourceId = 1L).copy(orderIndex = 0),
             channel(2, "湖南卫视", "卫视", sourceId = 1L).copy(orderIndex = 1),
@@ -110,29 +110,12 @@ class ChannelGroupIndexTest {
             sourceOrder = mapOf(1L to 0, 2L to 1)
         )
 
-        // 不做分类归并：没有 Tab，也没有分类桶
-        assertTrue(index.tabs.isEmpty())
-        assertTrue(index.groups.isEmpty())
-        assertTrue(index.byGroup.isEmpty())
-        // 源 A 的三条按源文件里的先后排在前，源 B 的排在后；不按名称、不按分类
+        // 分类栏照旧在，同名分类仍合并
+        assertEquals(listOf("央视", "卫视"), index.groups)
+        assertEquals(2, index.tabs.size)
+        assertEquals(3, index.byGroup.getValue("央视").size)
+        // 但「全部」不按分类聚集：源 A 三条按源文件先后，源 B 一条在后
         assertEquals(listOf(1L, 2L, 4L, 3L), index.all.map { it.id })
-    }
-
-    @Test
-    fun `频道列表序模式同名分类不再按分类聚集`() {
-        val list = listOf(
-            channel(1, "央视一套", "央视", sourceId = 1L).copy(orderIndex = 0),
-            channel(2, "湖南卫视", "卫视", sourceId = 1L).copy(orderIndex = 1),
-            channel(3, "央视二套", "央视", sourceId = 1L).copy(orderIndex = 2)
-        )
-
-        val index = ChannelGroupIndex.build(
-            list,
-            mode = ChannelGroupMode.SOURCE_ORDER,
-            sourceOrder = mapOf(1L to 0)
-        )
-
-        assertEquals(listOf(1L, 2L, 3L), index.all.map { it.id })
     }
 
     @Test

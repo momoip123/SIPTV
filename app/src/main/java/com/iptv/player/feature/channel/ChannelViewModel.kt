@@ -77,9 +77,9 @@ data class ChannelGroupIndex(
     val tabs: List<ChannelGroupTab> = groups.map { ChannelGroupTab(it, it) }
 ) {
     companion object {
-        /** 频道所属分类的键：只有合并模式按分类过滤，列表顺序模式不分组 */
-        fun keyOf(channel: Channel, mode: ChannelGroupMode): String =
-            if (mode == ChannelGroupMode.SOURCE_ORDER) "" else channel.groupName?.trim().orEmpty()
+        /** 频道所属分类的键：两种模式分类栏都用合并后的分类名，直接按名字过滤 */
+        fun keyOf(channel: Channel, @Suppress("UNUSED_PARAMETER") mode: ChannelGroupMode): String =
+            channel.groupName?.trim().orEmpty()
 
         fun build(
             channels: List<Channel>,
@@ -88,6 +88,12 @@ data class ChannelGroupIndex(
         ): ChannelGroupIndex = when (mode) {
             ChannelGroupMode.MERGED -> buildMerged(channels, sourceOrder)
             ChannelGroupMode.SOURCE_ORDER -> buildBySourceOrder(channels, sourceOrder)
+                .let { flat ->
+                    // 列表序模式也保留分类栏：分类栏复用合并模式那套（同一份顺序），
+                    // 只是「全部」按频道列表平铺，不按分类聚集
+                    val tabs = buildMerged(channels, sourceOrder)
+                    flat.copy(groups = tabs.groups, tabs = tabs.tabs, byGroup = tabs.byGroup)
+                }
         }
 
         private fun buildMerged(
@@ -137,7 +143,6 @@ data class ChannelGroupIndex(
 
         /**
          * 按频道列表顺序：不做任何分类归并，直接按「源顺序 → 源文件里频道的先后」平铺。
-         * 因为不再按分类分组，这种模式下没有分类 Tab。
          */
         private fun buildBySourceOrder(
             channels: List<Channel>,
