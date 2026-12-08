@@ -794,7 +794,7 @@ fun EmptyState(
     }
 }
 
-/** 圆圈对勾开关：启用为白色实心圆 + 深色勾，未启用为透明圆 + 浅白勾。 */
+/** 圆圈对勾开关：颜色跟随主题，深色面板上是白圆深勾，白玻璃面板上是深圆白勾。 */
 @Composable
 fun CircleCheckToggle(
     checked: Boolean,
@@ -809,13 +809,13 @@ fun CircleCheckToggle(
             .size(size)
             .clip(CircleShape)
             .background(
-                if (checked) Color.White.copy(alpha = 0.92f)
-                else Color.White.copy(alpha = 0.05f)
+                if (checked) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.92f)
+                else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f)
             )
             .border(
                 width = 1.dp,
-                color = if (checked) Color.White.copy(alpha = 0.92f)
-                else Color.White.copy(alpha = 0.22f),
+                color = if (checked) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.92f)
+                else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.22f),
                 shape = CircleShape
             )
             .clickable(enabled = enabled) { onCheckedChange(!checked) },
@@ -824,7 +824,8 @@ fun CircleCheckToggle(
         Icon(
             imageVector = Icons.Filled.Check,
             contentDescription = contentDescription,
-            tint = if (checked) Color(0xFF07090E) else Color.White.copy(alpha = 0.50f),
+            tint = if (checked) MaterialTheme.colorScheme.surface
+            else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.50f),
             modifier = Modifier.size(size * 0.48f)
         )
     }

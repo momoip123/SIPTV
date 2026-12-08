@@ -702,7 +702,10 @@ private fun SubtitleStyleEditor(
                     contentAlignment = Alignment.Center
                 ) {
                     Surface(
-                        modifier = Modifier.size(24.dp),
+                        modifier = Modifier
+                            .size(24.dp)
+                            // 白玻璃面板上的白色色块要描一圈细线，否则看不见
+                            .border(1.dp, Color(0x331B1C20), CircleShape),
                         shape = CircleShape,
                         color = Color(argb)
                     ) {}

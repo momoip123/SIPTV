@@ -31,6 +31,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Brush
 import com.iptv.player.ui.components.DialogWindowBlur
 import androidx.compose.material3.Text
@@ -45,6 +46,7 @@ import com.iptv.player.ui.components.rememberWindowBlurAvailable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -57,6 +59,28 @@ import com.iptv.player.core.designsystem.theme.AppBackground
 import com.iptv.player.core.designsystem.theme.BrandBlue
 import com.iptv.player.core.designsystem.theme.BrandBlueSoft
 import com.iptv.player.core.designsystem.theme.IptvRadius
+
+/** 播放页弹窗统一改成浅色白玻璃（与「添加源」弹窗同一套），文字/滑杆/勾选跟随浅色主题 */
+private val PlayerSheetLightColors = lightColorScheme(
+    primary = BrandBlue,
+    onPrimary = Color.White,
+    secondary = BrandBlue,
+    onSecondary = Color.White,
+    background = Color(0xFFFFFFFF),
+    onBackground = Color(0xFF1B1C20),
+    surface = Color(0xFFFFFFFF),
+    onSurface = Color(0xFF1B1C20),
+    surfaceVariant = Color(0xFFECEDF1),
+    onSurfaceVariant = Color(0xFF5F626A),
+    error = Color(0xFFD33A38),
+    onError = Color.White,
+    outline = Color(0xFFC7C9CF),
+    outlineVariant = Color(0xFFDCDEE3)
+)
+
+private val SheetInk = Color(0xFF1B1C20)
+private val SheetInkSecondary = Color(0xFF5F626A)
+private val SheetHairline = Color(0x141B1C20)
 
 /** 播放器选择器里的一条选项 */
 data class PickerOption(
@@ -102,8 +126,8 @@ fun PlayerOptionDialog(
                 // 不再铺满整屏：非全屏是居中的小悬浮窗，全屏是从右侧滑入的窄抽屉
                 .background(
                     when {
-                        // 有真模糊时轻轻压暗即可；没有模糊必须压到能挡住正文的程度
-                        glass && blurAvailable -> Color(0x1A03050A)
+                        // 白玻璃面板本身接近实底，暗罩只要能托出层次即可
+                        glass && blurAvailable -> Color(0x6603050A)
                         glass -> Color(0x8A03050A)
                         fullscreen -> Color(0x4D03050A)
                         else -> Color(0x3303050A)
@@ -134,12 +158,13 @@ fun PlayerOptionDialog(
             } else {
                 RoundedCornerShape(IptvRadius.lg)
             }
-            // 字幕面板要玻璃质感：半透白膜 + 系统背景模糊；比例等面板仍用 App 背景色
+            // 与「添加源」弹窗同一套液态白玻璃：冷白近实底 + 顶部高光，背后有系统模糊时更通透；
+            // 没有模糊时把底色调到接近实色，保证深色文字始终可读
             val glassColors = if (blurAvailable) {
-                listOf(Color(0x1FFFFFFF), Color(0x12FFFFFF), Color(0x0CFFFFFF))
+                // 与「添加源」弹窗同款：顶部冷白高光、底部略透，背后模糊透上来呈磨砂
+                listOf(Color(0xE9FFFFFF), Color(0xC8F2F4F8))
             } else {
-                // 没有真模糊时用同样的白玻璃色系，但透明度拉到接近实底，避免字重在一起
-                listOf(Color(0xF21A1D24), Color(0xEE181B22), Color(0xE8151820))
+                listOf(Color(0xFAF8F9FC), Color(0xF3F2F3F8))
             }
             Box(
                 modifier = Modifier
@@ -155,12 +180,19 @@ fun PlayerOptionDialog(
                                 .heightIn(max = screenHeight * 0.66f)
                         }
                     )
+                    .shadow(
+                        elevation = 28.dp,
+                        shape = panelShape,
+                        clip = false,
+                        ambientColor = Color(0x66000000),
+                        spotColor = Color(0x55000000)
+                    )
                     .clip(panelShape)
                     .then(
                         if (glass) {
                             Modifier
                                 .background(Brush.verticalGradient(glassColors))
-                                .border(1.dp, Color(0x33FFFFFF), panelShape)
+                                .border(1.dp, Color(0xD9FFFFFF), panelShape)
                         } else {
                             Modifier.background(AppBackground)
                         }
@@ -171,10 +203,11 @@ fun PlayerOptionDialog(
                         onClick = {}
                     )
             ) {
+                MaterialTheme(colorScheme = if (glass) PlayerSheetLightColors else MaterialTheme.colorScheme) {
                 Column(modifier = Modifier.padding(vertical = 6.dp)) {
                     Text(
                         text = title,
-                        color = Color.White,
+                        color = if (glass) SheetInk else Color.White,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(
@@ -208,6 +241,7 @@ fun PlayerOptionDialog(
 
                     Spacer(modifier = Modifier.height(6.dp))
                 }
+                }
             }
             }
         }
@@ -220,10 +254,9 @@ private fun OptionRow(option: PickerOption, card: Boolean = false) {
     val alpha = if (option.enabled) 1f else 0.45f
     // 卡片形态完全对齐频道卡片：52dp 高、白膜 0.045、10% 白边、14dp 内边距
     val shape = if (card) RoundedCornerShape(IptvRadius.card) else RoundedCornerShape(percent = 50)
-    val labelColor = if (card) Color.White.copy(alpha = alpha)
-    else MaterialTheme.colorScheme.onSurface.copy(alpha = alpha)
-    val detailColor = if (card) Color(0xFFB6C2D2).copy(alpha = alpha)
-    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha)
+    // 白玻璃面板上用深色字，与「添加源」弹窗一致
+    val labelColor = MaterialTheme.colorScheme.onSurface.copy(alpha = alpha)
+    val detailColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha)
 
     Row(
         modifier = Modifier
@@ -237,10 +270,10 @@ private fun OptionRow(option: PickerOption, card: Boolean = false) {
             .then(
                 if (card) {
                     Modifier
-                        .background(Color.White.copy(alpha = if (active) 0.10f else 0.045f))
+                        .background(if (active) Color(0x241B1C20) else Color(0x0D1B1C20))
                         .border(
                             1.dp,
-                            Color.White.copy(alpha = if (active) 0.22f else 0.10f),
+                            if (active) Color(0x331B1C20) else SheetHairline,
                             shape
                         )
                 } else Modifier
@@ -278,7 +311,7 @@ private fun OptionRow(option: PickerOption, card: Boolean = false) {
             Icon(
                 imageVector = Icons.Filled.Check,
                 contentDescription = null,
-                tint = if (card) Color(0xFF34C759) else MaterialTheme.colorScheme.onSurface,
+                tint = BrandBlue,
                 modifier = Modifier.size(if (card) 18.dp else 17.dp)
             )
         }
@@ -296,14 +329,14 @@ fun PickerActionButton(
         modifier = modifier
             .height(40.dp)
             .clip(RoundedCornerShape(20.dp))
-            .background(Color(0x1FFFFFFF))
-            .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(20.dp))
+            .background(Color(0x141B1C20))
+            .border(1.dp, Color(0x201B1C20), RoundedCornerShape(20.dp))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = text,
-            color = Color.White,
+            color = SheetInk,
             fontSize = 13.sp,
             fontWeight = FontWeight.Medium
         )
@@ -316,7 +349,7 @@ fun PickerHint(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
         modifier = modifier,
-        color = Color.White.copy(alpha = 0.72f),
+        color = SheetInkSecondary.copy(alpha = 0.9f),
         fontSize = 12.sp,
         textAlign = TextAlign.Center,
         lineHeight = 18.sp
