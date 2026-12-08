@@ -2,7 +2,6 @@ package com.iptv.player.feature.channel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.iptv.player.core.util.ChannelListOrder
 import com.iptv.player.core.util.ChannelNameOrder
 import com.iptv.player.domain.model.EpgProgram
 import kotlinx.coroutines.Dispatchers
@@ -87,25 +86,50 @@ data class ChannelGroupIndex(
             mode: ChannelGroupMode = ChannelGroupMode.MERGED,
             sourceOrder: Map<Long, Int> = emptyMap()
         ): ChannelGroupIndex = when (mode) {
-            ChannelGroupMode.MERGED -> buildMerged(channels)
+            ChannelGroupMode.MERGED -> buildMerged(channels, sourceOrder)
             ChannelGroupMode.SOURCE_ORDER -> buildBySourceOrder(channels, sourceOrder)
         }
 
-        private fun buildMerged(channels: List<Channel>): ChannelGroupIndex {
+        private fun buildMerged(
+            channels: List<Channel>,
+            sourceOrder: Map<Long, Int>
+        ): ChannelGroupIndex {
             val buckets = LinkedHashMap<String, MutableList<Channel>>()
-            for (channel in channels) {
+            // 分类栏的顺序照频道列表来：先按源顺序，再由每个源文件里分类出现的先后决定
+            val perSourceGroups = LinkedHashMap<Long, MutableList<String>>()
+            val firstIndexBySource = HashMap<Long, Int>()
+            channels.forEachIndexed { index, channel ->
+                firstIndexBySource.putIfAbsent(channel.sourceId, index)
                 val group = channel.groupName?.trim().orEmpty()
-                if (group.isEmpty()) continue
+                if (group.isEmpty()) return@forEachIndexed
                 buckets.getOrPut(group) { ArrayList() }.add(channel)
+                val groups = perSourceGroups.getOrPut(channel.sourceId) { ArrayList() }
+                if (group !in groups) groups.add(group)
             }
-            // 分类顺序与整份列表顺序都走 ChannelListOrder，播放页上一台/下一台复用同一套
-            val groupOrder = ChannelListOrder.groups(channels)
+            val rank = { id: Long -> sourceOrder[id] ?: (1_000 + (firstIndexBySource[id] ?: 0)) }
+            val byListOrder = perSourceGroups.keys.sortedBy { rank(it) }
+                .flatMap { perSourceGroups[it].orEmpty() }
+                .distinct()
+            // 沿用老规矩：源里真写了分组的排前面，按源名自动补出来的排后面
+            val implicitGroups = byListOrder.filter { group ->
+                buckets[group]?.firstOrNull()?.groupImplicit == true
+            }
+            val groupOrder = byListOrder.filterNot { it in implicitGroups } + implicitGroups
+            // 组内按自然序排：CCTV1 / CCTV2 / CCTV10，而不是字典序
             val byGroup = buckets.mapValues { (_, list) ->
-                // 组内按自然序排：CCTV1 / CCTV2 / CCTV10，而不是字典序
                 list.sortedWith { a, b -> ChannelNameOrder.compare(a.name, b.name) }
             }
+            // 「全部」也按这套分类顺序排，保证和分类栏从上到下一致，组内仍按自然序
+            val groupRank = groupOrder.withIndex().associate { (i, group) -> group to i }
+            val all = channels.sortedWith { a, b ->
+                val ga = a.groupName?.trim().orEmpty()
+                val gb = b.groupName?.trim().orEmpty()
+                val ra = groupRank[ga] ?: Int.MAX_VALUE
+                val rb = groupRank[gb] ?: Int.MAX_VALUE
+                if (ra != rb) ra.compareTo(rb) else ChannelNameOrder.compare(a.name, b.name)
+            }
             return ChannelGroupIndex(
-                all = ChannelListOrder.order(channels),
+                all = all,
                 byGroup = byGroup,
                 groups = groupOrder
             )

@@ -74,6 +74,28 @@ class ChannelGroupIndexTest {
     }
 
     @Test
+    fun `合并模式的分类栏顺序照频道列表 先源顺序再源内出现先后`() {
+        val list = listOf(
+            channel(1, "卫视A", "卫视", sourceId = 1L).copy(orderIndex = 0),
+            channel(2, "央视A", "央视", sourceId = 1L).copy(orderIndex = 1),
+            channel(3, "少儿A", "少儿", sourceId = 2L).copy(orderIndex = 0),
+            channel(4, "央视B", "央视", sourceId = 2L).copy(orderIndex = 1)
+        )
+
+        val index = ChannelGroupIndex.build(
+            list,
+            mode = ChannelGroupMode.MERGED,
+            sourceOrder = mapOf(1L to 0, 2L to 1)
+        )
+
+        // 源 A 的「卫视、央视」在前，源 B 的「少儿」在后，同名央视仍合并成一个 Tab
+        assertEquals(listOf("卫视", "央视", "少儿"), index.groups)
+        assertEquals(2, index.byGroup.getValue("央视").size)
+        // 全部按同一套分类顺序：先卫视，再两个央视，最后少儿
+        assertEquals(listOf(1L, 2L, 4L, 3L), index.all.map { it.id })
+    }
+
+    @Test
     fun `频道列表序模式不建分类 Tab 且全部按 源序 + 列表先后 平铺`() {
         val list = listOf(
             channel(1, "CCTV-10", "央视", sourceId = 1L).copy(orderIndex = 0),
