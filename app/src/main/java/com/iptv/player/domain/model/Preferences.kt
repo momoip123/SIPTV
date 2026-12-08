@@ -35,12 +35,22 @@ enum class ChannelLayout {
     LOGO_GRID
 }
 
+/** 频道页分类的排列方式 */
+enum class ChannelGroupMode {
+    /** 合并同名分类：多个源里都叫「央视」的频道并进同一个 Tab（默认，历史行为） */
+    MERGED,
+    /** 按源内顺序：严格按每个源文件里分类出现的先后依次排，不同源的同名分类各占一个 Tab */
+    SOURCE_ORDER
+}
+
 /** 应用级偏好 */
 data class AppPreferences(
     val appLanguage: String = "system",
     val channelSort: ChannelSort = ChannelSort.DEFAULT,
     /** 频道页排列方式，默认沿用现有单列列表 */
     val channelLayout: ChannelLayout = ChannelLayout.LIST,
+    /** 频道页分类方式：合并同名分类 / 按源内分类顺序 */
+    val channelGroupMode: ChannelGroupMode = ChannelGroupMode.MERGED,
     /** 用户在「我的」里配置的天气 API 地址列表；按列表顺序依次尝试 */
     val weatherApiUrls: List<String> = emptyList(),
 )

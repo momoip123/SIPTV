@@ -92,6 +92,7 @@ import com.iptv.player.core.designsystem.theme.TransparentCardBorder
 import com.iptv.player.core.designsystem.theme.TransparentCardFill
 import com.iptv.player.di.AppViewModels
 import com.iptv.player.domain.model.Channel
+import com.iptv.player.domain.model.ChannelGroupMode
 import com.iptv.player.domain.model.ChannelLayout
 import com.iptv.player.domain.model.ChannelTab
 import com.iptv.player.domain.model.EpgProgram
@@ -185,7 +186,7 @@ fun ChannelScreen(
 
             if (state.tab == ChannelTab.ALL) {
                 GroupRow(
-                    groups = state.groups,
+                    tabs = state.groupTabs,
                     selected = state.selectedGroup,
                     onSelect = { viewModel.onGroupSelect(it) }
                 )
@@ -209,6 +210,21 @@ fun ChannelScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f)
                 )
+                if (state.tab == ChannelTab.ALL) {
+                    GroupModeChip(
+                        mode = state.groupMode,
+                        onToggle = {
+                            viewModel.setGroupMode(
+                                if (state.groupMode == ChannelGroupMode.MERGED) {
+                                    ChannelGroupMode.SOURCE_ORDER
+                                } else {
+                                    ChannelGroupMode.MERGED
+                                }
+                            )
+                        }
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                }
                 if (state.layout == ChannelLayout.POSTER && state.visibleChannels.isNotEmpty()) {
                     Box(
                         modifier = Modifier
@@ -439,23 +455,20 @@ private fun weatherSymbol(code: Int): String = when (code) {
     else -> "☁"
 }
 
-/** 分组标签：横向滚动，选中为主色浅底 + 主色文字。 */
+/** 分组标签：横向滚动，选中为主色浅底 + 主色文字。键用于过滤，标签用于显示。 */
 @Composable
 private fun GroupRow(
-    groups: List<String>,
+    tabs: List<ChannelGroupTab>,
     selected: String?,
     onSelect: (String?) -> Unit
 ) {
     val rowState = rememberLazyListState()
     val allLabel = stringResource(R.string.channel_group_all)
-    val tabs = remember(groups, allLabel) {
-        buildList<String>(groups.size + 1) {
-            add(allLabel)
-            addAll(groups)
-        }
-    }
     LaunchedEffect(selected, tabs) {
-        val index = if (selected == null) 0 else tabs.indexOf(selected).takeIf { it >= 0 } ?: 0
+        val index = when (selected) {
+            null -> 0
+            else -> tabs.indexOfFirst { it.key == selected }.takeIf { it >= 0 }?.plus(1) ?: 0
+        }
         rowState.animateScrollToItem(index)
     }
     LazyRow(
@@ -466,17 +479,46 @@ private fun GroupRow(
         contentPadding = PaddingValues(horizontal = IptvSpacing.screenHorizontal),
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        itemsIndexed(
-            items = tabs,
-            key = { index, label -> if (index == 0) "__all__" else label }
-        ) { index, label ->
-            val isAll = index == 0
+        item(key = "__all__") {
             GroupChip(
-                text = label,
-                selected = if (isAll) selected == null else selected == label,
-                onClick = { onSelect(if (isAll) null else label) }
+                text = allLabel,
+                selected = selected == null,
+                onClick = { onSelect(null) }
             )
         }
+        items(tabs, key = { it.key }) { tab ->
+            GroupChip(
+                text = tab.label,
+                selected = selected == tab.key,
+                onClick = { onSelect(tab.key) }
+            )
+        }
+    }
+}
+
+/** 分类方式切换：当前显示的是正在用的方式，点一下换成另一种 */
+@Composable
+private fun GroupModeChip(mode: ChannelGroupMode, onToggle: () -> Unit) {
+    val label = stringResource(
+        if (mode == ChannelGroupMode.MERGED) R.string.channel_group_mode_merged
+        else R.string.channel_group_mode_source
+    )
+    Row(
+        modifier = Modifier
+            .height(24.dp)
+            .clip(RoundedCornerShape(IptvRadius.chip))
+            .background(Color.White.copy(alpha = 0.08f))
+            .border(1.dp, glassBorderColor(), RoundedCornerShape(IptvRadius.chip))
+            .clickable(onClick = onToggle)
+            .padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            style = IptvText.caption,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1
+        )
     }
 }
 

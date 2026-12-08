@@ -16,6 +16,7 @@ import org.json.JSONArray
 import androidx.datastore.preferences.preferencesDataStore
 import com.iptv.player.domain.model.AppPreferences
 import com.iptv.player.domain.model.AspectRatioMode
+import com.iptv.player.domain.model.ChannelGroupMode
 import com.iptv.player.domain.model.ChannelLayout
 import com.iptv.player.domain.model.ChannelSort
 import com.iptv.player.domain.model.DecoderMode
@@ -56,6 +57,7 @@ class SettingsDataStore(private val context: Context) {
         val appLanguage = stringPreferencesKey("app_language")
         val channelSort = stringPreferencesKey("channel_sort")
         val channelLayout = stringPreferencesKey("channel_layout")
+        val channelGroupMode = stringPreferencesKey("channel_group_mode")
 
         val decoderMode = stringPreferencesKey("decoder_mode")
         val aspectRatio = stringPreferencesKey("aspect_ratio")
@@ -117,6 +119,11 @@ class SettingsDataStore(private val context: Context) {
                     prefs[Keys.channelLayout] ?: ChannelLayout.LIST.name
                 )
             }.getOrDefault(ChannelLayout.LIST),
+            channelGroupMode = runCatching {
+                ChannelGroupMode.valueOf(
+                    prefs[Keys.channelGroupMode] ?: ChannelGroupMode.MERGED.name
+                )
+            }.getOrDefault(ChannelGroupMode.MERGED),
             weatherApiUrls = parseWeatherApiUrls(prefs[Keys.weatherApiUrls]).ifEmpty {
                 listOfNotNull(prefs[Keys.legacyWeatherApiUrl]?.trim()?.takeIf { it.isNotEmpty() })
             }
@@ -192,6 +199,9 @@ class SettingsDataStore(private val context: Context) {
     suspend fun setAppLanguage(tag: String) = edit { it[Keys.appLanguage] = tag }
 
     suspend fun setChannelSort(sort: ChannelSort) = edit { it[Keys.channelSort] = sort.name }
+
+    suspend fun setChannelGroupMode(mode: ChannelGroupMode) =
+        edit { it[Keys.channelGroupMode] = mode.name }
 
     suspend fun setChannelLayout(layout: ChannelLayout) =
         edit { it[Keys.channelLayout] = layout.name }

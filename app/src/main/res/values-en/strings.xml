@@ -38,6 +38,8 @@
     <string name="channel_empty_title">No playlist yet</string>
     <string name="channel_empty_desc">Add your own M3U / M3U8 playlist and channels will appear here. This app ships with no live content.</string>
     <string name="channel_empty_add">Add playlist</string>
+    <string name="channel_group_mode_merged">Merge groups</string>
+    <string name="channel_group_mode_source">Source order</string>
     <string name="channel_group_all">All</string>
     <string name="channel_group_favorites">Favorites</string>
     <string name="channel_group_recent">Recent</string>
