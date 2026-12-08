@@ -184,7 +184,7 @@ fun ChannelScreen(
                 return@Column
             }
 
-            if (state.tab == ChannelTab.ALL) {
+            if (state.tab == ChannelTab.ALL && state.groupMode == ChannelGroupMode.MERGED) {
                 GroupRow(
                     tabs = state.groupTabs,
                     selected = state.selectedGroup,

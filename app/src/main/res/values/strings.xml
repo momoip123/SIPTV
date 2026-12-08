@@ -42,7 +42,7 @@
     <string name="channel_empty_desc">添加你自己的 M3U / M3U8 直播源后，频道会显示在这里。本应用不内置任何直播内容。</string>
     <string name="channel_empty_add">添加直播源</string>
     <string name="channel_group_mode_merged">合并分类</string>
-    <string name="channel_group_mode_source">源内顺序</string>
+    <string name="channel_group_mode_source">频道列表序</string>
     <string name="channel_group_all">全部</string>
     <string name="channel_group_favorites">收藏</string>
     <string name="channel_group_recent">最近观看</string>

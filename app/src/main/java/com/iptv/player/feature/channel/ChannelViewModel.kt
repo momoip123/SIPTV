@@ -56,12 +56,7 @@ data class ChannelUiState(
     val hasSources: Boolean get() = sources.isNotEmpty()
 }
 
-/**
- * 频道分组索引：按分组名建立「分组 → 频道列表」的桶。
- *
- * 只在频道数据或所选源发生变化时构建一次；用户切换分组 Tab 时直接按 key 取桶，
- * 不再对全量列表做一次线性扫描，避免频道多时切换卡顿。
- */
+/** 分类 Tab：key 用于过滤（可能带源 id），label 用于显示 */
 data class ChannelGroupTab(val key: String, val label: String)
 
 /**
@@ -69,8 +64,8 @@ data class ChannelGroupTab(val key: String, val label: String)
  *
  * 两种分类方式：
  * - [ChannelGroupMode.MERGED]：不同源里同名的分类并成一个 Tab（历史行为）；
- * - [ChannelGroupMode.SOURCE_ORDER]：严格按每个源文件里分类出现的先后依次排，
- *   不同源的同名分类各占一个 Tab，标签后面补源名以便区分。
+ * - [ChannelGroupMode.SOURCE_ORDER]：完全按频道列表本身的顺序平铺（源顺序 → 源文件内先后），
+ *   不做分类归并，也没有分类 Tab。
  */
 data class ChannelGroupIndex(
     /** 当前源下的完整频道列表，"全部" Tab 直接使用 */
@@ -83,20 +78,17 @@ data class ChannelGroupIndex(
     val tabs: List<ChannelGroupTab> = groups.map { ChannelGroupTab(it, it) }
 ) {
     companion object {
-        /** 频道所属分类的键：合并模式就是分类名，按源内顺序模式带上源 id */
-        fun keyOf(channel: Channel, mode: ChannelGroupMode): String {
-            val group = channel.groupName?.trim().orEmpty()
-            return if (mode == ChannelGroupMode.SOURCE_ORDER) "${channel.sourceId}\u0000$group" else group
-        }
+        /** 频道所属分类的键：只有合并模式按分类过滤，列表顺序模式不分组 */
+        fun keyOf(channel: Channel, mode: ChannelGroupMode): String =
+            if (mode == ChannelGroupMode.SOURCE_ORDER) "" else channel.groupName?.trim().orEmpty()
 
         fun build(
             channels: List<Channel>,
             mode: ChannelGroupMode = ChannelGroupMode.MERGED,
-            sourceOrder: Map<Long, Int> = emptyMap(),
-            sourceNames: Map<Long, String> = emptyMap()
+            sourceOrder: Map<Long, Int> = emptyMap()
         ): ChannelGroupIndex = when (mode) {
             ChannelGroupMode.MERGED -> buildMerged(channels)
-            ChannelGroupMode.SOURCE_ORDER -> buildBySourceOrder(channels, sourceOrder, sourceNames)
+            ChannelGroupMode.SOURCE_ORDER -> buildBySourceOrder(channels, sourceOrder)
         }
 
         private fun buildMerged(channels: List<Channel>): ChannelGroupIndex {
@@ -120,62 +112,26 @@ data class ChannelGroupIndex(
         }
 
         /**
-         * 按源内分类顺序：先按源在列表里的顺序（默认源优先），
-         * 每个源内部按分类在源文件里第一次出现的先后排，组内仍按自然序。
+         * 按频道列表顺序：不做任何分类归并，直接按「源顺序 → 源文件里频道的先后」平铺。
+         * 因为不再按分类分组，这种模式下没有分类 Tab。
          */
         private fun buildBySourceOrder(
             channels: List<Channel>,
-            sourceOrder: Map<Long, Int>,
-            sourceNames: Map<Long, String>
+            sourceOrder: Map<Long, Int>
         ): ChannelGroupIndex {
-            val buckets = LinkedHashMap<String, MutableList<Channel>>()
-            val keySource = HashMap<String, Long>()
-            val perSourceKeys = LinkedHashMap<Long, MutableList<String>>()
-            val firstIndexBySource = HashMap<Long, Int>()
-            channels.forEachIndexed { index, channel ->
-                firstIndexBySource.putIfAbsent(channel.sourceId, index)
-                val group = channel.groupName?.trim().orEmpty()
-                if (group.isEmpty()) return@forEachIndexed
-                val key = keyOf(channel, ChannelGroupMode.SOURCE_ORDER)
-                buckets.getOrPut(key) { ArrayList() }.add(channel)
-                keySource[key] = channel.sourceId
-                val keys = perSourceKeys.getOrPut(channel.sourceId) { ArrayList() }
-                if (key !in keys) keys.add(key)
+            val position = channels.withIndex().associate { (i, c) -> c.id to i }
+            val sorted = channels.sortedWith { a, b ->
+                val ra = sourceOrder[a.sourceId] ?: Int.MAX_VALUE
+                val rb = sourceOrder[b.sourceId] ?: Int.MAX_VALUE
+                if (ra != rb) ra.compareTo(rb) else {
+                    val oa = a.orderIndex
+                    val ob = b.orderIndex
+                    if (oa != ob) oa.compareTo(ob) else {
+                        (position[a.id] ?: 0).compareTo(position[b.id] ?: 0)
+                    }
+                }
             }
-            // 源顺序：以启用源列表的顺序为准，列表里没有的源按首次出现位置兜底
-            val rank = { id: Long -> sourceOrder[id] ?: (1_000 + (firstIndexBySource[id] ?: 0)) }
-            val orderedSources = perSourceKeys.keys.sortedBy { rank(it) }
-            val orderedKeys = orderedSources.flatMap { perSourceKeys[it].orEmpty() }
-            val byGroup = buckets.mapValues { (_, list) ->
-                list.sortedWith { a, b -> ChannelNameOrder.compare(a.name, b.name) }
-            }
-            // 同名分类分布在多个源时，标签后面补源名，否则 Tab 看起来重复
-            val duplicateLabels = buckets.map { it.value.first().groupName?.trim().orEmpty() }
-                .groupingBy { it }
-                .eachCount()
-                .filterValues { it > 1 }
-                .keys
-            val tabs = orderedKeys.map { key ->
-                val group = buckets[key]!!.first().groupName?.trim().orEmpty()
-                val label = if (group in duplicateLabels) {
-                    val sourceId = keySource[key]
-                    val sourceName = sourceNames[sourceId] ?: "源${sourceId}"
-                    "$group · $sourceName"
-                } else group
-                ChannelGroupTab(key = key, label = label)
-            }
-            val keyRank = orderedKeys.withIndex().associate { (i, key) -> key to i }
-            val all = channels.sortedWith { a, b ->
-                val ka = keyRank[keyOf(a, ChannelGroupMode.SOURCE_ORDER)] ?: Int.MAX_VALUE
-                val kb = keyRank[keyOf(b, ChannelGroupMode.SOURCE_ORDER)] ?: Int.MAX_VALUE
-                if (ka != kb) ka.compareTo(kb) else ChannelNameOrder.compare(a.name, b.name)
-            }
-            return ChannelGroupIndex(
-                all = all,
-                byGroup = byGroup,
-                groups = tabs.map { it.label },
-                tabs = tabs
-            )
+            return ChannelGroupIndex(all = sorted, byGroup = emptyMap(), groups = emptyList())
         }
     }
 }
@@ -227,8 +183,7 @@ class ChannelViewModel(
                 mode = prefs.channelGroupMode,
                 sourceOrder = sources.filter { it.enabled }
                     .mapIndexed { index, source -> source.id to index }
-                    .toMap(),
-                sourceNames = sources.associate { it.id to it.name }
+                    .toMap()
             ),
             localLogos = logos
         )
