@@ -13,6 +13,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,6 +45,7 @@ fun AddSourceTypeDialog(
     /** 「收音机源」：导入的频道只出现在收音机页 */
     onAddRadio: () -> Unit = {}
 ) {
+    val blurAvailable = rememberWindowBlurAvailable()
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = true)
@@ -60,10 +62,15 @@ fun AddSourceTypeDialog(
                 )
                 .clip(RoundedCornerShape(24.dp))
                 // 液态白玻璃：冷白半透底 + 顶部高光，模糊后的背景透上来呈磨砂质感
-                .background(Color(0xCCF4F5F9))
+                .background(Color(if (blurAvailable) 0xCCF4F5F9 else 0xF2F4F5F9))
                 .background(
                     Brush.verticalGradient(
-                        listOf(Color(0xD9FFFFFF), Color(0x4DFFFFFF))
+                        if (blurAvailable) {
+                            listOf(Color(0xD9FFFFFF), Color(0x4DFFFFFF))
+                        } else {
+                            // 没有系统模糊时不能留这么透的渐变，否则底部会透出下层正文
+                            listOf(Color(0xF7FFFFFF), Color(0xF2FFFFFF))
+                        }
                     )
                 )
                 .border(1.dp, Color(0xA6FFFFFF), RoundedCornerShape(24.dp))

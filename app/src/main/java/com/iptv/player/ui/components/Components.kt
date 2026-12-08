@@ -63,6 +63,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -73,8 +74,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
+import android.content.Context
 import android.os.Build
 import android.view.View
+import android.view.WindowManager
 import com.iptv.player.core.designsystem.theme.TransparentCardBorder
 import com.iptv.player.core.designsystem.theme.BrandBlueDeep
 import com.iptv.player.core.designsystem.theme.BrandBlueStart
@@ -322,21 +325,50 @@ fun IptvGlassTopBar(
     }
 }
 
-/** Android 12+ 给弹窗窗口加背景模糊；低版本由半透明深色底兜底。 */
+/**
+ * 系统级窗口背景模糊是否真的可用。
+ *
+ * 除了 Android 12 的版本门槛，低内存机型/部分电视盒子会被系统关掉窗口模糊
+ *（WindowManager.isCrossWindowBlurEnabled()=false），只判断版本号会出现
+ *「面板按模糊设计成半透明，结果模糊没生效，字全透上来」的问题。
+ */
+@Composable
+internal fun rememberWindowBlurAvailable(): Boolean {
+    val context = LocalContext.current
+    return remember(context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            false
+        } else {
+            runCatching {
+                val manager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
+                // 系统设置里关掉模糊、或低端机型禁用时这里会是 false
+                manager.isCrossWindowBlurEnabled
+            }.getOrDefault(false)
+        }
+    }
+}
+
+/** Android 12+ 且设备支持窗口模糊时给弹窗加背景模糊；其余情况靠厚磨砂面板压住背景。 */
 @Composable
 internal fun DialogWindowBlur(radiusDp: Int = 36) {
     val view = LocalView.current
-    LaunchedEffect(view) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return@LaunchedEffect
+    val blurAvailable = rememberWindowBlurAvailable()
+    LaunchedEffect(view, blurAvailable) {
         var current: View? = view
         while (current != null) {
             if (current is DialogWindowProvider) {
                 runCatching {
-                    val radiusPx = (radiusDp * view.resources.displayMetrics.density).toInt()
                     current.window?.let { window ->
-                        window.setBackgroundBlurRadius(radiusPx)
-                        // 玻璃面板需要透出底层，压暗比默认 0.5 稍轻
-                        window.setDimAmount(0.22f)
+                        if (blurAvailable) {
+                            val radiusPx = (radiusDp * view.resources.displayMetrics.density).toInt()
+                            window.setBackgroundBlurRadius(radiusPx)
+                            // 玻璃面板需要透出底层，压暗比默认 0.5 稍轻
+                            window.setDimAmount(0.22f)
+                        } else {
+                            // 没有模糊就必须压暗背景，否则面板后面的正文会透上来
+                            window.setBackgroundBlurRadius(0)
+                            window.setDimAmount(0.52f)
+                        }
                     }
                 }
                 break
@@ -364,14 +396,16 @@ fun GlassAlertDialog(
 ) {
     val shape = RoundedCornerShape(24.dp)
     val dialogProperties = properties
-    // 有系统级背景模糊时用纯玻璃；低版本没有模糊，补一层薄暗底保证文字可读
-    val canBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-    // 表单类弹窗（输入框多）用近实底深色面板，避免文字和背景糊在一起
+    // 有系统级背景模糊时用薄玻璃；没有模糊（老系统或低内存机型禁用了窗口模糊）
+    // 必须换成不透明度高的厚磨砂，否则面板后面的正文会直接透上来和弹窗文字重叠
+    @Suppress("UNUSED_VARIABLE")
+    val canBlur = rememberWindowBlurAvailable()
     val glassColors = when {
         // 表单弹窗：深色玻璃（半透 + 系统模糊），既有玻璃质感又压住背景保证输入可读
-        darkPanel -> listOf(Color(0xB81B1B22), Color(0xB0191920), Color(0xA816161C))
+        darkPanel && canBlur -> listOf(Color(0xC81B1B22), Color(0xC0191920), Color(0xB816161C))
+        darkPanel -> listOf(Color(0xF2141419), Color(0xEE121216), Color(0xEA101014))
         canBlur -> listOf(Color(0x1FFFFFFF), Color(0x12FFFFFF), Color(0x0CFFFFFF))
-        else -> listOf(Color(0x4D1A1D24), Color(0x451A1D24), Color(0x3D1A1D24))
+        else -> listOf(Color(0xF01B1D24), Color(0xEC191B21), Color(0xE8171920))
     }
     AlertDialog(
         onDismissRequest = onDismissRequest,

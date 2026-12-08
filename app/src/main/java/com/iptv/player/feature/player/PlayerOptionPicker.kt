@@ -33,7 +33,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.graphics.Brush
 import com.iptv.player.ui.components.DialogWindowBlur
-import android.os.Build
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -42,6 +41,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalConfiguration
+import com.iptv.player.ui.components.rememberWindowBlurAvailable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -85,6 +85,8 @@ fun PlayerOptionDialog(
     val screenHeight = LocalConfiguration.current.screenHeightDp.dp
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { shown = true }
+    // 系统窗口模糊不可用（老系统 / 低内存机型被系统禁用）时，玻璃面板必须换成厚磨砂
+    val blurAvailable = rememberWindowBlurAvailable()
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(
@@ -100,7 +102,9 @@ fun PlayerOptionDialog(
                 // 不再铺满整屏：非全屏是居中的小悬浮窗，全屏是从右侧滑入的窄抽屉
                 .background(
                     when {
-                        glass -> Color(0x1A03050A)
+                        // 有真模糊时轻轻压暗即可；没有模糊必须压到能挡住正文的程度
+                        glass && blurAvailable -> Color(0x1A03050A)
+                        glass -> Color(0x8A03050A)
                         fullscreen -> Color(0x4D03050A)
                         else -> Color(0x3303050A)
                     }
@@ -131,11 +135,11 @@ fun PlayerOptionDialog(
                 RoundedCornerShape(IptvRadius.lg)
             }
             // 字幕面板要玻璃质感：半透白膜 + 系统背景模糊；比例等面板仍用 App 背景色
-            val canBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-            val glassColors = if (canBlur) {
+            val glassColors = if (blurAvailable) {
                 listOf(Color(0x1FFFFFFF), Color(0x12FFFFFF), Color(0x0CFFFFFF))
             } else {
-                listOf(Color(0x4D1A1D24), Color(0x451A1D24), Color(0x3D1A1D24))
+                // 没有真模糊时用同样的白玻璃色系，但透明度拉到接近实底，避免字重在一起
+                listOf(Color(0xF21A1D24), Color(0xEE181B22), Color(0xE8151820))
             }
             Box(
                 modifier = Modifier
