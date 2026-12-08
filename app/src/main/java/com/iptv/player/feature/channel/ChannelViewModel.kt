@@ -182,9 +182,21 @@ class ChannelViewModel(
 
     private val filters = MutableStateFlow(Filters())
 
+    /**
+     * 列表用哪份数据：合并分类模式同一频道只留一条（线路在播放页切换），
+     * 频道列表序模式按源原样展开，重复频道各占一条。
+     */
+    private val displayChannels = combine(
+        channelRepository.observeChannels(),
+        channelRepository.observeChannelsUnmerged(),
+        settings.appPreferences
+    ) { merged, unmerged, prefs ->
+        if (prefs.channelGroupMode == ChannelGroupMode.MERGED) merged else unmerged
+    }
+
     private val rawData = combine(
         sourceRepository.observeSources(),
-        channelRepository.observeChannelsUnmerged(),
+        displayChannels,
         settings.selectedSourceId,
         settings.appPreferences,
         localLogos.logos
