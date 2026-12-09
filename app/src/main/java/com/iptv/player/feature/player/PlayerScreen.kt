@@ -155,7 +155,6 @@ import com.iptv.player.feature.channel.ChannelLogo
 import com.iptv.player.ui.components.TimeFormat
 import com.iptv.player.ui.components.AutoFitText
 import com.iptv.player.ui.components.CircleCheckToggle
-import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 import kotlin.math.abs
 
@@ -1945,13 +1944,29 @@ private fun EpgListPanel(
 ) {
     val listState = rememberLazyListState()
 
-    LaunchedEffect(state.epgPrograms, state.epgNow?.id) {
-        val index = state.epgPrograms.indexOfFirst { it.id == state.epgNow?.id }
-        if (index >= 0) {
-            // 列表可能在协程恢复的瞬间换了一批数据，索引必须夹到当前范围内再滚
-            val target = (index - 1).coerceIn(0, (state.epgPrograms.size - 1).coerceAtLeast(0))
-            runCatching { listState.scrollToItem(target) }
+    // 节目单包含回看窗口内的历史节目，列表很长，必须自动定位到「正在播」那一档。
+    // 当前节目不只看 epgNow（它每 20 秒才刷新一次），而是按手机时钟现算，跨节目也能立刻跟上。
+    var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(15_000L)
+            nowMs = System.currentTimeMillis()
         }
+    }
+    val currentProgramId = remember(state.epgPrograms, nowMs, state.epgNow?.id) {
+        state.epgPrograms.firstOrNull { it.startTime <= nowMs && it.endTime > nowMs }?.id
+            ?: state.epgNow?.id
+    }
+    var lastLocatedId by remember { mutableStateOf<Long?>(null) }
+    LaunchedEffect(state.epgPrograms, currentProgramId) {
+        if (currentProgramId == null || state.epgPrograms.isEmpty()) return@LaunchedEffect
+        if (currentProgramId == lastLocatedId) return@LaunchedEffect
+        val index = state.epgPrograms.indexOfFirst { it.id == currentProgramId }
+        if (index < 0) return@LaunchedEffect
+        // 首帧时列表还没测量完，scrollToItem 会被忽略；用 requestScrollToItem 等测量后再定位
+        val target = (index - 1).coerceIn(0, state.epgPrograms.size - 1)
+        listState.requestScrollToItem(target)
+        lastLocatedId = currentProgramId
     }
 
     Column(modifier = modifier.fillMaxWidth().padding(top = 12.dp, bottom = 16.dp)) {
@@ -2058,9 +2073,9 @@ private fun EpgListPanel(
                             CatchupResolver.canReplay(state.channel, program.endTime)
                         EpgListRow(
                             program = program,
-                            isCurrent = program.id == state.epgNow?.id,
-                            isPast = program.endTime <= System.currentTimeMillis() &&
-                                program.id != state.epgNow?.id,
+                            isCurrent = program.id == currentProgramId,
+                            isPast = program.endTime <= nowMs &&
+                                program.id != currentProgramId,
                             canReplay = canReplay,
                             isReplaying = isReplaying,
                             onReplay = { onPlayCatchup(program) }
