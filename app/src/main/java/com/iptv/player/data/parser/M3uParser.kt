@@ -113,8 +113,11 @@ class M3uParser {
         pendingAttrs: Map<String, String>,
         pendingGroup: String?
     ): ParsedChannel? {
-        // 简易格式：名称,地址
-        val commaIndex = line.lastIndexOf(',')
+        // 简易格式：名称,地址。
+        // 地址本身可能含逗号（华为 IPTV 的 rtsp smil 地址形如
+        // rtsp://ip/PLTV/.../xxx.smil?rrsip=a,rrsip=b&...），
+        // 所以不能取最后一个逗号切，要找「后面整段就是一个地址」的那个逗号。
+        val commaIndex = firstCommaBeforeAddress(line)
         val looksLikePair = commaIndex > 0 &&
             isChannelAddress(line.substring(commaIndex + 1).trim())
         val looksLikeUrl = isChannelAddress(line.trim())
@@ -187,6 +190,17 @@ class M3uParser {
         val path = realUrl.substringBefore('?').trimEnd('/')
         val last = path.substringAfterLast('/')
         return if (last.isBlank() || last.contains("://")) "未命名频道" else last
+    }
+
+    /** 找第一个「逗号后面整段就是地址」的位置；地址内的逗号不会被当成名称分隔符 */
+    private fun firstCommaBeforeAddress(line: String): Int {
+        var index = line.indexOf(',')
+        while (index > 0) {
+            val rest = line.substring(index + 1).trimStart()
+            if (isChannelAddress(rest)) return index
+            index = line.indexOf(',', index + 1)
+        }
+        return -1
     }
 
     /** 普通 URL，或 `socks5=host:port&u=rtsp://...` 这种内联代理地址 */
